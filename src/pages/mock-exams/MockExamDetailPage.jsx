@@ -1,0 +1,571 @@
+import {
+  CircleCheckBig,
+  CircleX,
+  FileText,
+  GraduationCap,
+  LayoutTemplate,
+  Rocket,
+  Settings2,
+  Trash2,
+  Undo2,
+} from 'lucide-react';
+import { useState } from 'react';
+import { useNavigate, useParams, useSearchParams } from 'react-router';
+
+import { useBreadcrumbTitle } from '../../layout/breadcrumb-title.js';
+import { MockMetadataPanel } from './MockMetadataPanel.jsx';
+import { isPlatform } from '../../config/organisation.js';
+import { PERMISSIONS, useAuth } from '../../auth/AuthContext.jsx';
+import { ConfirmDialog } from '../../components/ConfirmDialog.jsx';
+import { DetailEditToggle } from '../../components/DetailEditToggle.jsx';
+import { EmptyState } from '../../components/EmptyState.jsx';
+import { FullPageState } from '../../components/FullPageState.jsx';
+import { StatusBadge } from '../../components/StatusBadge.jsx';
+import { Tabs } from '../../components/Tabs.jsx';
+import { useToast } from '../../components/Toast.jsx';
+import { useClassCatalog, useSubjectCatalog } from '../../features/admin/queries.js';
+import { ExamDetailsForm } from '../../features/exams/ExamDetailsForm.jsx';
+import {
+  examFormFromExam,
+  examPayloadFromForm,
+  validateExamForm,
+} from '../../features/exams/exam-form.js';
+import { PaperBuilder } from '../../features/exams/PaperBuilder.jsx';
+import {
+  useDeleteMockExam,
+  useMockExam,
+  usePublishMockExam,
+  useSetMockExamLanding,
+  useSetMockExamPaper,
+  useUnpublishMockExam,
+  useUpdateMockExam,
+} from '../../features/mock-exams/queries.js';
+import { formatDateTime, formatDuration, pluralize } from '../../lib/format.js';
+import {
+  button,
+  card,
+  cn,
+  codeChip,
+  fieldLabel,
+  inputNarrow,
+  linkQuiet,
+  muted,
+  page,
+  pageHead,
+  pageTitle,
+  rowBetween,
+  rowEnd,
+  sectionTitle,
+  small,
+  tone,
+} from '../../lib/ui.js';
+
+const TAB_VALUES = ['details', 'paper', 'publish', 'access', ...(isPlatform ? [] : ['landing'])];
+
+export function MockExamDetailPage() {
+  const { id } = useParams();
+  const mockExam = useMockExam(id);
+  useBreadcrumbTitle(mockExam.data?.title);
+
+  if (mockExam.isPending) return <FullPageState loading title="Loading mock exam" />;
+
+  if (mockExam.error) {
+    return (
+      <div className={page}>
+        <div className={card}>
+          <EmptyState
+            icon={GraduationCap}
+            title={
+              mockExam.error.status === 404
+                ? 'Mock exam not found'
+                : 'Could not load this mock exam'
+            }
+            description={mockExam.error.message}
+          />
+        </div>
+      </div>
+    );
+  }
+
+  return <MockExamWorkspace key={id} mockExam={mockExam.data} />;
+}
+
+function MockExamWorkspace({ mockExam }) {
+  const [params, setParams] = useSearchParams();
+  const tab = TAB_VALUES.includes(params.get('tab')) ? params.get('tab') : 'details';
+  const isDraft = mockExam.status === 'draft';
+  const failing = mockExam.readiness.checks.filter((check) => !check.passed).length;
+  const savePaper = useSetMockExamPaper(mockExam.id);
+
+  const tabs = [
+    { value: 'details', label: 'Details', icon: Settings2 },
+    { value: 'paper', label: 'Paper', icon: FileText, badge: mockExam.questionCount },
+    {
+      value: 'publish',
+      label: isDraft ? 'Publish' : 'Published',
+      icon: Rocket,
+      badge: isDraft && failing ? failing : undefined,
+    },
+    { value: 'access', label: isPlatform ? 'Plans & access' : 'Audience', icon: Settings2 },
+    ...(!isPlatform ? [{ value: 'landing', label: 'Landing', icon: LayoutTemplate }] : []),
+  ];
+
+  return (
+    <div className={page}>
+      <header className={pageHead}>
+        <div>
+          <h1 className={pageTitle}>{mockExam.title}</h1>
+          <p className="mt-1.5 flex flex-wrap items-center gap-x-3.5 gap-y-1.5 text-text-muted">
+            <StatusBadge status={mockExam.status} />
+            {mockExam.listedOnLanding && (
+              <span className={cn(codeChip, tone.green)}>On landing</span>
+            )}
+            <span>{formatDuration(mockExam.durationMinutes)}</span>
+            <span>
+              {pluralize(mockExam.questionCount, 'question')} · {mockExam.totalMarks} marks
+            </span>
+            {mockExam.subjectIds.map((subject) => (
+              <span key={subject.id} className={cn(codeChip, tone.blue)}>
+                {subject.code}
+              </span>
+            ))}
+            {(mockExam.classIds ?? []).map((item) => (
+              <span key={item.id} className={cn(codeChip, tone.violet)}>
+                {item.code}
+              </span>
+            ))}
+          </p>
+        </div>
+        <DeleteMockExamButton mockExam={mockExam} />
+      </header>
+
+      <Tabs
+        tabs={tabs}
+        value={tab}
+        onChange={(value) =>
+          setParams(value === 'details' ? {} : { tab: value }, { replace: true })
+        }
+        label="Mock exam sections"
+      />
+
+      <div hidden={tab !== 'details'}>
+        <DetailsPanel mockExam={mockExam} canEdit={isDraft} />
+      </div>
+      <div hidden={tab !== 'paper'}>
+        <PaperBuilder exam={mockExam} canEdit={isDraft} savePaper={savePaper} />
+      </div>
+      <div hidden={tab !== 'publish'}>
+        <PublishPanel
+          mockExam={mockExam}
+          goTo={(value) => setParams({ tab: value }, { replace: true })}
+        />
+      </div>
+      {tab === 'access' && <MockMetadataPanel mock={mockExam} />}
+      {!isPlatform && (
+        <div hidden={tab !== 'landing'}>
+          <LandingPanel mockExam={mockExam} />
+        </div>
+      )}
+    </div>
+  );
+}
+
+function DetailsPanel({ mockExam, canEdit }) {
+  const toast = useToast();
+  const subjects = useSubjectCatalog();
+  const classes = useClassCatalog();
+  const update = useUpdateMockExam(mockExam.id);
+  const [editing, setEditing] = useState(false);
+  const [form, setForm] = useState(() => examFormFromExam(mockExam, { scheduled: false }));
+  const [errors, setErrors] = useState({});
+  const [dirty, setDirty] = useState(false);
+
+  const subjectOptions = [
+    ...(subjects.data ?? []),
+    ...mockExam.subjectIds.filter(
+      (subject) => !(subjects.data ?? []).some((option) => option.id === subject.id),
+    ),
+  ];
+
+  function cancelEditing() {
+    setForm(examFormFromExam(mockExam, { scheduled: false }));
+    setErrors({});
+    setDirty(false);
+    setEditing(false);
+  }
+
+  async function submit(event) {
+    event.preventDefault();
+    const found = validateExamForm(form);
+    setErrors(found);
+    if (Object.keys(found).length > 0) return;
+
+    try {
+      await update.mutateAsync(examPayloadFromForm(form));
+      setDirty(false);
+      setEditing(false);
+      toast.success('Mock exam details saved');
+    } catch (error) {
+      setErrors(error.fieldErrors ?? {});
+      toast.error(
+        'Could not save details',
+        error.code === 'QUESTION_SUBJECT_MISMATCH'
+          ? 'The paper still has questions from a subject you removed. Take them out first.'
+          : error.message,
+      );
+    }
+  }
+
+  return (
+    <form className={card} onSubmit={submit} noValidate>
+      <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
+        <h2 className={sectionTitle}>Mock exam details</h2>
+        <DetailEditToggle
+          editing={editing}
+          onEdit={() => setEditing(true)}
+          onCancel={cancelEditing}
+          canEdit={canEdit}
+          hint={canEdit ? undefined : 'Details are locked while the mock exam is published.'}
+        />
+      </div>
+      <ExamDetailsForm
+        form={form}
+        setForm={(updater) => {
+          setForm(updater);
+          setDirty(true);
+        }}
+        errors={errors}
+        subjects={subjectOptions}
+        classes={[
+          ...(classes.data ?? []),
+          ...(mockExam.classIds ?? []).filter(
+            (item) => !(classes.data ?? []).some((option) => option.id === item.id),
+          ),
+        ]}
+        readOnly={!canEdit || !editing}
+      />
+      {canEdit && editing && (
+        <div className={rowBetween}>
+          <span className={cn(muted, small)}>
+            {dirty ? 'Unsaved changes' : 'All changes saved'}
+          </span>
+          <div className="flex gap-2">
+            <button type="button" className={button('secondary')} onClick={cancelEditing}>
+              Cancel
+            </button>
+            <button
+              type="submit"
+              className={button('primary')}
+              disabled={!dirty || update.isPending}
+            >
+              {update.isPending ? 'Saving…' : 'Save details'}
+            </button>
+          </div>
+        </div>
+      )}
+    </form>
+  );
+}
+
+const CHECK_TARGETS = {
+  HAS_QUESTIONS: 'paper',
+  NO_EMPTY_SECTIONS: 'paper',
+  QUESTIONS_AVAILABLE: 'paper',
+  MARKS_POSITIVE: 'paper',
+  HAS_DURATION: 'details',
+};
+
+function PublishPanel({ mockExam, goTo }) {
+  const { can } = useAuth();
+  const toast = useToast();
+  const publish = usePublishMockExam(mockExam.id);
+  const unpublish = useUnpublishMockExam(mockExam.id);
+  const [confirm, setConfirm] = useState(null);
+
+  const isDraft = mockExam.status === 'draft';
+  const canPublish = can(PERMISSIONS.MOCK_EXAM_PUBLISH);
+
+  async function run() {
+    try {
+      if (confirm === 'publish') {
+        const result = await publish.mutateAsync();
+        toast.success(
+          'Mock exam published',
+          `Snapshot version ${result.snapshotVersion} is ready.`,
+        );
+      } else {
+        await unpublish.mutateAsync();
+        toast.success('Mock exam is a draft again', 'It was also removed from the landing page.');
+      }
+    } catch (error) {
+      toast.error(
+        confirm === 'publish' ? 'Could not publish' : 'Could not unpublish',
+        error.message,
+      );
+    } finally {
+      setConfirm(null);
+    }
+  }
+
+  return (
+    <section className={card} aria-labelledby="publish-heading">
+      <h2 id="publish-heading" className={sectionTitle}>
+        <Rocket size={18} aria-hidden="true" />
+        {isDraft ? 'Ready to publish?' : `Published · version ${mockExam.snapshotVersion}`}
+      </h2>
+
+      {isDraft ? (
+        <>
+          <p className={cn(muted, small)}>
+            Publishing freezes the paper into a snapshot. Students can enrol and start any time
+            after that. You can also feature it on the landing page.
+          </p>
+          <ul className="flex flex-col gap-2">
+            {mockExam.readiness.checks.map((check) => (
+              <li
+                key={check.code}
+                className={cn(
+                  'flex items-center gap-2.5 rounded-md border px-3 py-2.5 [&_span]:flex-1',
+                  check.passed
+                    ? 'border-border [&_svg]:text-success'
+                    : 'border-danger-border bg-danger-soft [&_svg]:text-danger',
+                )}
+              >
+                {check.passed ? (
+                  <CircleCheckBig size={18} aria-hidden="true" />
+                ) : (
+                  <CircleX size={18} aria-hidden="true" />
+                )}
+                <span>{check.label}</span>
+                {!check.passed && (
+                  <button
+                    type="button"
+                    className={cn(linkQuiet, small)}
+                    onClick={() => goTo(CHECK_TARGETS[check.code])}
+                  >
+                    Fix
+                  </button>
+                )}
+              </li>
+            ))}
+          </ul>
+          <div className={rowEnd}>
+            <button
+              type="button"
+              className={button('primary')}
+              onClick={() => setConfirm('publish')}
+              disabled={!mockExam.readiness.ready || !canPublish || publish.isPending}
+            >
+              <Rocket size={16} aria-hidden="true" />
+              Publish mock exam
+            </button>
+          </div>
+        </>
+      ) : (
+        <>
+          <dl className="m-0 grid grid-cols-2 gap-3 max-sm:grid-cols-1 [&_dd]:mt-0.5 [&_dd]:font-semibold [&_div]:rounded-md [&_div]:border [&_div]:border-border [&_div]:p-3 [&_dt]:text-xs [&_dt]:text-text-muted">
+            <div>
+              <dt>Published</dt>
+              <dd>{formatDateTime(mockExam.publishedAt)}</dd>
+            </div>
+            <div>
+              <dt>Duration per attempt</dt>
+              <dd>{formatDuration(mockExam.durationMinutes)}</dd>
+            </div>
+          </dl>
+          <div className={rowBetween}>
+            <span className={cn(muted, small)}>
+              Students can start this mock any time. Unpublish is blocked once someone has started
+              an attempt.
+            </span>
+            <button
+              type="button"
+              className={button('secondary')}
+              onClick={() => setConfirm('unpublish')}
+              disabled={!canPublish || unpublish.isPending}
+            >
+              <Undo2 size={16} aria-hidden="true" />
+              Unpublish
+            </button>
+          </div>
+        </>
+      )}
+
+      <ConfirmDialog
+        open={confirm !== null}
+        title={confirm === 'publish' ? `Publish “${mockExam.title}”?` : 'Return to draft?'}
+        description={
+          confirm === 'publish'
+            ? `${pluralize(mockExam.questionCount, 'question')}, ${mockExam.totalMarks} marks. The paper is frozen until you unpublish.`
+            : 'The mock exam leaves the landing page and students will not see it until it is published again.'
+        }
+        confirmLabel={confirm === 'publish' ? 'Publish' : 'Unpublish'}
+        busy={publish.isPending || unpublish.isPending}
+        onConfirm={run}
+        onCancel={() => setConfirm(null)}
+      />
+    </section>
+  );
+}
+
+function LandingPanel({ mockExam }) {
+  const { can } = useAuth();
+  const toast = useToast();
+  const setLanding = useSetMockExamLanding(mockExam.id);
+  const [order, setOrder] = useState(String(mockExam.landingOrder ?? 0));
+  const canLanding = can(PERMISSIONS.MOCK_EXAM_LANDING);
+  const isPublished = mockExam.status === 'published';
+
+  async function toggle(listedOnLanding) {
+    try {
+      await setLanding.mutateAsync({
+        listedOnLanding,
+        landingOrder: Number(order) || 0,
+      });
+      toast.success(
+        listedOnLanding ? 'Listed on the landing page' : 'Removed from the landing page',
+      );
+    } catch (error) {
+      toast.error('Could not update landing visibility', error.message);
+    }
+  }
+
+  async function saveOrder() {
+    try {
+      await setLanding.mutateAsync({
+        listedOnLanding: true,
+        landingOrder: Number(order) || 0,
+      });
+      toast.success('Landing order saved');
+    } catch (error) {
+      toast.error('Could not save landing order', error.message);
+    }
+  }
+
+  if (!canLanding) {
+    return (
+      <section className={card}>
+        <h2 className={sectionTitle}>Landing page</h2>
+        <p className={cn(muted, small)}>
+          Only admins can feature mock exams on the public landing page.
+          {mockExam.listedOnLanding
+            ? ' This mock exam is currently listed.'
+            : ' This mock exam is not listed.'}
+        </p>
+      </section>
+    );
+  }
+
+  return (
+    <section className={card} aria-labelledby="landing-heading">
+      <h2 id="landing-heading" className={sectionTitle}>
+        <LayoutTemplate size={18} aria-hidden="true" />
+        Landing page
+      </h2>
+      <p className={cn(muted, small)}>
+        Feature this published mock exam on the public home page so visitors can find it.
+      </p>
+
+      {!isPublished ? (
+        <p className={cn(muted, small)}>
+          Publish the mock exam before listing it on the landing page.
+        </p>
+      ) : (
+        <>
+          <div className="flex flex-wrap items-end gap-4">
+            <label className="flex flex-col gap-1.5">
+              <span className={fieldLabel}>Display order</span>
+              <input
+                className={inputNarrow}
+                type="number"
+                min={0}
+                max={10000}
+                value={order}
+                onChange={(event) => setOrder(event.target.value)}
+                disabled={!mockExam.listedOnLanding || setLanding.isPending}
+              />
+            </label>
+            {mockExam.listedOnLanding && (
+              <button
+                type="button"
+                className={button('secondary')}
+                onClick={saveOrder}
+                disabled={setLanding.isPending}
+              >
+                Save order
+              </button>
+            )}
+          </div>
+          <div className={rowEnd}>
+            {mockExam.listedOnLanding ? (
+              <button
+                type="button"
+                className={button('secondary')}
+                onClick={() => toggle(false)}
+                disabled={setLanding.isPending}
+              >
+                Remove from landing
+              </button>
+            ) : (
+              <button
+                type="button"
+                className={button('primary')}
+                onClick={() => toggle(true)}
+                disabled={setLanding.isPending}
+              >
+                Post on landing page
+              </button>
+            )}
+          </div>
+        </>
+      )}
+    </section>
+  );
+}
+
+function DeleteMockExamButton({ mockExam }) {
+  const { can } = useAuth();
+  const toast = useToast();
+  const navigate = useNavigate();
+  const remove = useDeleteMockExam(mockExam.id);
+  const [open, setOpen] = useState(false);
+
+  if (!can(PERMISSIONS.MOCK_EXAM_MANAGE)) return null;
+  const isDraft = mockExam.status === 'draft';
+
+  async function confirm() {
+    try {
+      await remove.mutateAsync();
+      toast.success('Mock exam moved to the recycle bin', mockExam.title);
+      navigate('/mock-exams', { replace: true });
+    } catch (error) {
+      setOpen(false);
+      toast.error('Could not delete the mock exam', error.message);
+    }
+  }
+
+  return (
+    <>
+      <button
+        type="button"
+        className={button('dangerText')}
+        onClick={() => setOpen(true)}
+        disabled={!isDraft || remove.isPending}
+        title={isDraft ? 'Delete this mock exam' : 'Unpublish the mock exam before deleting it'}
+      >
+        <Trash2 size={16} aria-hidden="true" />
+        Delete
+      </button>
+      <ConfirmDialog
+        open={open}
+        title={`Delete “${mockExam.title}”?`}
+        description="The mock exam moves to the recycle bin with its paper, and an admin can restore it. Questions stay in the question bank."
+        confirmLabel="Move to recycle bin"
+        tone="danger"
+        busy={remove.isPending}
+        onConfirm={confirm}
+        onCancel={() => setOpen(false)}
+      />
+    </>
+  );
+}

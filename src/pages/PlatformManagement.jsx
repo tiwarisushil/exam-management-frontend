@@ -1,0 +1,213 @@
+import { useState } from 'react';
+import { button, cn, notice } from '../lib/ui.js';
+import { BrandFields, Input } from './OrganisationSettings.jsx';
+import { currencyScale } from '../lib/custom-plan.js';
+
+export function CustomPlanFields({ plan, subscription }) {
+  const scale = currencyScale(plan.currency);
+  return (
+    <>
+      <Input
+        label="Allowed regular exams per month"
+        name="examLimit"
+        type="number"
+        min="1"
+        max="1000000"
+        defaultValue={subscription?.examLimit ?? plan.examLimit ?? ''}
+      />
+      <Input
+        label="Allowed active students"
+        name="studentLimit"
+        type="number"
+        min="1"
+        max="1000000"
+        defaultValue={subscription?.studentLimit ?? plan.studentLimit ?? ''}
+      />
+      <label className="grid gap-1 text-sm">
+        Price interval
+        <select
+          className="h-10 rounded border border-border-strong bg-surface px-2"
+          name="priceInterval"
+          defaultValue={subscription?.priceInterval ?? 'monthly'}
+        >
+          <option value="monthly">Monthly</option>
+          <option value="yearly">Yearly</option>
+        </select>
+      </label>
+      <Input
+        label={`Fixed price (${plan.currency}, optional)`}
+        name="amount"
+        type="number"
+        min="0"
+        max={100_000_000 / scale}
+        step={1 / scale}
+        required={false}
+        defaultValue={
+          subscription?.amountMinor != null && subscription.amountCurrency === plan.currency
+            ? subscription.amountMinor / scale
+            : ''
+        }
+      />
+      <Input
+        label="Expiry date (inclusive, UTC)"
+        name="expiresOn"
+        type="date"
+        min={new Date().toISOString().slice(0, 10)}
+        defaultValue={subscription?.expiresOn ?? ''}
+      />
+      <p className="col-span-full text-sm text-text-muted">
+        Payments are settled outside the platform.
+      </p>
+    </>
+  );
+}
+
+export function PlatformPlanForm({ plan, onSubmit, busy, error }) {
+  const [tier, setTier] = useState(plan?.tier ?? 'basic');
+  return (
+    <form className="grid gap-5" onSubmit={onSubmit}>
+      <fieldset className="platform-fieldset">
+        <legend>Plan and limits</legend>
+        <Input
+          label="Plan name"
+          name="name"
+          defaultValue={plan?.name}
+          placeholder="Basic"
+          maxLength={80}
+          minLength={2}
+        />
+        <label className="grid gap-1 text-sm">
+          Tier
+          <select
+            name="tier"
+            className="h-10 rounded border border-border-strong bg-surface px-2"
+            value={tier}
+            onChange={(e) => setTier(e.target.value)}
+          >
+            <option value="basic">Basic</option>
+            <option value="pro">Pro</option>
+            <option value="custom">Custom</option>
+          </select>
+        </label>
+        <Input
+          label="Active student limit"
+          name="studentLimit"
+          type="number"
+          min="1"
+          max="1000000"
+          required={tier !== 'custom'}
+          defaultValue={plan?.studentLimit ?? ''}
+        />
+        <Input
+          label="Regular exams per UTC month"
+          name="examLimit"
+          type="number"
+          min="1"
+          max="1000000"
+          required={tier !== 'custom'}
+          defaultValue={plan?.examLimit ?? ''}
+        />
+        {tier === 'custom' && (
+          <p className="col-span-full text-sm text-text-muted">
+            Leave a limit blank for unlimited use. Assign Custom plans from the organisation
+            directory.
+          </p>
+        )}
+      </fieldset>
+      <fieldset className="platform-fieldset">
+        <legend>Usage rates</legend>
+        <Input
+          label="Currency code"
+          name="currency"
+          pattern="[A-Z]{3}"
+          defaultValue={plan?.currency ?? 'INR'}
+        />
+        <Input
+          label="Student rate in minor units"
+          name="studentRate"
+          type="number"
+          min="0"
+          max="100000000"
+          defaultValue={plan?.studentRate ?? 0}
+        />
+        <Input
+          label="Regular exam rate in minor units"
+          name="examRate"
+          type="number"
+          min="0"
+          max="100000000"
+          defaultValue={plan?.examRate ?? 0}
+        />
+        <label className="flex items-center gap-2 text-sm">
+          <input type="checkbox" name="available" defaultChecked={plan?.available ?? true} />{' '}
+          Available for new sign-ups
+        </label>
+      </fieldset>
+      {error && (
+        <p className={notice.error} role="alert">
+          {error}
+        </p>
+      )}
+      <button className={cn(button('primary'), 'justify-self-end')} disabled={busy}>
+        {busy ? 'Saving?' : 'Save plan'}
+      </button>
+    </form>
+  );
+}
+
+export function PlatformOrganisationForm({ organisation, plans, onSubmit, busy, error }) {
+  const [planId, setPlanId] = useState('');
+  const plan = plans.find((item) => item._id === planId);
+  return (
+    <form className="grid gap-5" onSubmit={onSubmit}>
+      <fieldset className="platform-fieldset" disabled={busy}>
+        <legend>Organisation details</legend>
+        <BrandFields brand={organisation} />
+      </fieldset>
+      <fieldset className="platform-fieldset" disabled={busy}>
+        <legend>Access and subscription</legend>
+        <label className="grid gap-1 text-sm">
+          Assign a plan
+          <select
+            className="h-10 rounded border border-border-strong bg-surface px-2"
+            name="planId"
+            value={planId}
+            onChange={(event) => setPlanId(event.target.value)}
+          >
+            <option value="">Keep {organisation.subscription?.name ?? 'current billing'}</option>
+            {plans.map((plan) => (
+              <option key={plan._id} value={plan._id}>
+                {plan.name}
+              </option>
+            ))}
+          </select>
+        </label>
+        <label className="flex items-center gap-2 text-sm">
+          <input type="checkbox" name="enabled" defaultChecked={organisation.enabled !== false} />{' '}
+          Organisation enabled
+        </label>
+        {plan?.tier === 'custom' && (
+          <CustomPlanFields
+            key={planId}
+            plan={plan}
+            subscription={
+              organisation.subscription?.planId === planId ? organisation.subscription : undefined
+            }
+          />
+        )}
+      </fieldset>
+      <p className="text-sm text-text-muted">
+        Plan limits apply when saved. New rates begin next month. Disabling an organisation blocks
+        sign-in and workspace access.
+      </p>
+      {error && (
+        <p className={notice.error} role="alert">
+          {error}
+        </p>
+      )}
+      <button className={cn(button('primary'), 'justify-self-end')} disabled={busy}>
+        {busy ? 'Saving?' : 'Save organisation'}
+      </button>
+    </form>
+  );
+}

@@ -1,0 +1,133 @@
+function QuestionPicker({ exam, inPaper, onAdd, targetLabel }) {
+  const subjects = exam.subjectIds;
+  const [subjectId, setSubjectId] = useState(refId(subjects[0]));
+  const [type, setType] = useState('');
+  const [difficulty, setDifficulty] = useState('');
+  const [search, setSearch] = useState('');
+  const [page, setPage] = useState(1);
+  const debounced = useDebouncedValue(search.trim(), 300);
+
+  const list = useQuestionList({
+    page,
+    limit: PICKER_PAGE,
+    sort: '-updatedAt',
+    subjectId: subjectId || undefined,
+    type: type || undefined,
+    difficulty: difficulty || undefined,
+    search: debounced || undefined,
+    isActive: true,
+  });
+
+  const items = list.data?.data ?? [];
+
+  function filter(setter) {
+    return (event) => {
+      setter(event.target.value);
+      setPage(1);
+    };
+  }
+
+  return (
+    <section className="card picker-pane" aria-labelledby="picker-heading">
+      <div className="card-head">
+        <h2 id="picker-heading" className="section-title">
+          Question bank
+        </h2>
+        <span className="muted small">Adding to {targetLabel}</span>
+        {list.isFetching && <Spinner size={14} />}
+      </div>
+
+      <div className="picker-filters">
+        <label className="search-input">
+          <Search size={16} aria-hidden="true" />
+          <span className="sr-only">Search questions</span>
+          <input
+            type="search"
+            placeholder="Search question text"
+            value={search}
+            onChange={filter(setSearch)}
+          />
+        </label>
+        <select
+          className="select"
+          value={subjectId}
+          onChange={filter(setSubjectId)}
+          aria-label="Subject"
+        >
+          {subjects.map((subject) => (
+            <option key={refId(subject)} value={refId(subject)}>
+              {subject.code} · {subject.name}
+            </option>
+          ))}
+        </select>
+        <select className="select" value={type} onChange={filter(setType)} aria-label="Type">
+          <option value="">All types</option>
+          {TYPE_ORDER.map((value) => (
+            <option key={value} value={value}>
+              {TYPE_META[value].label}
+            </option>
+          ))}
+        </select>
+        <select
+          className="select"
+          value={difficulty}
+          onChange={filter(setDifficulty)}
+          aria-label="Difficulty"
+        >
+          <option value="">Any difficulty</option>
+          {DIFFICULTIES.map((level) => (
+            <option key={level} value={level}>
+              {level[0].toUpperCase() + level.slice(1)}
+            </option>
+          ))}
+        </select>
+      </div>
+
+      <ErrorNotice error={list.error} title="Couldn't load questions" onRetry={list.refetch} />
+
+      <ul className="picker-list">
+        {!list.isPending && items.length === 0 && (
+          <li className="empty-inline">No active questions match in this subject.</li>
+        )}
+        {items.map((question) => {
+          const added = inPaper.has(question.id);
+          return (
+            <li key={question.id} className={`picker-item ${added ? 'is-added' : ''}`}>
+              <TypeIcon type={question.type} size={14} />
+              <div className="picker-item-main">
+                {question.stem ? (
+                  <RichText html={question.stem} className="paper-stem" />
+                ) : (
+                  <p className="paper-stem muted">Image-only question</p>
+                )}
+                <p className="question-meta">
+                  <span>{TYPE_META[question.type]?.label}</span>
+                  <span className={`level-text level-${question.difficulty}`}>
+                    {question.difficulty}
+                  </span>
+                  {hasImages(question) && <span>Has images</span>}
+                </p>
+              </div>
+              <button
+                type="button"
+                className={`btn btn-sm ${added ? 'btn-secondary' : 'btn-primary'}`}
+                onClick={() => onAdd(question)}
+                disabled={added}
+                aria-label={added ? 'Already in paper' : `Add to ${targetLabel}: ${toPlainText(question.stem) || 'image question'}`}
+              >
+                {added ? (
+                  <Check size={14} aria-hidden="true" />
+                ) : (
+                  <Plus size={14} aria-hidden="true" />
+                )}
+                {added ? 'Added' : 'Add'}
+              </button>
+            </li>
+          );
+        })}
+      </ul>
+
+      <Pagination page={page} totalPages={list.data?.meta?.totalPages} onChange={setPage} />
+    </section>
+  );
+}

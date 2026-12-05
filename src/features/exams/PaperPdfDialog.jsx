@@ -1,0 +1,47 @@
+import { useEffect, useRef } from 'react';
+import { button, cn, dialogLarge, dialogTitle } from '../../lib/ui.js';
+
+export function PaperPdfDialog({ preview, onClose }) {
+  const dialog = useRef(null);
+  const viewer = useRef(null);
+
+  useEffect(() => {
+    const url = URL.createObjectURL(preview.blob);
+    const element = dialog.current;
+    viewer.current.src = `${url}#toolbar=0&navpanes=0&view=Fit`;
+    element.showModal();
+    return () => {
+      element.close();
+      URL.revokeObjectURL(url);
+    };
+  }, [preview]);
+
+  return (
+    <dialog
+      ref={dialog}
+      className={cn(
+        dialogLarge,
+        'h-dvh max-h-dvh! flex-col overflow-hidden rounded-none! open:flex',
+      )}
+      aria-labelledby="paper-pdf-title"
+      onCancel={(event) => {
+        event.preventDefault();
+        onClose();
+      }}
+    >
+      <div className="flex shrink-0 items-center justify-between gap-4">
+        <h2 id="paper-pdf-title" className={dialogTitle}>
+          {preview.title}
+        </h2>
+        <button type="button" className={button('secondary', 'sm')} onClick={onClose}>
+          Close
+        </button>
+      </div>
+      <iframe
+        ref={viewer}
+        title={`${preview.title} PDF preview`}
+        className="mt-3 block min-h-0 w-full flex-1 rounded-md border border-border bg-surface-muted"
+      />
+    </dialog>
+  );
+}

@@ -1,0 +1,44 @@
+{
+  "name": "exam-management-frontend",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Teacher workspace for the exam platform: dashboard, question bank and profile",
+  "type": "module",
+  "engines": {
+    "node": ">=20.19.0"
+  },
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview",
+    "lint": "eslint .",
+    "lint:fix": "eslint . --fix",
+    "format": "prettier --write \"**/*.{js,jsx,json,css,md,html}\"",
+    "format:check": "prettier --check \"**/*.{js,jsx,json,css,md,html}\"",
+    "test": "node --test \"tests/**/*.test.js\""
+  },
+  "dependencies": {
+    "@fontsource-variable/inter": "^5.2.6",
+    "@tailwindcss/vite": "^4.3.5",
+    "@tanstack/react-query": "^5.90.2",
+    "html2canvas": "^1.4.1",
+    "jodit-react": "^5.2.19",
+    "jspdf": "^4.2.1",
+    "lucide-react": "^0.544.0",
+    "react": "^19.1.1",
+    "react-dom": "^19.1.1",
+    "react-router": "^7.9.3",
+    "tailwindcss": "^4.3.5"
+  },
+  "devDependencies": {
+    "@eslint/js": "^9.36.0",
+    "@vitejs/plugin-react": "^5.0.4",
+    "eslint": "^9.36.0",
+    "eslint-config-prettier": "^10.1.8",
+    "eslint-plugin-react-hooks": "^5.2.0",
+    "eslint-plugin-react-refresh": "^0.4.22",
+    "globals": "^16.4.0",
+    "prettier": "^3.6.2",
+    "vite": "^7.1.7"
+  }
+}

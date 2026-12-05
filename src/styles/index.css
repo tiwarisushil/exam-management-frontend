@@ -1,0 +1,291 @@
+@import 'tailwindcss';
+
+/*
+ * Theme: "Indigo". Every colour is a Tailwind theme token, so it is usable as
+ * bg-*, text-*, border-*, ring-*, etc. (e.g. bg-surface, text-text-muted).
+ */
+@theme {
+  --font-sans: 'Inter Variable', 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif;
+
+  /* Surfaces */
+  --color-bg: #f6f7fb;
+  --color-surface: #ffffff;
+  --color-surface-muted: #f1f3f8;
+  --color-border: #e4e7ef;
+  --color-border-strong: #d3d8e4;
+  --color-border-hover: #bfc6d6;
+  --color-scrim: rgba(17, 22, 40, 0.4);
+
+  /* Text */
+  --color-text: #161b2e;
+  --color-text-muted: #5d6478;
+  --color-text-subtle: #8a90a2;
+
+  /* Brand */
+  --color-primary: #4f5fe8;
+  --color-primary-hover: #4352dc;
+  --color-primary-lip: #3644c4;
+  --color-primary-soft: #eceefe;
+  --color-primary-soft-border: #d7dcfc;
+  --color-primary-ink: #2c3699;
+  --color-on-primary: #ffffff;
+  --color-accent-text: #4453d6;
+  --color-avatar-shadow: #c9d0fb;
+
+  /* Hero */
+  --color-hero: #1b2340;
+  --color-hero-raised: #252f55;
+  --color-hero-text: #eef0f8;
+  --color-hero-muted: #aab2cf;
+  --color-hero-ghost-border: rgba(238, 240, 248, 0.5);
+  --color-hero-tile-bg: #ffe3cf;
+  --color-hero-tile-fg: #9a4a17;
+  --color-hero-tile-shadow: #f5bf98;
+
+  /* Secondary action (teal) */
+  --color-accent: #0f766e;
+  --color-accent-hover: #0b5f58;
+  --color-on-accent: #ffffff;
+
+  /* Status */
+  --color-success: #15803d;
+  --color-success-soft: #e4f5ea;
+  --color-success-border: #bfe3cb;
+  --color-warning: #92600e;
+  --color-warning-soft: #fdf2dc;
+  --color-warning-border: #f0d9a8;
+  --color-warning-ink: #6a4508;
+  --color-danger: #c0392b;
+  --color-danger-hover: #a93226;
+  --color-danger-soft: #fdeae7;
+  --color-danger-border: #f4c6bf;
+  --color-danger-ink: #7f241a;
+  --color-info: #3b5bdb;
+  --color-info-soft: #e8eefc;
+  --color-info-border: #c8d4f6;
+  --color-info-ink: #1f3a8a;
+
+  /* Question type tones */
+  --color-tone-blue-bg: #e5ecfd;
+  --color-tone-blue-fg: #3157c9;
+  --color-tone-violet-bg: #efe8fd;
+  --color-tone-violet-fg: #6a3fc4;
+  --color-tone-amber-bg: #fdf0d9;
+  --color-tone-amber-fg: #95600d;
+  --color-tone-green-bg: #ddf4ee;
+  --color-tone-green-fg: #0f766e;
+
+  /* Difficulty */
+  --color-level-easy: #14a37f;
+  --color-level-medium: #e9a23b;
+  --color-level-medium-text: #a86b0c;
+  --color-level-hard: #e0524a;
+
+  /* Loading shimmer */
+  --color-skeleton-a: #eceff5;
+  --color-skeleton-b: #f7f8fb;
+
+  /* Toasts */
+  --color-toast-bg: #161b2e;
+  --color-toast-text: #ffffff;
+  --color-toast-muted: #c3c8d8;
+  --color-toast-success: #7fdcb6;
+  --color-toast-error: #f7a59c;
+
+  /* Shape: rounded-sm 8px, rounded-md 10px, rounded-lg 14px, rounded-xl 18px */
+  --radius-sm: 8px;
+  --radius-md: 10px;
+  --radius-lg: 14px;
+  --radius-xl: 18px;
+
+  --shadow-xs: 0 1px 2px rgba(22, 27, 46, 0.05);
+  --shadow-sm: 0 1px 3px rgba(22, 27, 46, 0.07), 0 1px 2px rgba(22, 27, 46, 0.04);
+  --shadow-lg: 0 18px 40px -12px rgba(22, 27, 46, 0.28);
+  --shadow-focus: 0 0 0 3px rgba(79, 95, 232, 0.35);
+
+  --spacing-sidebar: 256px;
+  --spacing-sidebar-collapsed: 76px;
+
+  /* Animations: animate-spin-slow, animate-shimmer, animate-toast-in, animate-auth-* */
+  --animate-spin-slow: spin 900ms linear infinite;
+  --animate-shimmer: shimmer 1.2s ease-in-out infinite;
+  --animate-toast-in: toast-in 160ms ease-out;
+  --animate-auth-rise: auth-rise 420ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  --animate-auth-fade: auth-fade 560ms ease both;
+  --animate-auth-tilt: auth-tilt 700ms cubic-bezier(0.22, 1, 0.36, 1) both;
+
+  @keyframes shimmer {
+    to {
+      background-position: -200% 0;
+    }
+  }
+  @keyframes toast-in {
+    from {
+      opacity: 0;
+      transform: translateY(8px);
+    }
+  }
+  @keyframes auth-rise {
+    from {
+      opacity: 0;
+      transform: translateY(12px);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
+  @keyframes auth-fade {
+    from {
+      opacity: 0;
+    }
+    to {
+      opacity: 1;
+    }
+  }
+  @keyframes auth-tilt {
+    from {
+      opacity: 0;
+      transform: rotate(-8deg) translateY(16px) scale(0.92);
+    }
+    to {
+      opacity: 1;
+      transform: rotate(-8deg) translateY(0) scale(1);
+    }
+  }
+}
+
+@layer base {
+  :root {
+    --image-select-chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%235d6478' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  }
+
+  body {
+    @apply bg-bg font-sans text-sm/normal text-text antialiased;
+    font-feature-settings: 'cv11', 'ss01';
+  }
+
+  button:not(:disabled) {
+    cursor: pointer;
+  }
+
+  button:disabled {
+    cursor: not-allowed;
+  }
+
+  :focus-visible {
+    outline: none;
+    box-shadow: var(--shadow-focus);
+  }
+}
+
+/*
+ * The rules below style HTML we do not render ourselves: sanitized rich text
+ * from the API and the Jodit editor's internal DOM. Utility classes cannot be
+ * attached to those elements, so they stay as nested selectors.
+ */
+@layer components {
+  .rich-text {
+    & p {
+      margin: 0;
+    }
+    & p + p {
+      margin-top: 0.5em;
+    }
+    & sub,
+    & sup {
+      font-size: 0.75em;
+      line-height: 0;
+    }
+  }
+
+  .rich-text,
+  .rte .jodit-wysiwyg {
+    & ul,
+    & ol {
+      margin: 0.35em 0;
+      padding-inline-start: 1.8em;
+    }
+    & ul {
+      list-style: disc;
+    }
+    & ol {
+      list-style: decimal;
+    }
+  }
+
+  .rte {
+    min-width: 0;
+
+    & .jodit-container:not(.jodit_inline) {
+      border-color: var(--color-border-strong);
+      border-radius: var(--radius-sm);
+      font-family: var(--font-sans);
+    }
+    &:focus-within .jodit-container:not(.jodit_inline) {
+      border-color: var(--color-primary);
+      box-shadow: var(--shadow-focus);
+    }
+    &.is-invalid .jodit-container:not(.jodit_inline) {
+      border-color: var(--color-danger);
+    }
+    & .jodit-toolbar__box:not(:empty) {
+      background: var(--color-surface-muted);
+      border-bottom-color: var(--color-border);
+    }
+    & .jodit-wysiwyg {
+      font-family: var(--font-sans);
+      font-size: 14px;
+      line-height: 1.6;
+    }
+  }
+
+  .rte-inline {
+    flex: 1;
+
+    & .jodit-toolbar-button {
+      min-width: 26px;
+      height: 26px;
+    }
+    & .jodit-wysiwyg {
+      padding: 6px 10px !important;
+    }
+  }
+
+  /* Sidebar nav (collapsed + expanded): reserve scrollbar lane; show thumb on hover. */
+  .scrollbar-sidebar {
+    scrollbar-gutter: stable;
+    scrollbar-width: thin;
+    scrollbar-color: transparent transparent;
+  }
+  .scrollbar-sidebar::-webkit-scrollbar {
+    width: 5px;
+    height: 5px;
+  }
+  .scrollbar-sidebar::-webkit-scrollbar-track {
+    background: transparent;
+  }
+  .scrollbar-sidebar::-webkit-scrollbar-thumb {
+    border-radius: 999px;
+    background: transparent;
+  }
+  .scrollbar-sidebar:hover,
+  .group\/sidebar:hover .scrollbar-sidebar,
+  .group\/sidebar:focus-within .scrollbar-sidebar {
+    scrollbar-color: color-mix(in oklab, var(--color-text-muted) 45%, transparent) transparent;
+  }
+  .scrollbar-sidebar:hover::-webkit-scrollbar-thumb,
+  .group\/sidebar:hover .scrollbar-sidebar::-webkit-scrollbar-thumb,
+  .group\/sidebar:focus-within .scrollbar-sidebar::-webkit-scrollbar-thumb {
+    background: color-mix(in oklab, var(--color-text-muted) 45%, transparent);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}
