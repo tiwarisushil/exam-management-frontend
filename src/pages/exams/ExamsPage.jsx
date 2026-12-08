@@ -1,3 +1,4 @@
+import { examBoards } from '../../features/exams/exam-form.js';
 import { usePaperPdfActions } from '../../features/exams/usePaperPdfActions.jsx';
 import { readPageSize } from '../../lib/pagination.js';
 import { ClipboardList, Plus, Search } from 'lucide-react';
@@ -11,7 +12,11 @@ import { Pagination } from '../../components/Pagination.jsx';
 import { Spinner } from '../../components/Spinner.jsx';
 import { StatusBadge } from '../../components/StatusBadge.jsx';
 import { Tabs } from '../../components/Tabs.jsx';
-import { useClassCatalog, useSubjectCatalog } from '../../features/admin/queries.js';
+import {
+  useBoardCatalog,
+  useClassCatalog,
+  useSubjectCatalog,
+} from '../../features/admin/queries.js';
 import { useExams } from '../../features/exams/queries.js';
 import { formatDateTime, formatDuration } from '../../lib/format.js';
 import {
@@ -55,12 +60,14 @@ export function ExamsPage() {
   const [params, setParams] = useSearchParams();
   const subjects = useSubjectCatalog();
   const classes = useClassCatalog();
+  const boards = useBoardCatalog({ includeArchived: true });
 
   const pageSize = readPageSize(params.get('limit'));
   const page = Math.max(1, Number(params.get('page')) || 1);
   const status = params.get('status') ?? '';
   const subjectId = params.get('subjectId') ?? '';
   const classId = params.get('classId') ?? '';
+  const boardId = params.get('boardId') ?? '';
   const [search, setSearch] = useState(params.get('q') ?? '');
   const debounced = useDebouncedValue(search.trim(), 300);
 
@@ -92,15 +99,16 @@ export function ExamsPage() {
       status: status || undefined,
       subjectId: subjectId || undefined,
       classId: classId || undefined,
+      boardId: boardId || undefined,
       search: params.get('q') || undefined,
     }),
-    [page, pageSize, status, subjectId, classId, params],
+    [page, pageSize, status, subjectId, classId, boardId, params],
   );
 
   const exams = useExams(query);
   const rows = exams.data?.data ?? [];
   const meta = exams.data?.meta;
-  const filtered = Boolean(status || subjectId || classId || params.get('q'));
+  const filtered = Boolean(status || subjectId || classId || boardId || params.get('q'));
 
   return (
     <div className={pageLayout}>
@@ -152,6 +160,19 @@ export function ExamsPage() {
           {subjects.data?.map((subject) => (
             <option key={subject.id} value={subject.id}>
               {subject.code} · {subject.name}
+            </option>
+          ))}
+        </select>
+        <select
+          className={select}
+          value={boardId}
+          onChange={(event) => update({ boardId: event.target.value })}
+          aria-label="Filter by board"
+        >
+          <option value="">All boards</option>
+          {(boards.data ?? []).map((board) => (
+            <option key={board.id} value={board.id}>
+              {board.name}
             </option>
           ))}
         </select>
@@ -239,6 +260,11 @@ export function ExamsPage() {
                           {exam.subjectIds.map((subject) => (
                             <span key={subject.id} className={cn(codeChip, tone.blue)}>
                               {subject.code}
+                            </span>
+                          ))}
+                          {examBoards(exam).map((board) => (
+                            <span key={board.id} className="text-xs text-text-muted">
+                              {board.name}
                             </span>
                           ))}
                           {(exam.classIds ?? []).map((item) => (

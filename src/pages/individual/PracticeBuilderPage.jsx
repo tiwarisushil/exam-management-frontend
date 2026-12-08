@@ -14,6 +14,7 @@ import {
   cn,
   fieldLabel,
   input,
+  inputSm,
   linkQuiet,
   notice,
   page,
@@ -28,6 +29,8 @@ import {
 } from '../../lib/ui.js';
 
 const MAX_TOPICS = 100;
+const MAX_QUESTIONS = 100;
+const DEFAULT_SUBJECT_COUNT = '10';
 const difficulties = ['Easy', 'Medium', 'Hard'];
 const panel = 'min-w-0 rounded-xl border border-border bg-surface shadow-xs';
 const sectionIcon =
@@ -38,9 +41,9 @@ export function PracticeBuilderPage() {
   const client = useQueryClient();
   const request = useRef(null);
   const [topicIds, setTopicIds] = useState(() => new Set());
+  const [subjectCounts, setSubjectCounts] = useState({});
   const [settings, setSettings] = useState({
     difficulty: 'medium',
-    count: '10',
     durationMinutes: '20',
   });
   const catalog = useQuery({
@@ -60,6 +63,20 @@ export function PracticeBuilderPage() {
       navigate('/exam/mock/' + data.id);
     },
   });
+  const activeSubjects = new Set(
+    (catalog.data?.topics ?? [])
+      .filter((topic) => topicIds.has(topic._id))
+      .map((topic) => topic.subjectId),
+  );
+  const targets = [...activeSubjects].sort().map((subjectId) => ({
+    subjectId,
+    count: Number(subjectCounts[subjectId] ?? DEFAULT_SUBJECT_COUNT),
+  }));
+  const questionCount = targets.reduce((sum, target) => sum + target.count, 0);
+  const canGenerate =
+    targets.length > 0 &&
+    questionCount <= MAX_QUESTIONS &&
+    targets.every(({ count }) => Number.isInteger(count) && count >= 1);
 
   function updateTopics(next) {
     setTopicIds(next);
@@ -71,13 +88,19 @@ export function PracticeBuilderPage() {
     if (generate.isError) generate.reset();
   }
 
+  function updateSubjectCount(subjectId, count) {
+    setSubjectCounts((current) => ({ ...current, [subjectId]: count }));
+    if (generate.isError) generate.reset();
+  }
+
   function submit(event) {
     event.preventDefault();
-    if (generate.isPending || !topicIds.size) return;
+    if (generate.isPending || !canGenerate) return;
     generate.mutate({
       topicIds: [...topicIds].sort(),
       difficulty: settings.difficulty,
-      count: Number(settings.count),
+      count: questionCount,
+      subjectQuestionTargets: targets,
       durationMinutes: Number(settings.durationMinutes),
     });
   }
@@ -104,12 +127,19 @@ export function PracticeBuilderPage() {
             catalog={catalog.data}
             selected={topicIds}
             onChange={updateTopics}
+            activeSubjects={activeSubjects}
+            subjectCounts={subjectCounts}
+            onCountChange={updateSubjectCount}
             busy={generate.isPending}
           />
           <MockSettings
             settings={settings}
             onChange={updateSetting}
             topicCount={topicIds.size}
+            questionCount={questionCount}
+            canGenerate={canGenerate}
+            subjects={catalog.data.subjects}
+            onCountChange={updateSubjectCount}
             busy={generate.isPending}
             error={generate.error}
           />
@@ -119,7 +149,15 @@ export function PracticeBuilderPage() {
   );
 }
 
-function TopicPicker({ catalog, selected, onChange, busy }) {
+function TopicPicker({
+  catalog,
+  selected,
+  onChange,
+  activeSubjects,
+  subjectCounts,
+  onCountChange,
+  busy,
+}) {
   const [search, setSearch] = useState('');
   const [subjectId, setSubjectId] = useState('');
   const [showSelected, setShowSelected] = useState(false);
@@ -243,41 +281,69 @@ function TopicPicker({ catalog, selected, onChange, busy }) {
           tabIndex={0}
         >
           <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,230px),1fr))] items-start gap-3">
-            {visibleGroups.map((subject) => (
-              <div key={subject._id} className="rounded-lg border border-border bg-surface">
-                <h3 className="rounded-t-lg border-b border-border bg-surface-muted/55 px-3.5 py-2.5 text-sm font-semibold">
-                  {subject.name}
-                </h3>
-                <ul className="space-y-0.5 p-1.5" aria-label={subject.name + ' topics'}>
-                  {subject.topics.map((topic) => {
-                    const checked = selected.has(topic._id);
-                    const disabled = busy || (!checked && selected.size >= MAX_TOPICS);
-                    return (
-                      <li key={topic._id}>
-                        <label
-                          className={cn(
-                            'flex min-h-10 items-center gap-2.5 rounded-sm px-2.5 py-1.5 text-sm leading-snug focus-within:outline-2 focus-within:outline-primary',
-                            checked
-                              ? 'bg-primary-soft font-medium text-primary-ink'
-                              : 'hover:bg-surface-muted',
-                            disabled ? 'opacity-65' : 'cursor-pointer',
-                          )}
-                        >
-                          <input
-                            type="checkbox"
-                            className="size-4 shrink-0 accent-primary"
-                            checked={checked}
-                            disabled={disabled}
-                            onChange={() => toggle(topic._id)}
-                          />
-                          <span className="min-w-0 wrap-break-word">{topic.name}</span>
-                        </label>
-                      </li>
-                    );
-                  })}
-                </ul>
-              </div>
-            ))}
+            {visibleGroups.map((subject) => {
+              const hasTopics = activeSubjects.has(subject._id);
+              return (
+                <div key={subject._id} className="rounded-lg border border-border bg-surface">
+                  <div className="flex items-center gap-2 rounded-t-lg border-b border-border bg-surface-muted/55 px-3 py-2">
+                    <h3 className="min-w-0 flex-1 wrap-break-word text-sm font-semibold">
+                      {subject.name}
+                    </h3>
+                    <label className="w-16 shrink-0">
+                      <span className="sr-only">Question count for {subject.name}</span>
+                      <input
+                        className={cn(inputSm, 'disabled:opacity-50')}
+                        type="number"
+                        inputMode="numeric"
+                        min="1"
+                        max={MAX_QUESTIONS}
+                        step="1"
+                        required
+                        placeholder="Count"
+                        disabled={busy || !hasTopics}
+                        title={
+                          hasTopics
+                            ? 'Number of questions'
+                            : 'Select a topic to set the question count'
+                        }
+                        value={
+                          hasTopics ? (subjectCounts[subject._id] ?? DEFAULT_SUBJECT_COUNT) : ''
+                        }
+                        onChange={(event) => onCountChange(subject._id, event.target.value)}
+                      />
+                    </label>
+                  </div>
+                  <ul className="space-y-0.5 p-1.5" aria-label={subject.name + ' topics'}>
+                    {subject.topics.map((topic) => {
+                      const checked = selected.has(topic._id);
+                      const disabled = busy || (!checked && selected.size >= MAX_TOPICS);
+                      return (
+                        <li key={topic._id}>
+                          <label
+                            className={cn(
+                              'flex min-h-10 items-center gap-2.5 rounded-sm px-2.5 py-1.5 text-sm leading-snug focus-within:outline-2 focus-within:outline-primary',
+                              checked
+                                ? 'bg-primary-soft font-medium text-primary-ink'
+                                : 'hover:bg-surface-muted',
+                              disabled ? 'opacity-65' : 'cursor-pointer',
+                            )}
+                          >
+                            <input
+                              type="checkbox"
+                              className="size-4 shrink-0 accent-primary"
+                              checked={checked}
+                              disabled={disabled}
+                              onChange={() => toggle(topic._id)}
+                            />
+                            <span className="min-w-0 wrap-break-word">{topic.name}</span>
+                          </label>
+                        </li>
+                      );
+                    })}
+                  </ul>
+                </div>
+              );
+            })}
           </div>
         </div>
       ) : (
@@ -315,11 +381,18 @@ function TopicPicker({ catalog, selected, onChange, busy }) {
   );
 }
 
-function MockSettings({ settings, onChange, topicCount, busy, error }) {
-  const countInput = useRef(null);
-  const available =
-    error?.code === 'INSUFFICIENT_QUESTIONS' ? error.details?.availableCount : undefined;
-  const hasAvailability = Number.isInteger(available);
+function MockSettings({
+  settings,
+  onChange,
+  topicCount,
+  questionCount,
+  canGenerate,
+  subjects,
+  onCountChange,
+  busy,
+  error,
+}) {
+  const shortages = error?.code === 'INSUFFICIENT_QUESTIONS' ? (error.details?.subjects ?? []) : [];
 
   return (
     <section
@@ -358,23 +431,22 @@ function MockSettings({ settings, onChange, topicCount, busy, error }) {
         </fieldset>
 
         <div className="grid grid-cols-2 gap-3">
-          <Field label="Questions" hint="1–100 questions">
-            {(props) => (
-              <input
-                {...props}
-                ref={countInput}
-                name="count"
-                type="number"
-                inputMode="numeric"
-                className={input}
-                min="1"
-                max="100"
-                required
-                value={settings.count}
-                onChange={(event) => onChange('count', event.target.value)}
-              />
-            )}
-          </Field>
+          <div className="flex flex-col gap-1.5">
+            <span className={fieldLabel}>Total questions</span>
+            <output className="flex h-10 items-center text-lg font-semibold tabular-nums">
+              {questionCount}
+            </output>
+            <p
+              className={cn(
+                'text-xs',
+                questionCount > MAX_QUESTIONS ? 'text-danger' : 'text-text-subtle',
+              )}
+            >
+              {questionCount > MAX_QUESTIONS
+                ? 'Reduce the total to 100 or fewer.'
+                : 'Up to 100 questions'}
+            </p>
+          </div>
           <Field label="Duration" hint="1–600 minutes">
             {(props) => (
               <input
@@ -395,26 +467,33 @@ function MockSettings({ settings, onChange, topicCount, busy, error }) {
       </fieldset>
 
       <div className="flex flex-col gap-3 rounded-b-xl border-t border-border bg-surface-muted/45 p-4 sm:p-5">
-        {hasAvailability ? (
+        {shortages.length > 0 ? (
           <div className={cn(notice.warning, 'text-sm')} role="alert">
             <CircleAlert size={16} aria-hidden="true" />
             <div className="flex flex-col items-start gap-2">
-              <p>
-                {available > 0
-                  ? `Only ${available} ${available === 1 ? 'question matches' : 'questions match'} these settings.`
-                  : 'No questions match. Choose more topics or change the difficulty.'}
-              </p>
-              {available > 0 && (
-                <button
-                  type="button"
-                  className={button('secondary', 'sm')}
-                  onClick={() => {
-                    onChange('count', String(available));
-                    countInput.current?.focus();
-                  }}
-                >
-                  Use {available} {available === 1 ? 'question' : 'questions'}
-                </button>
+              {shortages.map(({ subjectId, availableCount, requestedCount }) => {
+                const name =
+                  subjects.find((subject) => subject._id === subjectId)?.name ?? 'Subject';
+                return (
+                  <div key={subjectId} className="space-y-1.5">
+                    <p>
+                      {name} has {availableCount} matching questions out of {requestedCount}{' '}
+                      requested.
+                    </p>
+                    {availableCount > 0 && (
+                      <button
+                        type="button"
+                        className={button('secondary', 'sm')}
+                        onClick={() => onCountChange(subjectId, String(availableCount))}
+                      >
+                        Use {availableCount} for {name}
+                      </button>
+                    )}
+                  </div>
+                );
+              })}
+              {shortages.some(({ availableCount }) => availableCount === 0) && (
+                <p>Choose different topics or change the difficulty.</p>
               )}
             </div>
           </div>
@@ -425,9 +504,11 @@ function MockSettings({ settings, onChange, topicCount, busy, error }) {
         <p className="text-sm text-text-muted">
           {topicCount === 0
             ? 'Select at least one topic to continue.'
-            : 'Questions are drawn at random from your selected topics.'}
+            : !canGenerate && questionCount <= MAX_QUESTIONS
+              ? 'Enter a positive whole number for every selected subject.'
+              : 'Questions are drawn at random from your selected topics.'}
         </p>
-        <button type="submit" className={button('primary', 'lg')} disabled={busy || !topicCount}>
+        <button type="submit" className={button('primary', 'lg')} disabled={busy || !canGenerate}>
           {busy ? (
             <>
               <Spinner size={16} label="Creating practice mock" /> Creating mock…

@@ -1,18 +1,3 @@
-.platform-directory {
-  container-type: inline-size;
-}
-
-.platform-directory-row {
-  grid-template-columns: minmax(0, 1fr) 10rem 9rem 24rem;
-  column-gap: 1rem;
-  align-items: center;
-  padding: 1.05rem 1.5rem;
-}
-
-.platform-directory-row {
-  display: grid;
-}
-
 .platform-dialog {
   width: min(42rem, calc(100% - 2rem));
   max-height: calc(100dvh - 2rem);
@@ -46,22 +31,6 @@
 .platform-dialog input[type='color'] {
   max-width: 5rem;
   padding: 0.25rem;
-}
-
-@container (width < 44rem) {
-  .platform-directory-row[aria-hidden='true'] {
-    display: none;
-  }
-  li.platform-directory-row {
-    grid-template-columns: 1fr 1fr;
-    gap: 0.8rem 1rem;
-    padding: 1rem;
-  }
-
-  .platform-directory-row > :first-child,
-  .platform-row-actions {
-    grid-column: 1 / -1;
-  }
 }
 
 @media (width < 32rem) {

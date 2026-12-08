@@ -125,7 +125,9 @@ function ExamCard({ exam }) {
           {isMock ? (
             <>
               Available any time
-              {exam.attemptCount > 0 ? ` · ${exam.attemptCount} attempt${exam.attemptCount === 1 ? '' : 's'}` : ''}
+              {exam.attemptCount > 0
+                ? ` · ${exam.attemptCount} attempt${exam.attemptCount === 1 ? '' : 's'}`
+                : ''}
             </>
           ) : (
             <>
@@ -145,14 +147,21 @@ function ExamCard({ exam }) {
           ) : null}
         </p>
       </div>
-      <Link
-        to={href}
-        className={button(
-          phase === 'open' || phase === 'live' || phase === 'retake' ? 'primary' : 'secondary',
+      <div className="flex flex-wrap gap-2">
+        {exam.canPreview && (
+          <Link to={`/exam/practice/${exam.id}/paper`} className={button('secondary')}>
+            View paper
+          </Link>
         )}
-      >
-        {cta}
-      </Link>
+        <Link
+          to={href}
+          className={button(
+            phase === 'open' || phase === 'live' || phase === 'retake' ? 'primary' : 'secondary',
+          )}
+        >
+          {cta}
+        </Link>
+      </div>
     </article>
   );
 }

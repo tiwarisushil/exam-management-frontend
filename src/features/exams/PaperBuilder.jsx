@@ -1,13 +1,23 @@
+import { MarkingRulesFields } from './MarkingRulesFields.jsx';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { api } from '../../api/client.js';
 import { isPlatform } from '../../config/organisation.js';
-import { ArrowDown, ArrowUp, Check, Layers, Lock, Plus, Search, Trash2 } from 'lucide-react';
+import {
+  ArrowDown,
+  ArrowUp,
+  Eye,
+  Layers,
+  Plus,
+  Search,
+  SlidersHorizontal,
+  Trash2,
+} from 'lucide-react';
 import { useMemo, useState } from 'react';
 
 import { ConfirmDialog } from '../../components/ConfirmDialog.jsx';
-import { DetailEditToggle } from '../../components/DetailEditToggle.jsx';
 import { ErrorNotice } from '../../components/ErrorNotice.jsx';
 import { Pagination } from '../../components/Pagination.jsx';
+import { QuestionMedia } from '../attempts/AnswerWidgets.jsx';
 import { RichText } from '../../components/RichText.jsx';
 import { Spinner } from '../../components/Spinner.jsx';
 import { useToast } from '../../components/Toast.jsx';
@@ -15,16 +25,13 @@ import { toPlainText } from '../../lib/rich-text.js';
 import {
   button,
   card,
-  cardHead,
   cn,
   emptyInline,
-  fieldError,
   fieldHint,
-  fieldLabel,
   iconButtonSm,
-  inputNarrow,
   inputSm,
   levelText,
+  linkQuiet,
   muted,
   rowBetween,
   searchField,
@@ -33,7 +40,6 @@ import {
   sectionTitle,
   select,
   small,
-  strong,
   badge,
   tone,
 } from '../../lib/ui.js';
@@ -46,12 +52,18 @@ import {
   hasImages,
   refId,
 } from '../questions/question-model.js';
+import { DetailDialog } from '../../components/DetailDialog.jsx';
+import { QuestionInfoButton, QuestionInfoDialog } from '../questions/QuestionInfo.jsx';
 import { TypeIcon } from '../questions/TypeIcon.jsx';
 import { useUnsavedChangesGuard } from '../questions/useUnsavedChangesGuard.js';
 import {
+  examBoards,
   newSection,
   paperPayload,
+  MARKING_MODE_LABELS,
+  changeMarkingScheme,
   paperStateFromExam,
+  questionMarkingRule,
   questionMarks,
   sectionTotal,
   validatePaper,
@@ -63,44 +75,60 @@ const metaClass = 'flex flex-wrap items-center gap-x-3 gap-y-1 text-[12.5px] tex
 const itemClass = 'flex items-start gap-2.5 rounded-md border px-3 py-2.5';
 const sectionTitleInput =
   'h-8 min-w-0 flex-1 rounded-sm border border-border-strong bg-surface px-3 font-semibold transition-[border-color,box-shadow] duration-[120ms] hover:border-border-hover focus:border-primary focus:shadow-focus focus:outline-none aria-invalid:border-danger read-only:bg-surface-muted read-only:text-text-muted';
-const inputNarrowCompact =
-  'h-[34px] w-14 rounded-sm border border-border-strong bg-surface px-2 transition-[border-color,box-shadow] duration-[120ms] hover:border-border-hover focus:border-primary focus:shadow-focus focus:outline-none aria-invalid:border-danger read-only:bg-surface-muted read-only:text-text-muted';
-
-const SCHEMES = [
-  {
-    value: 'section',
-    label: 'Section-wise',
-    hint: 'Every question in a section earns the same marks and negative marks.',
-  },
-  {
-    value: 'question',
-    label: 'Question-wise',
-    hint: 'Each question has its own marks and negative marks.',
-  },
-];
-
 /**
- * Two panes: the question bank (filtered to the exam's subjects) on the left,
- * the paper on the right. The paper is a list of sections, and exactly one
- * marking scheme applies to the whole paper. Edits are local until "Save paper".
+ * The paper is a list of sections with one marking scheme.
+ * Edits are local until "Save paper".
  */
 function questionKey(questionId, source) {
   return (source ?? 'private') + ':' + questionId;
 }
 
-export function PaperBuilder({ exam, canEdit = false, editable, savePaper }) {
+export function PaperTabActions({ canEdit, onOpen }) {
+  return (
+    <>
+      {canEdit && (
+        <button type="button" className={linkQuiet} onClick={() => onOpen('manage')}>
+          <Layers size={15} aria-hidden="true" /> Sections
+        </button>
+      )}
+      <button type="button" className={button('secondary', 'sm')} onClick={() => onOpen('preview')}>
+        <Eye size={15} aria-hidden="true" /> Preview
+      </button>
+    </>
+  );
+}
+
+export function PaperBuilder({
+  exam,
+  canEdit = false,
+  editable,
+  savePaper,
+  detailsStep = false,
+  paperStep = true,
+  openPanel,
+  setOpenPanel,
+}) {
   // `editable` kept as an alias while call sites migrate to canEdit.
   const allowed = canEdit || editable;
   const toast = useToast();
   const examSave = useSetExamPaper(exam.id);
   const save = savePaper ?? examSave;
-  const [editing, setEditing] = useState(false);
+  const [detail, setDetail] = useState(null);
   const [state, setState] = useState(() => paperStateFromExam(exam));
   const [activeUid, setActiveUid] = useState(() => state.sections[0]?.uid);
+  const [pickerFilters, setPickerFilters] = useState(() => ({
+    subjectId: refId(exam.subjectIds[0]),
+    topicId: '',
+    page: 1,
+  }));
   const [errors, setErrors] = useState({});
   const [dirty, setDirty] = useState(false);
   const { blocker, markClean } = useUnsavedChangesGuard(dirty);
-  const isEditing = allowed && editing;
+  const isEditing = allowed;
+
+  function selectSubject(subjectId) {
+    setPickerFilters({ subjectId, topicId: '', page: 1 });
+  }
 
   function cancelEditing() {
     const next = paperStateFromExam(exam);
@@ -109,17 +137,43 @@ export function PaperBuilder({ exam, canEdit = false, editable, savePaper }) {
     setErrors({});
     setDirty(false);
     markClean();
-    setEditing(false);
+    setOpenPanel(null);
   }
 
-  const bySection = state.markingScheme === 'section';
+  const byQuestion = state.markingScheme === 'question';
   const active = state.sections.find((section) => section.uid === activeUid) ?? state.sections[0];
+  const targets = exam.subjectQuestionTargets ?? [];
+  const questionCounts = new Map();
+  for (const section of state.sections) {
+    for (const entry of section.questions) {
+      const id = refId(entry.question?.subjectId);
+      questionCounts.set(id, (questionCounts.get(id) ?? 0) + 1);
+    }
+  }
+  const targetBySubject = new Map(targets.map(({ subjectId, count }) => [subjectId, count]));
+  const outsideTargets = targets.length
+    ? [...questionCounts].reduce(
+        (sum, [id, count]) => sum + (targetBySubject.has(id) ? 0 : count),
+        0,
+      )
+    : 0;
+
+  function addRestriction(question) {
+    if (!targets.length) return '';
+    const id = refId(question.subjectId);
+    if (!targetBySubject.has(id)) return 'Subject is outside this paper’s targets';
+    if ((questionCounts.get(id) ?? 0) >= targetBySubject.get(id)) return 'Subject target reached';
+    return '';
+  }
 
   const inPaper = useMemo(
     () =>
-      new Set(
+      new Map(
         state.sections.flatMap((section) =>
-          section.questions.map((entry) => questionKey(entry.questionId, entry.source)),
+          section.questions.map((entry) => [
+            questionKey(entry.questionId, entry.source),
+            section.uid,
+          ]),
         ),
       ),
     [state],
@@ -135,24 +189,6 @@ export function PaperBuilder({ exam, canEdit = false, editable, savePaper }) {
       ...current,
       sections: current.sections.map((section) =>
         section.uid === uid ? { ...section, ...changes } : section,
-      ),
-    }));
-  }
-
-  function updateEntry(sectionUid, questionId, changes) {
-    change((current) => ({
-      ...current,
-      sections: current.sections.map((section) =>
-        section.uid !== sectionUid
-          ? section
-          : {
-              ...section,
-              questions: section.questions.map((entry) =>
-                questionKey(entry.questionId, entry.source) === questionId
-                  ? { ...entry, ...changes }
-                  : entry,
-              ),
-            },
       ),
     }));
   }
@@ -182,13 +218,12 @@ export function PaperBuilder({ exam, canEdit = false, editable, savePaper }) {
   }
 
   function addQuestion(question) {
-    if (!active) return;
-    // Question-wise papers start a new question at the section's marks, a sensible default.
+    if (!active || addRestriction(question)) return;
     const entry = {
       questionId: question.id,
       source: question.source,
-      marks: bySection ? '' : active.marksPerQuestion || '1',
-      negativeMarks: bySection ? '' : active.negativeMarksPerQuestion || '0',
+      marks: byQuestion ? '1' : '',
+      negativeMarks: byQuestion ? '0' : '',
       question,
     };
     updateSection(active.uid, { questions: [...active.questions, entry] });
@@ -212,53 +247,38 @@ export function PaperBuilder({ exam, canEdit = false, editable, savePaper }) {
     updateSection(sectionUid, { questions });
   }
 
-  function setScheme(value) {
-    if (value === state.markingScheme) return;
-    change((current) => ({
-      ...current,
-      markingScheme: value,
-      // Switching to question-wise seeds each question with its section's marks.
-      sections:
-        value === 'question'
-          ? current.sections.map((section) => ({
-              ...section,
-              questions: section.questions.map((entry) => ({
-                ...entry,
-                marks: entry.marks === '' ? section.marksPerQuestion : entry.marks,
-                negativeMarks:
-                  entry.negativeMarks === ''
-                    ? section.negativeMarksPerQuestion
-                    : entry.negativeMarks,
-              })),
-            }))
-          : current.sections,
-    }));
-    setErrors({});
-  }
-
-  async function submit() {
-    if (state.sections.length === 0) {
+  async function submit(nextPaper = state) {
+    if (nextPaper.markingScheme === 'question') {
+      setOpenPanel('marking');
+      toast.error(
+        'Choose a marking rule',
+        'Select Overall paper or Section-wise to save this draft.',
+      );
+      return;
+    }
+    if (nextPaper.sections.length === 0) {
       toast.error('Add a section first', 'A paper needs at least one section.');
       return;
     }
-    const found = validatePaper(state);
+    const found = validatePaper(nextPaper);
     setErrors(found);
     if (Object.keys(found).length > 0) {
-      toast.error('Some marks need attention', 'Check the highlighted fields.');
+      setOpenPanel(Object.keys(found).some((key) => key.endsWith('.title')) ? 'manage' : 'marking');
+      toast.error('Review the paper', 'Check the highlighted fields.');
       return;
     }
 
     try {
-      const updated = await save.mutateAsync(paperPayload(state));
+      const updated = await save.mutateAsync(paperPayload(nextPaper));
       markClean();
       setDirty(false);
-      setEditing(false);
+      setOpenPanel(null);
       const next = paperStateFromExam(updated);
       const activeIndex = state.sections.findIndex((section) => section.uid === activeUid);
       setState(next);
       setActiveUid(next.sections[Math.max(activeIndex, 0)]?.uid);
       toast.success(
-        'Paper saved',
+        detailsStep ? 'Marking rules saved' : 'Paper saved',
         `${updated.questionCount} questions · ${updated.totalMarks} marks`,
       );
     } catch (error) {
@@ -267,6 +287,7 @@ export function PaperBuilder({ exam, canEdit = false, editable, savePaper }) {
         if (issue.field) fieldErrors[issue.field.replace(/^body\./, '')] = issue.message;
       }
       setErrors(fieldErrors);
+      if (Object.keys(fieldErrors).length > 0) setOpenPanel('manage');
       const detail =
         error.code === 'INVALID_QUESTIONS'
           ? 'Some questions were deactivated or removed. Take them out and save again.'
@@ -285,359 +306,450 @@ export function PaperBuilder({ exam, canEdit = false, editable, savePaper }) {
   const totalQuestions = state.sections.reduce((sum, section) => sum + section.questions.length, 0);
 
   return (
-    <div className="grid grid-cols-2 items-start gap-4 max-[1100px]:grid-cols-1">
-      {isEditing && active ? (
-        <QuestionPicker
-          exam={exam}
-          inPaper={inPaper}
-          onAdd={addQuestion}
-          targetLabel={active.title || 'this section'}
-        />
-      ) : (
-        <div className="flex flex-row items-center gap-3 rounded-lg border border-border bg-surface p-5 text-text-muted">
-          <Lock size={18} aria-hidden="true" />
+    <div className="flex flex-col gap-4">
+      {detailsStep && !allowed && (
+        <div className="border-t border-border pt-4">
+          <h3 className={sectionTitle}>Marking rules</h3>
           <p className={muted}>
-            {!allowed
-              ? 'The paper is frozen while the exam is published. Unpublish it to change questions.'
-              : editing
-                ? 'Add a section to start picking questions.'
-                : 'Click Edit paper to change sections and questions.'}
+            {MARKING_MODE_LABELS[state.markingScheme] ?? 'Question-wise (legacy)'}
           </p>
+          {state.markingScheme === 'paper' && <PreviewMarks rule={state} />}
+          {state.markingScheme === 'section' &&
+            state.sections.map((section) => (
+              <div key={section.uid} className="flex justify-between gap-3">
+                <span>{section.title}</span>
+                <PreviewMarks rule={section} />
+              </div>
+            ))}
         </div>
       )}
-
-      <section
-        className={cn(card, 'sticky top-4 max-[1100px]:static')}
-        aria-labelledby="paper-heading"
-      >
-        <div className={cardHead}>
-          <h2 id="paper-heading" className={sectionTitle}>
-            Paper
-          </h2>
-          <div className="flex flex-wrap items-center gap-3">
-            <span className="whitespace-nowrap text-text-muted">
-              {totalQuestions} questions · <span className={strong}>{totalMarks}</span> marks
-            </span>
-            <DetailEditToggle
-              editing={editing}
-              onEdit={() => setEditing(true)}
-              onCancel={cancelEditing}
-              canEdit={allowed}
-              editLabel="Edit paper"
-              hint={allowed ? undefined : 'Published'}
-            />
-          </div>
-        </div>
-
-        <fieldset className="flex flex-col gap-1.5" disabled={!isEditing}>
-          <legend className={fieldLabel}>Marking</legend>
-          <div
-            className="grid grid-cols-2 gap-2 max-sm:grid-cols-1"
-            role="radiogroup"
-            aria-label="Marking scheme"
-          >
-            {SCHEMES.map((scheme) => (
-              <button
-                key={scheme.value}
-                type="button"
-                role="radio"
-                aria-checked={state.markingScheme === scheme.value}
-                className={cn(
-                  'flex flex-col items-start gap-0.5 rounded-md border px-3 py-2.5 text-left',
-                  state.markingScheme === scheme.value
-                    ? 'border-primary bg-primary-soft shadow-[0_0_0_1px_var(--color-primary)]'
-                    : 'border-border-strong bg-surface',
-                )}
-                onClick={() => setScheme(scheme.value)}
-              >
-                <span className={strong}>{scheme.label}</span>
-                <span className={cn(muted, small)}>{scheme.hint}</span>
-              </button>
-            ))}
-          </div>
-          <p className={fieldHint}>Only one rule applies to the whole paper.</p>
-        </fieldset>
-
-        <ol className="flex flex-col gap-3">
-          {state.sections.map((section, sectionIndex) => {
-            const isActive = section.uid === active?.uid;
-            const prefix = `sections.${sectionIndex}`;
-            return (
-              <li
-                key={section.uid}
-                className={cn(
-                  'flex flex-col gap-2 rounded-md border p-3',
-                  isActive
-                    ? 'border-primary bg-surface shadow-[0_0_0_1px_var(--color-primary-soft-border)]'
-                    : 'border-border bg-surface-muted',
-                )}
-              >
-                <div className="flex items-center gap-2 max-sm:flex-wrap">
-                  <button
-                    type="button"
-                    className={cn(
-                      'inline-flex h-7 items-center gap-1 rounded-full border px-2 text-xs font-semibold whitespace-nowrap',
-                      isActive
-                        ? 'border-primary bg-primary text-on-primary'
-                        : 'border-border-strong bg-surface text-text-muted',
-                    )}
-                    onClick={() => setActiveUid(section.uid)}
-                    aria-pressed={isActive}
-                    title="Add questions from the bank to this section"
-                    disabled={!isEditing}
-                  >
-                    <Layers size={14} aria-hidden="true" />
-                    {isActive ? 'Adding here' : 'Add here'}
-                  </button>
-                  <input
-                    className={sectionTitleInput}
-                    aria-invalid={errors[`${prefix}.title`] ? true : undefined}
-                    value={section.title}
-                    onChange={(event) => updateSection(section.uid, { title: event.target.value })}
-                    aria-label={`Section ${sectionIndex + 1} name`}
-                    maxLength={120}
-                    disabled={!isEditing}
-                  />
-                  <span className={cn(muted, small, 'whitespace-nowrap')}>
-                    {section.questions.length} q · {sectionTotal(state, section)} marks
-                  </span>
-                  {isEditing && (
-                    <span className="flex gap-0.5">
-                      <button
-                        type="button"
-                        className={iconButtonSm}
-                        onClick={() => moveSection(sectionIndex, -1)}
-                        disabled={sectionIndex === 0}
-                        aria-label="Move section up"
-                      >
-                        <ArrowUp size={14} />
-                      </button>
-                      <button
-                        type="button"
-                        className={iconButtonSm}
-                        onClick={() => moveSection(sectionIndex, 1)}
-                        disabled={sectionIndex === state.sections.length - 1}
-                        aria-label="Move section down"
-                      >
-                        <ArrowDown size={14} />
-                      </button>
-                      <button
-                        type="button"
-                        className={iconButtonSm}
-                        onClick={() => removeSection(section.uid)}
-                        disabled={state.sections.length === 1}
-                        aria-label="Remove section"
-                        title={
-                          section.questions.length
-                            ? 'Removes the section and its questions from the paper'
-                            : 'Remove section'
-                        }
-                      >
-                        <Trash2 size={14} />
-                      </button>
-                    </span>
-                  )}
-                </div>
-
-                <input
-                  className={inputSm}
-                  value={section.instructions}
-                  onChange={(event) =>
-                    updateSection(section.uid, { instructions: event.target.value })
-                  }
-                  placeholder="Instructions for this section (optional)"
-                  aria-label={`Section ${sectionIndex + 1} instructions`}
-                  maxLength={1000}
-                  disabled={!isEditing}
-                />
-
-                {bySection && (
-                  <div className="flex flex-wrap gap-3">
-                    <MarksInput
-                      label="Marks per question"
-                      value={section.marksPerQuestion}
-                      error={errors[`${prefix}.marksPerQuestion`]}
-                      onChange={(value) => updateSection(section.uid, { marksPerQuestion: value })}
-                      disabled={!isEditing}
-                    />
-                    <MarksInput
-                      label="Negative per wrong answer"
-                      value={section.negativeMarksPerQuestion}
-                      error={errors[`${prefix}.negativeMarksPerQuestion`]}
-                      onChange={(value) =>
-                        updateSection(section.uid, { negativeMarksPerQuestion: value })
-                      }
-                      disabled={!isEditing}
-                    />
-                  </div>
-                )}
-
-                {section.questions.length === 0 ? (
-                  <p className={emptyInline}>
-                    {isEditing
-                      ? 'No questions yet. Pick this section, then add questions from the bank.'
-                      : 'No questions.'}
-                  </p>
-                ) : (
-                  <ol className="flex flex-col gap-2">
-                    {section.questions.map((entry, index) => {
-                      const qPrefix = `${prefix}.questions.${index}`;
-                      const problem = !entry.question || entry.question.isActive === false;
-                      return (
-                        <li
-                          key={questionKey(entry.questionId, entry.source)}
-                          className={cn(
-                            itemClass,
-                            problem
-                              ? 'border-warning-border bg-warning-soft'
-                              : 'border-border bg-surface',
-                          )}
-                        >
-                          <span className="inline-flex size-6 shrink-0 items-center justify-center rounded-full bg-surface-muted text-xs font-bold text-text-muted">
-                            {index + 1}
-                          </span>
-                          <div className="flex min-w-0 flex-1 flex-col gap-1">
-                            {entry.question?.stem ? (
-                              <RichText html={entry.question.stem} className={stemClass} />
-                            ) : (
-                              <p className={cn('line-clamp-2 font-medium', muted)}>
-                                {entry.question
-                                  ? 'Image-only question'
-                                  : 'Question no longer exists'}
-                              </p>
-                            )}
-                            <p className={metaClass}>
-                              {entry.question && (
-                                <>
-                                  <span>{TYPE_META[entry.question.type]?.label}</span>
-                                  <span className={levelText[entry.question.difficulty]}>
-                                    {entry.question.difficulty}
-                                  </span>
-                                  {hasImages(entry.question) && <span>Has images</span>}
-                                </>
-                              )}
-                              {entry.source === 'global' && (
-                                <span className={metaClass}>Global bank</span>
-                              )}
-                              {entry.question?.isActive === false && (
-                                <span className={cn(badge, tone.amber)}>Deactivated</span>
-                              )}
-                            </p>
-                          </div>
-
-                          {bySection ? (
-                            <span className={cn(muted, small, 'self-center whitespace-nowrap')}>
-                              {questionMarks(state, section, entry)} marks
-                            </span>
-                          ) : (
-                            <span className="flex items-center gap-1.5">
-                              <MarksInput
-                                compact
-                                label={`Marks for question ${index + 1}`}
-                                value={entry.marks}
-                                error={errors[`${qPrefix}.marks`]}
-                                onChange={(value) =>
-                                  updateEntry(
-                                    section.uid,
-                                    questionKey(entry.questionId, entry.source),
-                                    { marks: value },
-                                  )
-                                }
-                                disabled={!isEditing}
-                              />
-                              <MarksInput
-                                compact
-                                negative
-                                label={`Negative marks for question ${index + 1}`}
-                                value={entry.negativeMarks}
-                                error={errors[`${qPrefix}.negativeMarks`]}
-                                onChange={(value) =>
-                                  updateEntry(
-                                    section.uid,
-                                    questionKey(entry.questionId, entry.source),
-                                    {
-                                      negativeMarks: value,
-                                    },
-                                  )
-                                }
-                                disabled={!isEditing}
-                              />
-                            </span>
-                          )}
-
-                          {isEditing && (
-                            <span className="flex gap-0.5">
-                              <button
-                                type="button"
-                                className={iconButtonSm}
-                                onClick={() => moveQuestion(section.uid, index, -1)}
-                                disabled={index === 0}
-                                aria-label="Move up"
-                              >
-                                <ArrowUp size={14} />
-                              </button>
-                              <button
-                                type="button"
-                                className={iconButtonSm}
-                                onClick={() => moveQuestion(section.uid, index, 1)}
-                                disabled={index === section.questions.length - 1}
-                                aria-label="Move down"
-                              >
-                                <ArrowDown size={14} />
-                              </button>
-                              <button
-                                type="button"
-                                className={iconButtonSm}
-                                onClick={() =>
-                                  removeQuestion(
-                                    section.uid,
-                                    questionKey(entry.questionId, entry.source),
-                                  )
-                                }
-                                aria-label="Remove from paper"
-                              >
-                                <Trash2 size={14} />
-                              </button>
-                            </span>
-                          )}
-                        </li>
-                      );
-                    })}
-                  </ol>
-                )}
-              </li>
-            );
-          })}
-        </ol>
-
-        {isEditing && (
-          <>
-            <button type="button" className={button('dashed', 'sm')} onClick={addSection}>
-              <Plus size={14} aria-hidden="true" />
-              Add section
-            </button>
-            <div className={rowBetween}>
-              <span className={cn(muted, small)}>
-                {dirty ? 'Unsaved changes' : 'All changes saved'}
-              </span>
-              <div className="flex gap-2">
-                <button type="button" className={button('secondary')} onClick={cancelEditing}>
-                  Cancel
+      <div hidden={detailsStep}>
+        <section
+          aria-label="Paper actions"
+          className="flex flex-wrap items-center justify-between gap-3"
+        >
+          <p className="text-sm text-text-muted">
+            <strong className="font-semibold text-text">
+              {totalQuestions} {totalQuestions === 1 ? 'question' : 'questions'}
+            </strong>
+            <span className="mx-2">·</span>
+            {totalMarks} {totalMarks === 1 ? 'mark' : 'marks'}
+          </p>
+          <div className="ml-auto flex max-w-full items-center gap-3 overflow-x-auto">
+            {allowed && dirty && (
+              <>
+                <button
+                  type="button"
+                  className={linkQuiet}
+                  disabled={save.isPending}
+                  onClick={cancelEditing}
+                >
+                  Discard changes
                 </button>
                 <button
                   type="button"
-                  className={button('primary')}
-                  onClick={submit}
-                  disabled={!dirty || save.isPending}
+                  className={button('primary', 'sm')}
+                  disabled={save.isPending}
+                  onClick={() => submit()}
                 >
                   {save.isPending ? 'Saving…' : 'Save paper'}
                 </button>
-              </div>
-            </div>
-          </>
+              </>
+            )}
+          </div>
+        </section>
+      </div>
+      {allowed && (detailsStep || openPanel === 'marking') && (
+        <MarkingRulesFields
+          draft={state.markingScheme === 'question' ? changeMarkingScheme(state, 'section') : state}
+          setDraft={(updater) => {
+            change((current) =>
+              updater(
+                current.markingScheme === 'question'
+                  ? changeMarkingScheme(current, 'section')
+                  : current,
+              ),
+            );
+          }}
+          dirty={dirty || state.markingScheme === 'question'}
+          saving={save.isPending}
+          actionLabel={detailsStep ? 'Save paper settings' : 'Save paper'}
+          onSave={() =>
+            submit(
+              state.markingScheme === 'question' ? changeMarkingScheme(state, 'section') : state,
+            )
+          }
+          onCancel={cancelEditing}
+        />
+      )}
+      <div hidden={detailsStep}>
+        {targets.length > 0 && (
+          <section aria-label="Question targets" className="mb-3 flex flex-wrap items-center gap-2">
+            {targets.map(({ subjectId, count }) => {
+              const subject = exam.subjectIds.find((item) => refId(item) === subjectId);
+              const added = questionCounts.get(subjectId) ?? 0;
+              const canFilter = isEditing && Boolean(active);
+              const selected = canFilter && pickerFilters.subjectId === subjectId;
+              const Chip = canFilter ? 'button' : 'span';
+              return (
+                <Chip
+                  key={subjectId}
+                  className={cn(
+                    'rounded-full border px-3 py-1 text-sm',
+                    selected
+                      ? 'border-primary-soft-border bg-primary-soft text-primary-ink'
+                      : 'border-border bg-surface',
+                    canFilter &&
+                      'cursor-pointer hover:border-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary',
+                  )}
+                  {...(canFilter && {
+                    type: 'button',
+                    'aria-pressed': selected,
+                    onClick: () => selectSubject(subjectId),
+                  })}
+                >
+                  {subject?.name || subject?.code || 'Subject'}{' '}
+                  <strong>
+                    {added}/{count}
+                  </strong>
+                </Chip>
+              );
+            })}
+            {outsideTargets > 0 && (
+              <p className="text-sm text-danger">
+                {outsideTargets} {outsideTargets === 1 ? 'question is' : 'questions are'} outside
+                the selected subjects.
+              </p>
+            )}
+          </section>
         )}
-      </section>
+        {isEditing && active && (
+          <QuestionPicker
+            visible={paperStep}
+            exam={exam}
+            filters={pickerFilters}
+            setFilters={setPickerFilters}
+            onSubjectChange={selectSubject}
+            inPaper={inPaper}
+            onInspect={setDetail}
+            onAdd={addQuestion}
+            addRestriction={addRestriction}
+            onRemove={removeQuestion}
+            sections={state.sections}
+            activeSection={active}
+            onSectionChange={setActiveUid}
+          />
+        )}
+      </div>
+      {openPanel === 'preview' && (
+        <DetailDialog title="Paper preview" onClose={() => setOpenPanel(null)}>
+          <h3 className={sectionTitle}>{exam.title}</h3>
+          {exam.description && <RichText html={exam.description} />}
+          {totalQuestions === 0 && <p className={emptyInline}>No questions in this paper yet.</p>}
+          {state.sections
+            .filter((section) => section.questions.length > 0)
+            .map((section) => (
+              <section key={section.uid} className="flex flex-col gap-3">
+                <h4 className={sectionTitle}>{section.title}</h4>
+                {section.instructions && <RichText html={section.instructions} />}
+                <ol className="list-decimal space-y-4 pl-6">
+                  {section.questions.map((entry) => (
+                    <li key={questionKey(entry.questionId, entry.source)}>
+                      <div className="flex flex-col gap-2">
+                        <div className="flex items-start justify-between gap-4">
+                          <div className="min-w-0 flex-1">
+                            {entry.question?.stem ? (
+                              <RichText html={entry.question.stem} />
+                            ) : (
+                              !entry.question && 'Question no longer exists'
+                            )}
+                          </div>
+                          <PreviewMarks rule={questionMarkingRule(state, section, entry)} />
+                        </div>
+                        {entry.question && (
+                          <QuestionMedia
+                            media={entry.question.media}
+                            optionsInImage={entry.question.optionsInImage}
+                          />
+                        )}
+                        {!entry.question?.optionsInImage && entry.question?.options?.length > 0 && (
+                          <ol className="list-[upper-alpha] space-y-2 pl-6">
+                            {entry.question.options.map((option) => (
+                              <li key={option.key}>
+                                {option.text && <RichText html={option.text} />}
+                                {option.image && <QuestionMedia media={[option.image]} />}
+                              </li>
+                            ))}
+                          </ol>
+                        )}
+                      </div>
+                    </li>
+                  ))}
+                </ol>
+              </section>
+            ))}
+        </DetailDialog>
+      )}
+      {openPanel === 'manage' && (
+        <DetailDialog title="Manage sections" onClose={() => setOpenPanel(null)}>
+          <ol className="flex flex-col gap-3">
+            {state.sections.map((section, sectionIndex) => {
+              const isActive = section.uid === active?.uid;
+              const prefix = `sections.${sectionIndex}`;
+              return (
+                <li
+                  key={section.uid}
+                  className={cn(
+                    'flex flex-col gap-2 rounded-md border p-3',
+                    isActive
+                      ? 'border-primary bg-surface shadow-[0_0_0_1px_var(--color-primary-soft-border)]'
+                      : 'border-border bg-surface-muted',
+                  )}
+                >
+                  <div className="flex items-center gap-2 max-sm:flex-wrap">
+                    <button
+                      type="button"
+                      className={cn(
+                        'inline-flex h-7 items-center gap-1 rounded-full border px-2 text-xs font-semibold whitespace-nowrap',
+                        isActive
+                          ? 'border-primary bg-primary text-on-primary'
+                          : 'border-border-strong bg-surface text-text-muted',
+                      )}
+                      onClick={() => setActiveUid(section.uid)}
+                      aria-pressed={isActive}
+                      title="Add questions from the bank to this section"
+                      disabled={!isEditing}
+                    >
+                      <Layers size={14} aria-hidden="true" />
+                      {isActive ? 'Adding here' : 'Add here'}
+                    </button>
+                    <input
+                      className={sectionTitleInput}
+                      aria-invalid={errors[`${prefix}.title`] ? true : undefined}
+                      value={section.title}
+                      onChange={(event) =>
+                        updateSection(section.uid, { title: event.target.value })
+                      }
+                      aria-label={`Section ${sectionIndex + 1} name`}
+                      maxLength={120}
+                      disabled={!isEditing}
+                    />
+                    <span className={cn(muted, small, 'whitespace-nowrap')}>
+                      {section.questions.length} q · {sectionTotal(state, section)} marks
+                    </span>
+                    {isEditing && (
+                      <span className="flex gap-0.5">
+                        <button
+                          type="button"
+                          className={iconButtonSm}
+                          onClick={() => moveSection(sectionIndex, -1)}
+                          disabled={sectionIndex === 0}
+                          aria-label="Move section up"
+                        >
+                          <ArrowUp size={14} />
+                        </button>
+                        <button
+                          type="button"
+                          className={iconButtonSm}
+                          onClick={() => moveSection(sectionIndex, 1)}
+                          disabled={sectionIndex === state.sections.length - 1}
+                          aria-label="Move section down"
+                        >
+                          <ArrowDown size={14} />
+                        </button>
+                        <button
+                          type="button"
+                          className={iconButtonSm}
+                          onClick={() => removeSection(section.uid)}
+                          disabled={state.sections.length === 1}
+                          aria-label="Remove section"
+                          title={
+                            section.questions.length
+                              ? 'Removes the section and its questions from the paper'
+                              : 'Remove section'
+                          }
+                        >
+                          <Trash2 size={14} />
+                        </button>
+                      </span>
+                    )}
+                  </div>
 
+                  <input
+                    className={inputSm}
+                    value={section.instructions}
+                    onChange={(event) =>
+                      updateSection(section.uid, { instructions: event.target.value })
+                    }
+                    placeholder="Instructions for this section (optional)"
+                    aria-label={`Section ${sectionIndex + 1} instructions`}
+                    maxLength={1000}
+                    disabled={!isEditing}
+                  />
+
+                  {section.questions.length === 0 ? (
+                    <p className={emptyInline}>
+                      {isEditing
+                        ? 'No questions yet. Pick this section, then add questions from the bank.'
+                        : 'No questions.'}
+                    </p>
+                  ) : (
+                    <ol className="flex flex-col gap-2">
+                      {section.questions.map((entry, index) => {
+                        const problem = !entry.question || entry.question.isActive === false;
+                        return (
+                          <li
+                            key={questionKey(entry.questionId, entry.source)}
+                            className={cn(
+                              itemClass,
+                              problem
+                                ? 'border-warning-border bg-warning-soft'
+                                : 'border-border bg-surface',
+                            )}
+                          >
+                            <span className="inline-flex size-6 shrink-0 items-center justify-center rounded-full bg-surface-muted text-xs font-bold text-text-muted">
+                              {index + 1}
+                            </span>
+                            <div className="flex min-w-0 flex-1 flex-col gap-1">
+                              {entry.question?.stem ? (
+                                <RichText html={entry.question.stem} className={stemClass} />
+                              ) : (
+                                <p className={cn('line-clamp-2 font-medium', muted)}>
+                                  {entry.question
+                                    ? 'Image-only question'
+                                    : 'Question no longer exists'}
+                                </p>
+                              )}
+                              <p className={metaClass}>
+                                {entry.question && (
+                                  <>
+                                    <span>{TYPE_META[entry.question.type]?.label}</span>
+                                    <span className={levelText[entry.question.difficulty]}>
+                                      {entry.question.difficulty}
+                                    </span>
+                                    {hasImages(entry.question) && <span>Has images</span>}
+                                  </>
+                                )}
+                                {entry.source === 'global' && (
+                                  <span className={metaClass}>Global bank</span>
+                                )}
+                                {entry.question?.isActive === false && (
+                                  <span className={cn(badge, tone.amber)}>Deactivated</span>
+                                )}
+                              </p>
+                            </div>
+
+                            {entry.question && (
+                              <QuestionInfoButton entry={entry} onInspect={setDetail} />
+                            )}
+                            <span className={cn(muted, small, 'self-center whitespace-nowrap')}>
+                              {questionMarks(state, section, entry)} marks
+                            </span>
+                            {isEditing && state.sections.length > 1 && (
+                              <select
+                                className={cn(select, 'max-w-40')}
+                                aria-label={`Section for question ${index + 1}`}
+                                value={section.uid}
+                                onChange={(event) => {
+                                  const destination = event.target.value;
+                                  change((current) => ({
+                                    ...current,
+                                    sections: current.sections.map((item) => {
+                                      if (item.uid === section.uid)
+                                        return {
+                                          ...item,
+                                          questions: item.questions.filter((q) => q !== entry),
+                                        };
+                                      if (item.uid === destination)
+                                        return { ...item, questions: [...item.questions, entry] };
+                                      return item;
+                                    }),
+                                  }));
+                                }}
+                              >
+                                {state.sections.map((item) => (
+                                  <option key={item.uid} value={item.uid}>
+                                    {item.title}
+                                  </option>
+                                ))}
+                              </select>
+                            )}
+
+                            {isEditing && (
+                              <span className="flex gap-0.5">
+                                <button
+                                  type="button"
+                                  className={iconButtonSm}
+                                  onClick={() => moveQuestion(section.uid, index, -1)}
+                                  disabled={index === 0}
+                                  aria-label="Move up"
+                                >
+                                  <ArrowUp size={14} />
+                                </button>
+                                <button
+                                  type="button"
+                                  className={iconButtonSm}
+                                  onClick={() => moveQuestion(section.uid, index, 1)}
+                                  disabled={index === section.questions.length - 1}
+                                  aria-label="Move down"
+                                >
+                                  <ArrowDown size={14} />
+                                </button>
+                                <button
+                                  type="button"
+                                  className={iconButtonSm}
+                                  onClick={() =>
+                                    removeQuestion(
+                                      section.uid,
+                                      questionKey(entry.questionId, entry.source),
+                                    )
+                                  }
+                                  aria-label="Remove from paper"
+                                >
+                                  <Trash2 size={14} />
+                                </button>
+                              </span>
+                            )}
+                          </li>
+                        );
+                      })}
+                    </ol>
+                  )}
+                </li>
+              );
+            })}
+          </ol>
+
+          {isEditing && (
+            <>
+              <button type="button" className={button('dashed', 'sm')} onClick={addSection}>
+                <Plus size={14} aria-hidden="true" />
+                Add section
+              </button>
+              <div className={rowBetween}>
+                <span className={cn(muted, small)}>
+                  {dirty ? 'Unsaved changes' : 'All changes saved'}
+                </span>
+                <div className="flex gap-2">
+                  <button type="button" className={button('secondary')} onClick={cancelEditing}>
+                    Cancel
+                  </button>
+                  <button
+                    type="button"
+                    className={button('primary')}
+                    onClick={() => submit()}
+                    disabled={!dirty || save.isPending}
+                  >
+                    {save.isPending ? 'Saving…' : 'Save paper'}
+                  </button>
+                </div>
+              </div>
+            </>
+          )}
+        </DetailDialog>
+      )}
+
+      {detail && <QuestionInfoDialog entry={detail} onClose={() => setDetail(null)} />}
       <ConfirmDialog
         open={blocker.state === 'blocked'}
         title="Discard paper changes?"
@@ -651,68 +763,66 @@ export function PaperBuilder({ exam, canEdit = false, editable, savePaper }) {
   );
 }
 
-function MarksInput({
-  label,
-  value,
-  onChange,
-  error,
-  disabled,
-  compact = false,
-  negative = false,
-}) {
+function PreviewMarks({ rule }) {
+  const award = Number(rule.marksPerQuestion) || 0;
+  const penalty = Number(rule.negativeMarksPerQuestion) || 0;
   return (
-    <label className="flex flex-col gap-1" title={error}>
-      <span
-        className={
-          compact
-            ? 'sr-only'
-            : 'flex flex-wrap items-baseline gap-2 text-xs font-semibold text-text'
-        }
-      >
-        {label}
+    <div
+      className={cn(
+        muted,
+        small,
+        'flex shrink-0 flex-col items-end gap-x-3 text-right tabular-nums sm:flex-row',
+      )}
+    >
+      <span>
+        Correct <strong>{award ? `+${award}` : '0'}</strong>
       </span>
-      <span className="inline-flex items-center gap-0.5">
-        {negative && compact && (
-          <span className="font-bold text-danger" aria-hidden="true">
-            −
-          </span>
-        )}
-        <input
-          className={compact ? inputNarrowCompact : inputNarrow}
-          type="number"
-          min="0"
-          max="100"
-          step="0.25"
-          inputMode="decimal"
-          value={value}
-          onChange={(event) => onChange(event.target.value)}
-          disabled={disabled}
-          aria-invalid={error ? true : undefined}
-          placeholder={negative ? '0' : ''}
-        />
+      <span>
+        Wrong <strong>{penalty ? `−${penalty}` : '0'}</strong>
       </span>
-      {error && !compact && <span className={fieldError}>{error}</span>}
-    </label>
+    </div>
   );
 }
-function QuestionPicker({ exam, inPaper, onAdd, targetLabel }) {
+
+function QuestionPicker({
+  visible,
+  exam,
+  filters,
+  setFilters,
+  onSubjectChange,
+  inPaper,
+  onAdd,
+  addRestriction,
+  onRemove,
+  onInspect,
+  sections,
+  activeSection,
+  onSectionChange,
+}) {
+  const targetLabel = activeSection.title || 'this section';
   const [source, setSource] = useState('private');
   const global = source === 'global';
+  const [filtersOpen, setFiltersOpen] = useState(false);
   const curriculum = useQuery({
     queryKey: ['global-bank', 'curriculum'],
     queryFn: async () => (await api.get('/global-bank/curriculum')).data,
-    enabled: global,
+    enabled: visible && global,
   });
   const subjects = global ? (curriculum.data?.subjects ?? []) : exam.subjectIds;
   const examClasses = global ? (curriculum.data?.classes ?? []) : (exam.classIds ?? []);
-  const [subjectId, setSubjectId] = useState(refId(exam.subjectIds[0]));
+  const { subjectId, topicId, page } = filters;
   const [classId, setClassId] = useState(refId(exam.classIds?.[0]));
   const [boardId, setBoardId] = useState('');
-  const [topicId, setTopicId] = useState('');
+  const selectedBoards = examBoards(exam);
+  const selectedCodes = new Set(selectedBoards.map((board) => board.code));
+  const matchingBoards = global
+    ? (curriculum.data?.boards ?? []).filter((board) => selectedCodes.has(board.code))
+    : selectedBoards;
+  const boardRestricted = selectedBoards.length > 0;
+  const missingGlobalBoard = global && boardRestricted && matchingBoards.length === 0;
   const [type, setType] = useState('');
   const [difficulty, setDifficulty] = useState('');
   const [search, setSearch] = useState('');
-  const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(20);
   const debounced = useDebouncedValue(search.trim(), 300);
 
@@ -726,28 +836,43 @@ function QuestionPicker({ exam, inPaper, onAdd, targetLabel }) {
     difficulty: difficulty || undefined,
     search: debounced || undefined,
     isActive: true,
-    boardId: (global && boardId) || undefined,
+    boardIds: boardRestricted ? matchingBoards.map(refId).join(',') || undefined : undefined,
+    boardId: (!boardRestricted && global && boardId) || undefined,
     topicId: (global && topicId) || undefined,
   };
   const list = useQuery({
     queryKey: ['paper-picker', source, query],
+    enabled: visible && !missingGlobalBoard,
     queryFn: ({ signal }) =>
       global
         ? api.get('/global-bank/questions', { signal, query })
         : questionApi.list(query, { signal }),
     placeholderData: (previous, previousQuery) =>
-      previousQuery?.queryKey[1] === source ? keepPreviousData(previous) : undefined,
+      previousQuery?.queryKey[1] === source &&
+      previousQuery.queryKey[2]?.subjectId === query.subjectId
+        ? keepPreviousData(previous)
+        : undefined,
   });
 
-  const items = list.data?.data ?? [];
+  const filterCount = [
+    subjectId,
+    classId,
+    global && topicId,
+    global && !boardRestricted && boardId,
+    type,
+    difficulty,
+  ].filter(Boolean).length;
+  const items = missingGlobalBoard ? [] : (list.data?.data ?? []);
 
   function switchBank(nextSource) {
     setSource(nextSource);
-    setSubjectId(nextSource === 'global' ? '' : refId(exam.subjectIds[0]));
+    onSubjectChange(nextSource === 'global' ? '' : refId(exam.subjectIds[0]));
     setClassId(nextSource === 'global' ? '' : refId(exam.classIds?.[0]));
     setBoardId('');
-    setTopicId('');
-    setPage(1);
+  }
+
+  function setPage(page) {
+    setFilters((current) => ({ ...current, page }));
   }
 
   function filter(setter) {
@@ -759,37 +884,60 @@ function QuestionPicker({ exam, inPaper, onAdd, targetLabel }) {
 
   return (
     <section className={card} aria-labelledby="picker-heading">
-      <div className={cardHead}>
-        <h2 id="picker-heading" className={sectionTitle}>
-          Question bank
-        </h2>
-        <span className={cn(muted, small)}>Adding to {targetLabel}</span>
-        {list.isFetching && <Spinner size={14} />}
-      </div>
-
-      {!isPlatform && (
-        <div className="flex flex-wrap gap-2" role="group" aria-label="Question bank source">
-          {['private', 'global'].map((bank) => (
-            <button
-              key={bank}
-              type="button"
-              className={button(source === bank ? 'primary' : 'secondary', 'sm')}
-              aria-pressed={source === bank}
-              onClick={() => switchBank(bank)}
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+          <h2 id="picker-heading" className={sectionTitle}>
+            Add questions
+          </h2>
+          <label className={cn(muted, small, 'flex min-w-0 items-center gap-2 whitespace-nowrap')}>
+            Section
+            <select
+              className={cn(select, 'max-w-52 min-w-0')}
+              value={activeSection.uid}
+              onChange={(event) => onSectionChange(event.target.value)}
             >
-              {bank === 'private' ? 'Private Question Bank' : 'Global Question Bank'}
-            </button>
-          ))}
+              {sections.map((section, index) => (
+                <option key={section.uid} value={section.uid}>
+                  {section.title || `Section ${index + 1}`}
+                </option>
+              ))}
+            </select>
+          </label>
+          {list.isFetching && <Spinner size={14} />}
         </div>
-      )}
+        {!isPlatform && (
+          <div
+            className="inline-flex rounded-md bg-surface-muted p-1"
+            role="group"
+            aria-label="Question bank source"
+          >
+            {['private', 'global'].map((bank) => (
+              <button
+                key={bank}
+                type="button"
+                aria-pressed={source === bank}
+                className={cn(
+                  'rounded-sm px-3 py-1 text-sm font-medium',
+                  source === bank
+                    ? 'bg-surface text-primary shadow-sm'
+                    : 'text-text-muted hover:text-text',
+                )}
+                onClick={() => switchBank(bank)}
+              >
+                {bank === 'private' ? 'Private' : 'Global'}
+              </button>
+            ))}
+          </div>
+        )}
+      </div>
       <ErrorNotice
         error={curriculum.error}
         title="Could not load Global filters"
         onRetry={curriculum.refetch}
       />
 
-      <div className="grid grid-cols-3 gap-2">
-        <label className={cn(searchInput, 'col-span-full')}>
+      <div className="flex items-center gap-2">
+        <label className={cn(searchInput, 'min-w-0 flex-1')}>
           <Search size={16} className={searchIcon} aria-hidden="true" />
           <span className="sr-only">Search questions</span>
           <input
@@ -800,95 +948,119 @@ function QuestionPicker({ exam, inPaper, onAdd, targetLabel }) {
             onChange={filter(setSearch)}
           />
         </label>
-        <select
-          className={select}
-          value={subjectId}
-          onChange={filter(setSubjectId)}
-          aria-label="Subject"
+        <button
+          type="button"
+          className={button('secondary')}
+          aria-expanded={filtersOpen}
+          onClick={() => setFiltersOpen(!filtersOpen)}
         >
-          {global && <option value="">All Global subjects</option>}
-          {subjects.map((subject) => (
-            <option key={refId(subject)} value={refId(subject)}>
-              {subject.code} · {subject.name}
-            </option>
-          ))}
-        </select>
-        {examClasses.length > 0 && (
+          <SlidersHorizontal size={16} aria-hidden="true" /> Filters
+          {filterCount > 0 && <span className={cn(badge, tone.blue)}>{filterCount}</span>}
+        </button>
+      </div>
+      {missingGlobalBoard && curriculum.isSuccess && (
+        <p className={fieldHint}>The Global bank has no matching boards.</p>
+      )}
+      {filtersOpen && (
+        <div className="grid gap-2 border-t border-border pt-3 sm:grid-cols-2 lg:grid-cols-3">
           <select
             className={select}
-            value={classId}
-            onChange={filter(setClassId)}
-            aria-label="Class"
+            value={subjectId}
+            onChange={(event) => onSubjectChange(event.target.value)}
+            aria-label="Subject"
           >
-            {global && <option value="">All Global classes</option>}
-            {examClasses.map((item) => (
-              <option key={refId(item)} value={refId(item)}>
-                {item.code} · {item.name}
+            {global && <option value="">All Global subjects</option>}
+            {subjects.map((subject) => (
+              <option key={refId(subject)} value={refId(subject)}>
+                {subject.code} · {subject.name}
               </option>
             ))}
           </select>
-        )}
-        {global && (
-          <>
+          {examClasses.length > 0 && (
             <select
               className={select}
-              value={boardId}
-              onChange={filter(setBoardId)}
-              aria-label="Global board"
+              value={classId}
+              onChange={filter(setClassId)}
+              aria-label="Class"
             >
-              <option value="">All Global boards</option>
-              {(curriculum.data?.boards ?? []).map((board) => (
-                <option key={refId(board)} value={refId(board)}>
-                  {board.name}
+              {global && <option value="">All Global classes</option>}
+              {examClasses.map((item) => (
+                <option key={refId(item)} value={refId(item)}>
+                  {item.code} · {item.name}
                 </option>
               ))}
             </select>
-            <select
-              className={select}
-              value={topicId}
-              onChange={filter(setTopicId)}
-              aria-label="Global topic"
-            >
-              <option value="">All Global topics</option>
-              {(curriculum.data?.topics ?? []).map((topic) => (
-                <option key={refId(topic)} value={refId(topic)}>
-                  {topic.name}
-                </option>
-              ))}
-            </select>
-          </>
-        )}
-        <select className={select} value={type} onChange={filter(setType)} aria-label="Type">
-          <option value="">All types</option>
-          {TYPE_ORDER.map((value) => (
-            <option key={value} value={value}>
-              {TYPE_META[value].label}
-            </option>
-          ))}
-        </select>
-        <select
-          className={select}
-          value={difficulty}
-          onChange={filter(setDifficulty)}
-          aria-label="Difficulty"
-        >
-          <option value="">Any difficulty</option>
-          {DIFFICULTIES.map((level) => (
-            <option key={level} value={level}>
-              {level[0].toUpperCase() + level.slice(1)}
-            </option>
-          ))}
-        </select>
-      </div>
-
+          )}
+          {global && (
+            <>
+              {!boardRestricted && (
+                <select
+                  className={select}
+                  value={boardId}
+                  onChange={filter(setBoardId)}
+                  aria-label="Global board"
+                >
+                  <option value="">All Global boards</option>
+                  {(curriculum.data?.boards ?? []).map((board) => (
+                    <option key={refId(board)} value={refId(board)}>
+                      {board.name}
+                    </option>
+                  ))}
+                </select>
+              )}
+              <select
+                className={select}
+                value={topicId}
+                onChange={(event) => {
+                  const topicId = event.target.value;
+                  setFilters((current) => ({ ...current, topicId, page: 1 }));
+                }}
+                aria-label="Global topic"
+              >
+                <option value="">All Global topics</option>
+                {(curriculum.data?.topics ?? [])
+                  .filter((topic) => !subjectId || refId(topic.subjectId) === subjectId)
+                  .map((topic) => (
+                    <option key={refId(topic)} value={refId(topic)}>
+                      {topic.name}
+                    </option>
+                  ))}
+              </select>
+            </>
+          )}
+          <select className={select} value={type} onChange={filter(setType)} aria-label="Type">
+            <option value="">All types</option>
+            {TYPE_ORDER.map((value) => (
+              <option key={value} value={value}>
+                {TYPE_META[value].label}
+              </option>
+            ))}
+          </select>
+          <select
+            className={select}
+            value={difficulty}
+            onChange={filter(setDifficulty)}
+            aria-label="Difficulty"
+          >
+            <option value="">Any difficulty</option>
+            {DIFFICULTIES.map((level) => (
+              <option key={level} value={level}>
+                {level[0].toUpperCase() + level.slice(1)}
+              </option>
+            ))}
+          </select>
+        </div>
+      )}
       <ErrorNotice error={list.error} title="Couldn't load questions" onRetry={list.refetch} />
 
       <ul className="flex flex-col gap-2">
-        {!list.isPending && items.length === 0 && (
+        {!missingGlobalBoard && !list.isError && !list.isPending && items.length === 0 && (
           <li className={emptyInline}>No active questions match in this subject.</li>
         )}
         {items.map((question) => {
-          const added = inPaper.has(questionKey(question.id, source));
+          const key = questionKey(question.id, source);
+          const added = inPaper.has(key);
+          const restriction = added ? '' : addRestriction(question);
           return (
             <li
               key={question.id}
@@ -905,25 +1077,36 @@ function QuestionPicker({ exam, inPaper, onAdd, targetLabel }) {
                   <span>{TYPE_META[question.type]?.label}</span>
                   <span className={levelText[question.difficulty]}>{question.difficulty}</span>
                   {hasImages(question) && <span>Has images</span>}
+                  {restriction && <span>{restriction}</span>}
                 </p>
               </div>
+              <QuestionInfoButton
+                entry={{ question, questionId: question.id, source }}
+                onInspect={onInspect}
+              />
               <button
                 type="button"
-                className={button(added ? 'secondary' : 'primary', 'sm')}
-                onClick={() => onAdd(global ? { ...question, source } : question)}
-                disabled={added}
+                disabled={Boolean(restriction)}
+                className={cn(
+                  button(added ? 'secondary' : 'primary', 'sm'),
+                  added && 'text-danger',
+                )}
+                onClick={() => {
+                  if (added) onRemove(inPaper.get(key), key);
+                  else onAdd(global ? { ...question, source } : question);
+                }}
                 aria-label={
                   added
-                    ? 'Already in paper'
+                    ? `Remove from paper: ${toPlainText(question.stem) || 'image question'}`
                     : `Add to ${targetLabel}: ${toPlainText(question.stem) || 'image question'}`
                 }
               >
                 {added ? (
-                  <Check size={14} aria-hidden="true" />
+                  <Trash2 size={14} aria-hidden="true" />
                 ) : (
                   <Plus size={14} aria-hidden="true" />
                 )}
-                {added ? 'Added' : 'Add'}
+                {added ? 'Remove' : 'Add'}
               </button>
             </li>
           );

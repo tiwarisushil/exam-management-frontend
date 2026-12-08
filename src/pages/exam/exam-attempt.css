@@ -1,6 +1,52 @@
-.live-exam__timer-label,
-.live-exam__navigator-title {
+.live-exam__timer-label {
   display: none;
+}
+
+@media (width >= 1024px),
+  (orientation: landscape) and (640px <= width < 1024px) and (height <= 500px) {
+  .student-exam-shell:has(.live-exam) {
+    height: 100dvh;
+    min-height: 0;
+  }
+
+  .student-exam-shell:has(.live-exam) > header,
+  .live-exam__toolbar {
+    flex-shrink: 0;
+  }
+
+  .student-exam-shell:has(.live-exam) > main {
+    min-height: 0;
+  }
+
+  .live-exam {
+    height: 100%;
+    padding-block-end: 1rem;
+  }
+
+  .live-exam__instructions {
+    max-height: 24dvh;
+    overflow-y: auto;
+  }
+
+  .live-exam__layout {
+    flex: 1;
+    min-height: 0;
+    grid-template-columns: 15.5rem minmax(0, 1fr);
+    grid-template-rows: minmax(0, 1fr);
+  }
+
+  .live-exam__navigator-groups {
+    flex: 1;
+    min-height: 0;
+    max-height: none;
+    overscroll-behavior: contain;
+  }
+
+  .live-exam__question {
+    min-height: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
 }
 
 @media (orientation: landscape) and (640px <= width < 1024px) and (height <= 500px) {
@@ -34,24 +80,8 @@
   }
 
   .live-exam__layout {
-    grid-template-columns: 10.75rem minmax(0, 1fr);
+    grid-template-columns: 12rem minmax(0, 1fr);
     gap: 0.75rem;
-  }
-
-  .live-exam__navigator {
-    position: sticky;
-    top: 5rem;
-    max-height: calc(100dvh - 6rem);
-    overflow-y: auto;
-    padding: 0.75rem;
-  }
-
-  .live-exam__navigator-title {
-    display: block;
-    margin-bottom: 0.25rem;
-    padding-inline: 0.25rem;
-    font-size: 0.875rem;
-    font-weight: 650;
   }
 
   .live-exam__question {
@@ -73,14 +103,17 @@
     overflow-wrap: anywhere;
   }
 
-  .live-exam__response:has(.exam-question-media:not(.exam-question-media--full)):has(.exam-answer-options) {
+  .live-exam__response:has(.exam-question-media:not(.exam-question-media--full)):has(
+      .exam-answer-options
+    ) {
     display: grid;
     grid-template-columns: minmax(0, 0.85fr) minmax(0, 1.15fr);
     align-items: start;
     gap: 0.75rem;
   }
 
-  .live-exam__response:has(.exam-question-media:not(.exam-question-media--full)) .exam-answer-options {
+  .live-exam__response:has(.exam-question-media:not(.exam-question-media--full))
+    .exam-answer-options {
     grid-template-columns: minmax(0, 1fr);
   }
 }

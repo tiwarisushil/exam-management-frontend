@@ -121,15 +121,6 @@ export async function uploadQuestionImage(file, { subjectId, signal, onProgress 
   };
 }
 
-/** ImageKit resizes on the fly; previews use a small rendition instead of the original. */
-export function imageUrl(url, width) {
-  if (!width || !url) return url;
-  try {
-    const parsed = new URL(url);
-    if (!parsed.hostname.endsWith('imagekit.io')) return url;
-    parsed.searchParams.set('tr', `w-${width},q-80`);
-    return parsed.toString();
-  } catch {
-    return url;
-  }
+export function imageUrl(url) {
+  return url;
 }

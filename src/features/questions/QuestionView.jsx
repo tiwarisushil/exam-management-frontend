@@ -33,8 +33,6 @@ export function QuestionView({
 }) {
   const meta = TYPE_META[form.type];
   const tags = parseTags(form.tags);
-  const showKey = form.answerVisible !== false;
-  const hasStem = Boolean(toPlainText(form.stem));
 
   return (
     <div className="flex flex-col gap-4">
@@ -129,51 +127,78 @@ export function QuestionView({
           <p className={cn(muted, small)}>As students see it during an exam</p>
         </div>
 
-        <p className={cn(muted, small)}>
-          <span className="font-semibold text-text">{meta?.label ?? form.type}</span>
-          {showKey ? (
-            <>
-              <span className="mx-1.5">·</span>
-              Answer key visible to you
-            </>
-          ) : null}
-        </p>
-
-        {hasStem ? (
-          <RichText html={form.stem} className="text-[15px] leading-relaxed text-text" />
-        ) : (
-          <p className={cn(muted, 'inline-flex items-center gap-1.5 text-[14.5px]')}>
-            <ImageIcon size={14} aria-hidden="true" />
-            Image-only question
-          </p>
-        )}
-
-        <StemMedia media={form.media} />
-
-        {isChoiceType(form.type) && (
-          <ChoicePreview
-            options={form.options}
-            multiple={form.type === QUESTION_TYPES.MCQ_MULTI}
-            showKey={showKey}
-          />
-        )}
-
-        {form.type === QUESTION_TYPES.TRUE_FALSE && (
-          <TrueFalsePreview answer={form.trueFalseAnswer} showKey={showKey} />
-        )}
-
-        {form.type === QUESTION_TYPES.FILL_BLANK && (
-          <BlankPreview blanks={form.blanks} showKey={showKey} />
-        )}
-
-        {showKey && (form.explanation.html || form.explanation.media.length > 0) && (
-          <div className="flex flex-col gap-2 border-t border-border pt-3">
-            <h3 className={sectionTitle}>Answer explanation</h3>
-            {form.explanation.html && <RichText html={form.explanation.html} />}
-            <StemMedia media={form.explanation.media} />
-          </div>
-        )}
+        <QuestionContentPreview form={form} />
       </section>
+    </div>
+  );
+}
+
+/**
+ * Stem, options (correct answer marked), and explanation — used in the editor
+ * preview and in the paper-builder question detail modal.
+ */
+export function QuestionContentPreview({ form }) {
+  const meta = TYPE_META[form.type];
+  const showKey = form.answerVisible !== false;
+  const hasStem = Boolean(toPlainText(form.stem));
+
+  return (
+    <div className="flex flex-col gap-4">
+      <p className={cn(muted, small)}>
+        <span className="font-semibold text-text">{meta?.label ?? form.type}</span>
+        {form.difficulty ? (
+          <>
+            <span className="mx-1.5">·</span>
+            <span className={levelText[form.difficulty] ?? 'capitalize'}>{form.difficulty}</span>
+          </>
+        ) : null}
+        {showKey ? (
+          <>
+            <span className="mx-1.5">·</span>
+            Answer key visible to you
+          </>
+        ) : null}
+      </p>
+
+      {hasStem ? (
+        <RichText html={form.stem} className="text-[15px] leading-relaxed text-text" />
+      ) : (
+        <p className={cn(muted, 'inline-flex items-center gap-1.5 text-[14.5px]')}>
+          <ImageIcon size={14} aria-hidden="true" />
+          Image-only question
+        </p>
+      )}
+
+      <StemMedia media={form.media} />
+
+      {isChoiceType(form.type) && (
+        <ChoicePreview
+          optionsInImage={form.optionsInImage}
+          options={form.options}
+          multiple={form.type === QUESTION_TYPES.MCQ_MULTI}
+          showKey={showKey}
+        />
+      )}
+
+      {form.type === QUESTION_TYPES.TRUE_FALSE && (
+        <TrueFalsePreview answer={form.trueFalseAnswer} showKey={showKey} />
+      )}
+
+      {form.type === QUESTION_TYPES.FILL_BLANK && (
+        <BlankPreview blanks={form.blanks} showKey={showKey} />
+      )}
+
+      {showKey && (form.explanation.html || form.explanation.media.length > 0) && (
+        <div className="flex flex-col gap-2 border-t border-border pt-3">
+          <h3 className={sectionTitle}>Answer explanation</h3>
+          {form.explanation.html && <RichText html={form.explanation.html} />}
+          <StemMedia media={form.explanation.media} />
+        </div>
+      )}
+
+      {showKey && !form.explanation.html && form.explanation.media.length === 0 && (
+        <p className={cn(muted, small, 'border-t border-border pt-3')}>No explanation provided.</p>
+      )}
     </div>
   );
 }
@@ -205,7 +230,7 @@ function StemMedia({ media = [] }) {
   );
 }
 
-function ChoicePreview({ options, multiple, showKey }) {
+function ChoicePreview({ options, optionsInImage, multiple, showKey }) {
   return (
     <ul className="flex flex-col gap-2" aria-label={multiple ? 'Options (multi correct)' : 'Options'}>
       {options.map((option, index) => {
@@ -243,7 +268,7 @@ function ChoicePreview({ options, multiple, showKey }) {
                 />
               )}
               {!hasText && !option.image?.url && (
-                <span className={muted}>Empty option</span>
+                <span className={muted}>{optionsInImage ? 'Option ' + key.toUpperCase() : 'Empty option'}</span>
               )}
             </div>
             {correct && (

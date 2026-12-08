@@ -1,19 +1,20 @@
 import { lazy, Suspense } from 'react';
 import { RichText } from '../../components/RichText.jsx';
-import { ChipSelect } from '../../components/ChipSelect.jsx';
+import { SelectionPicker } from '../../components/SelectionPicker.jsx';
 import { Field } from '../../components/Field.jsx';
 import { Switch } from '../../components/Switch.jsx';
+import { useBoardCatalog } from '../admin/queries.js';
 import { formatDuration } from '../../lib/format.js';
 import {
   cn,
   field,
   fieldError,
-  fieldGrid3,
   fieldHint,
   fieldHintInline,
   fieldLabel,
   input,
   inputNarrow,
+  inputSm,
   muted,
   small,
   stack,
@@ -62,6 +63,7 @@ export function ExamDetailsForm({
   }
 
   const scheduled = 'scheduleStart' in form;
+  const boards = useBoardCatalog({ includeArchived: true });
   const windowMinutes = examWindowMinutes(form.scheduleStart, form.scheduleEnd);
 
   return (
@@ -93,7 +95,7 @@ export function ExamDetailsForm({
               <InstructionsEditor
                 {...props}
                 label="Instructions"
-                minRows={3}
+                minRows={9}
                 value={form.description}
                 onChange={(html) => set('description', html)}
               />
@@ -102,69 +104,123 @@ export function ExamDetailsForm({
         }
       </Field>
 
-      <div className={field}>
-        <span className={fieldLabel}>Subjects</span>
-        <ChipSelect
-          label="Subjects"
-          options={subjects.map((subject) => ({
-            value: subject.id,
-            label: subject.code,
-            title: subject.name,
-          }))}
-          value={form.subjectIds}
-          onChange={(next) => set('subjectIds', next)}
-          disabled={readOnly}
-          emptyText="No active subjects. An admin needs to create one first."
-        />
-        <p className={fieldHint}>The paper can only use questions from these subjects.</p>
-        {errors.subjectIds && <p className={fieldError}>{errors.subjectIds}</p>}
+      <div className="grid gap-4 sm:grid-cols-2">
+        <div className={field}>
+          <span className={fieldLabel}>Subjects</span>
+          <SelectionPicker
+            label="Subjects"
+            options={subjects.map((subject) => ({
+              value: subject.id,
+              label: subject.name || subject.code,
+              title: subject.name ? subject.code : undefined,
+            }))}
+            value={form.subjectIds}
+            onChange={(next) =>
+              setForm((current) => ({
+                ...current,
+                subjectIds: next,
+                subjectQuestionCounts: Object.fromEntries(
+                  next.map((id) => [id, current.subjectQuestionCounts[id] ?? '']),
+                ),
+              }))
+            }
+            disabled={readOnly}
+            emptyText="No active subjects. An admin needs to create one first."
+          />
+          <p className={fieldHint}>The paper can only use questions from these subjects.</p>
+          {errors.subjectIds && <p className={fieldError}>{errors.subjectIds}</p>}
+          {form.subjectIds.length > 0 && (!readOnly || form.requireSubjectQuestionCounts) && (
+            <div className="mt-1 space-y-1.5 rounded-lg border border-border px-3 py-2">
+              <p className={strong}>Questions per subject</p>
+              {!form.requireSubjectQuestionCounts && (
+                <p className={fieldHint}>
+                  Optional for this paper. If you set a count, enter one for each subject.
+                </p>
+              )}
+              <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,13rem),1fr))] gap-x-4 gap-y-1.5">
+                {form.subjectIds.map((id) => {
+                  const subject = subjects.find((item) => item.id === id);
+                  return (
+                    <Field
+                      key={id}
+                      label={subject?.name || subject?.code || 'Subject'}
+                      error={errors[`subjectQuestionCounts.${id}`]}
+                      className="grid! grid-cols-[minmax(0,1fr)_4.5rem] items-center gap-x-2 gap-y-1 [&>p]:col-span-2"
+                    >
+                      {(props) => (
+                        <input
+                          {...props}
+                          className={inputSm}
+                          type="number"
+                          min="1"
+                          max="10000"
+                          step="1"
+                          placeholder="Count"
+                          value={form.subjectQuestionCounts[id] ?? ''}
+                          onChange={(event) =>
+                            set('subjectQuestionCounts', {
+                              ...form.subjectQuestionCounts,
+                              [id]: event.target.value,
+                            })
+                          }
+                        />
+                      )}
+                    </Field>
+                  );
+                })}
+              </div>
+              {errors.subjectQuestionCounts && (
+                <p className={fieldError}>{errors.subjectQuestionCounts}</p>
+              )}
+            </div>
+          )}
+        </div>
+
+        <div className={field}>
+          <span className={fieldLabel}>
+            Classes/Courses <span className={fieldHintInline}>Who this exam is for</span>
+          </span>
+          <SelectionPicker
+            label="Classes/Courses"
+            options={classes.map((item) => ({
+              value: item.id,
+              label: item.name || item.code,
+              title: item.name ? item.code : undefined,
+            }))}
+            value={form.classIds}
+            onChange={(next) => set('classIds', next)}
+            disabled={readOnly}
+            emptyText="No classes or courses yet. An admin can create them under Classes/Courses."
+          />
+          <p className={fieldHint}>
+            When set, the paper can only use questions tagged with at least one of these classes.
+          </p>
+          {errors.classIds && <p className={fieldError}>{errors.classIds}</p>}
+        </div>
       </div>
 
-      <div className={field}>
-        <span className={fieldLabel}>
-          Classes <span className={fieldHintInline}>Who this exam is for</span>
-        </span>
-        <ChipSelect
-          label="Classes"
-          options={classes.map((item) => ({ value: item.id, label: item.code, title: item.name }))}
-          value={form.classIds}
-          onChange={(next) => set('classIds', next)}
-          disabled={readOnly}
-          emptyText="No classes yet. An admin can create them under Classes."
-        />
-        <p className={fieldHint}>
-          When set, the paper can only use questions tagged with at least one of these classes.
-        </p>
-        {errors.classIds && <p className={fieldError}>{errors.classIds}</p>}
-      </div>
+      <div className="grid gap-4 sm:grid-cols-2">
+        <div className={field}>
+          <span className={fieldLabel}>
+            Boards <span className={fieldHintInline}>Optional</span>
+          </span>
+          <SelectionPicker
+            label="Boards"
+            options={(boards.data ?? [])
+              .filter((board) => board.isActive || form.boardIds.includes(board.id))
+              .map((board) => ({ value: board.id, label: board.name }))}
+            value={form.boardIds}
+            onChange={(next) => set('boardIds', next)}
+            disabled={readOnly}
+            loading={boards.isPending}
+            emptyText="No boards available."
+          />
+          <p className={fieldHint}>
+            Questions can match any selected board. Leave empty to allow all boards.
+          </p>
+          {errors.boardIds && <p className={fieldError}>{errors.boardIds}</p>}
+        </div>
 
-      <div className={scheduled ? fieldGrid3 : 'max-w-xs'}>
-        {scheduled && (
-          <>
-            <Field label="Window opens" error={errors.scheduleStart}>
-              {(props) => (
-                <input
-                  {...props}
-                  className={input}
-                  type="datetime-local"
-                  value={form.scheduleStart}
-                  onChange={(event) => setWindow('scheduleStart', event.target.value)}
-                />
-              )}
-            </Field>
-            <Field label="Window closes" error={errors.scheduleEnd}>
-              {(props) => (
-                <input
-                  {...props}
-                  className={input}
-                  type="datetime-local"
-                  value={form.scheduleEnd}
-                  onChange={(event) => setWindow('scheduleEnd', event.target.value)}
-                />
-              )}
-            </Field>
-          </>
-        )}
         <Field
           label="Duration (minutes)"
           error={errors.durationMinutes}
@@ -190,6 +246,33 @@ export function ExamDetailsForm({
           )}
         </Field>
       </div>
+
+      {scheduled && (
+        <div className="grid gap-4 sm:grid-cols-2">
+          <Field label="Window opens" error={errors.scheduleStart}>
+            {(props) => (
+              <input
+                {...props}
+                className={input}
+                type="datetime-local"
+                value={form.scheduleStart}
+                onChange={(event) => setWindow('scheduleStart', event.target.value)}
+              />
+            )}
+          </Field>
+          <Field label="Window closes" error={errors.scheduleEnd}>
+            {(props) => (
+              <input
+                {...props}
+                className={input}
+                type="datetime-local"
+                value={form.scheduleEnd}
+                onChange={(event) => setWindow('scheduleEnd', event.target.value)}
+              />
+            )}
+          </Field>
+        </div>
+      )}
 
       <div className={field}>
         <span className={fieldLabel}>Rules</span>

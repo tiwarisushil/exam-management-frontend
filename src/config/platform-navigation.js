@@ -16,8 +16,7 @@ export const GLOBAL_CURRICULUM_NAVIGATION = [
   { to: '/admin/subjects', label: 'Subjects', icon: BookCopy },
   { to: '/topics', label: 'Topics', icon: Tags },
   { to: '/admin/boards', label: 'Boards', icon: Landmark },
-  { to: '/admin/classes', label: 'Classes', icon: GraduationCap },
-  { to: '/admin/academic-options', label: 'Batches and courses', icon: Layers3 },
+  { to: '/admin/classes', label: 'Class/Course', icon: GraduationCap },
   { to: '/admin/recycle-bin', label: 'Recycle bin', icon: Trash2 },
 ];
 

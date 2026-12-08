@@ -1,9 +1,10 @@
 import { RichText } from '../../components/RichText.jsx';
-import { AlertTriangle, Flag } from 'lucide-react';
+import { AlertTriangle, Flag, X } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useBlocker, useNavigate, useParams } from 'react-router';
 
 import { useBreadcrumbTitle } from '../../layout/breadcrumb-title.js';
+import { EXAM_LOCKDOWN_ENABLED } from '../../config/feature-flags.js';
 import { ApiError } from '../../api/client.js';
 import { ConfirmDialog } from '../../components/ConfirmDialog.jsx';
 import { ErrorNotice } from '../../components/ErrorNotice.jsx';
@@ -53,7 +54,12 @@ export function ExamAttemptPage() {
   const sections = paper?.sections ?? [];
   const [index, setIndex] = useState(0);
   const [showInstructions, setShowInstructions] = useState(true);
+  const questionPanel = useRef(null);
   const current = questions[index];
+
+  useEffect(() => {
+    if (questionPanel.current) questionPanel.current.scrollTop = 0;
+  }, [index]);
 
   const seedAnswers = useMemo(() => paper?.savedAnswers ?? [], [paper?.savedAnswers]);
 
@@ -103,7 +109,7 @@ export function ExamAttemptPage() {
           return;
         }
 
-        await lockdownRef.current?.exitFullscreen?.();
+        if (EXAM_LOCKDOWN_ENABLED) await lockdownRef.current?.exitFullscreen?.();
         navigate(`/exam/attempts/${attemptId}/done`, { replace: true });
       } catch (caught) {
         submittingRef.current = false;
@@ -217,7 +223,7 @@ export function ExamAttemptPage() {
   );
 
   const lockdown = useExamLockdown({
-    enabled: inProgress && !lockedOut && !autoSubmitting,
+    enabled: EXAM_LOCKDOWN_ENABLED && inProgress && !lockedOut && !autoSubmitting,
     onIntegrityViolation,
   });
   lockdownRef.current = lockdown;
@@ -263,10 +269,10 @@ export function ExamAttemptPage() {
     onStatus,
   });
 
-  const blocker = useBlocker(inProgress && !allowNavigation && !lockedOut);
+  const blocker = useBlocker(EXAM_LOCKDOWN_ENABLED && inProgress && !allowNavigation && !lockedOut);
 
   useEffect(() => {
-    if (!inProgress || lockedOut || allowNavigation) return undefined;
+    if (!EXAM_LOCKDOWN_ENABLED || !inProgress || lockedOut || allowNavigation) return undefined;
     function onBeforeUnload(event) {
       event.preventDefault();
       event.returnValue = '';
@@ -306,9 +312,7 @@ export function ExamAttemptPage() {
 
   return (
     <div className={cn(page, 'live-exam gap-4')}>
-      {lockedOut ||
-      exitWarningOpen ||
-      (inProgress && (lockdown.needsFullscreen || lockdown.devtoolsSuspected || autoSubmitting)) ? (
+      {lockedOut || (EXAM_LOCKDOWN_ENABLED && exitWarningOpen) || autoSubmitting ? (
         <ExamLockdownOverlay
           needFullscreen={lockdown.needsFullscreen && !lockedOut}
           submitting={autoSubmitting && !lockedOut}
@@ -351,7 +355,7 @@ export function ExamAttemptPage() {
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
-          {warningCount > 0 ? (
+          {EXAM_LOCKDOWN_ENABLED && warningCount > 0 ? (
             <span
               className={cn(
                 badge,
@@ -387,7 +391,9 @@ export function ExamAttemptPage() {
       </header>
 
       {paperInstructions && showInstructions ? (
-        <section className={`${card} gap-2 border-info-border bg-info-soft/40`}>
+        <section
+          className={`${card} live-exam__instructions shrink-0 gap-2 border-info-border bg-info-soft/40`}
+        >
           <div className="flex items-start justify-between gap-3">
             <div>
               <p className="text-[12px] font-semibold tracking-wide text-info-ink uppercase">
@@ -412,67 +418,24 @@ export function ExamAttemptPage() {
       {!showInstructions && paperInstructions ? (
         <button
           type="button"
-          className="self-start text-[13px] font-semibold text-accent-text hover:underline"
+          className="shrink-0 self-start text-[13px] font-semibold text-accent-text hover:underline"
           onClick={() => setShowInstructions(true)}
         >
           Show instructions
         </button>
       ) : null}
 
-      <div className="live-exam__layout grid grid-cols-[minmax(0,1fr)] gap-4 sm:max-lg:landscape:grid-cols-[9rem_minmax(0,1fr)] lg:grid-cols-[200px_minmax(0,1fr)]">
-        <nav
-          className={`${card} live-exam__navigator h-fit min-w-0 gap-2 p-3`}
-          aria-label="Question navigator"
-        >
-          <p className="live-exam__navigator-title">Questions</p>
-          {sections.length > 0 ? (
-            sections.map((section) => {
-              const sectionKey = String(section.sectionId ?? section._id ?? section.id);
-              const sectionQuestions = questions.filter((q) => String(q.sectionId) === sectionKey);
-              if (sectionQuestions.length === 0) return null;
-              return (
-                <div key={sectionKey || section.title} className="flex flex-col gap-1.5">
-                  <p className="px-1 text-[11px] font-semibold tracking-wide text-text-muted uppercase">
-                    {section.title}
-                  </p>
-                  <div className="flex flex-wrap gap-1">
-                    {sectionQuestions.map((q) => {
-                      const qi = questions.findIndex((row) => row.questionId === q.questionId);
-                      return (
-                        <NavDot
-                          key={q.questionId}
-                          index={qi}
-                          current={qi === index}
-                          answered={isAnswered(answers[q.questionId])}
-                          flagged={flaggedIds.has(q.questionId)}
-                          onClick={() => setIndex(qi)}
-                        />
-                      );
-                    })}
-                  </div>
-                </div>
-              );
-            })
-          ) : (
-            <div className="flex flex-wrap gap-1">
-              {questions.map((q, qi) => (
-                <NavDot
-                  key={q.questionId}
-                  index={qi}
-                  current={qi === index}
-                  answered={isAnswered(answers[q.questionId])}
-                  flagged={flaggedIds.has(q.questionId)}
-                  onClick={() => setIndex(qi)}
-                />
-              ))}
-            </div>
-          )}
-          <p className={`${muted} px-1 pt-1 text-[11px]`}>
-            Green = answered · Amber ring = flagged for review
-          </p>
-        </nav>
+      <div className="live-exam__layout grid grid-cols-[minmax(0,1fr)] gap-4">
+        <QuestionNavigator
+          questions={questions}
+          sections={sections}
+          index={index}
+          answers={answers}
+          flaggedIds={flaggedIds}
+          onSelect={setIndex}
+        />
 
-        <article className={`${card} live-exam__question min-w-0 gap-4`}>
+        <article ref={questionPanel} className={`${card} live-exam__question min-w-0 gap-4`}>
           <div className="flex items-start justify-between gap-3">
             <p className={`${muted} text-[12.5px]`}>
               <span className={strong}>Q{index + 1}</span>
@@ -514,6 +477,19 @@ export function ExamAttemptPage() {
               onChange={(value) => setAnswer(current.questionId, value)}
               disabled={!inProgress || submit.isPending}
             />
+            {isAnswered(answers[current.questionId]) ? (
+              <div className="flex justify-end">
+                <button
+                  type="button"
+                  className={button('secondary', 'sm')}
+                  onClick={() => setAnswer(current.questionId, null)}
+                  disabled={!inProgress || submit.isPending}
+                >
+                  <X size={14} aria-hidden="true" />
+                  Clear answer
+                </button>
+              </div>
+            ) : null}
           </div>
 
           <div className="flex flex-wrap justify-between gap-2 border-t border-border pt-4">
@@ -720,22 +696,134 @@ function ExamLockdownOverlay({
   );
 }
 
+const navigatorColors = {
+  answered: 'border-tone-green-fg/30 bg-tone-green-bg text-tone-green-fg',
+  unanswered: 'border-border bg-surface-muted text-text',
+  flagged: 'border-tone-amber-fg/40 bg-tone-amber-bg text-tone-amber-fg',
+};
+const currentRing = 'ring-2 ring-primary ring-offset-1 ring-offset-surface';
+const navigatorKey = {
+  Current: cn('border-transparent', currentRing),
+  Answered: navigatorColors.answered,
+  Unanswered: navigatorColors.unanswered,
+  Flagged: navigatorColors.flagged,
+};
+
+function QuestionNavigator({ questions, sections, index, answers, flaggedIds, onSelect }) {
+  const scroller = useRef(null);
+  useEffect(() => {
+    const panel = scroller.current;
+    const selected = panel?.querySelector('[aria-current="true"]');
+    if (!selected) return;
+    const { top, bottom } = selected.getBoundingClientRect();
+    const bounds = panel.getBoundingClientRect();
+    if (top < bounds.top) panel.scrollTop += top - bounds.top - 4;
+    else if (bottom > bounds.bottom) panel.scrollTop += bottom - bounds.bottom + 4;
+  }, [index]);
+
+  const groups = new Map(
+    sections.map((section, position) => [
+      String(section.sectionId ?? section._id ?? section.id),
+      { title: section.title?.trim() || `Section ${position + 1}`, items: [] },
+    ]),
+  );
+  const ungrouped = { title: 'Other questions', items: [] };
+  questions.forEach(({ questionId, sectionId }, position) => {
+    const group = groups.get(String(sectionId)) ?? ungrouped;
+    group.items.push({
+      questionId,
+      position,
+      answered: isAnswered(answers[questionId]),
+      flagged: flaggedIds.has(questionId),
+    });
+  });
+  const visible = [...groups.values(), ungrouped].filter(({ items }) => items.length);
+  const showSections = visible.length > 1;
+
+  return (
+    <nav
+      className={cn(card, 'live-exam__navigator min-w-0 gap-3 p-3')}
+      aria-label="Question navigator"
+    >
+      <h2 className="shrink-0 px-1 text-sm font-semibold">Questions</h2>
+      <div
+        ref={scroller}
+        className="live-exam__navigator-groups grid max-h-[min(36dvh,17rem)] content-start gap-2 overflow-y-auto p-1"
+      >
+        {visible.map(({ title, items }) => {
+          const active = items.some(({ position }) => position === index);
+          return (
+            <section
+              key={items[0].questionId}
+              aria-label={showSections ? title : undefined}
+              className={
+                showSections
+                  ? cn(
+                      'min-w-0 rounded-md border p-2',
+                      active ? 'border-primary-soft-border bg-primary-soft/35' : 'border-border',
+                    )
+                  : 'min-w-0'
+              }
+            >
+              {showSections && (
+                <div className="mb-2 flex items-start justify-between gap-2">
+                  <h3
+                    className={cn(
+                      'min-w-0 wrap-break-word text-xs font-semibold',
+                      active ? 'text-primary-ink' : 'text-text',
+                    )}
+                  >
+                    {title}
+                  </h3>
+                  <span className="shrink-0 text-[11px] tabular-nums text-text-muted">
+                    {items.filter(({ answered }) => answered).length}/{items.length}
+                    <span className="sr-only"> answered</span>
+                  </span>
+                </div>
+              )}
+              <div className="flex flex-wrap gap-1.5">
+                {items.map(({ questionId, position, answered, flagged }) => (
+                  <NavDot
+                    key={questionId}
+                    index={position}
+                    current={position === index}
+                    answered={answered}
+                    flagged={flagged}
+                    onClick={() => onSelect(position)}
+                  />
+                ))}
+              </div>
+            </section>
+          );
+        })}
+      </div>
+      <ul
+        className="flex shrink-0 flex-wrap gap-x-3 gap-y-1.5 border-t border-border px-1 pt-2 text-[11px] text-text-muted"
+        aria-label="Question status key"
+      >
+        {Object.entries(navigatorKey).map(([status, color]) => (
+          <li key={status} className="flex items-center gap-1.5">
+            <span className={cn('size-3 shrink-0 rounded-sm border', color)} aria-hidden="true" />
+            {status}
+          </li>
+        ))}
+      </ul>
+    </nav>
+  );
+}
+
 function NavDot({ index, current, answered, flagged, onClick }) {
   return (
     <button
       type="button"
       onClick={onClick}
       className={cn(
-        'inline-flex size-11 shrink-0 items-center justify-center rounded-sm border text-[12px] font-semibold tabular-nums lg:size-8',
-        current
-          ? 'border-primary bg-primary text-on-primary'
-          : answered
-            ? 'border-tone-green-fg/30 bg-tone-green-bg text-tone-green-fg'
-            : 'border-border bg-surface text-text-muted hover:bg-surface-muted',
-        flagged && !current && 'ring-2 ring-tone-amber-fg/70 ring-offset-1 ring-offset-surface',
+        'inline-flex size-11 shrink-0 items-center justify-center rounded-md border text-xs font-semibold tabular-nums hover:brightness-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary sm:size-9 lg:size-8',
+        navigatorColors[flagged ? 'flagged' : answered ? 'answered' : 'unanswered'],
+        current && currentRing,
       )}
       aria-current={current ? 'true' : undefined}
-      aria-label={`Question ${index + 1}${answered ? ', answered' : ''}${flagged ? ', flagged' : ''}`}
+      aria-label={`Question ${index + 1}, ${answered ? 'answered' : 'unanswered'}${flagged ? ', flagged for review' : ''}`}
     >
       {index + 1}
     </button>

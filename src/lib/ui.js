@@ -207,7 +207,7 @@ export const dialogActions = 'mt-1 flex justify-end gap-2';
 /* ---------- Tables and lists ---------- */
 
 export const table =
-  'w-full border-collapse text-[13.5px] [&_td]:border-b [&_td]:border-border [&_td]:px-4 [&_td]:py-3 [&_td]:align-middle [&_th]:border-b [&_th]:border-border [&_th]:bg-surface-muted [&_th]:px-4 [&_th]:py-2.5 [&_th:not([class*=text-center])]:text-left [&_th]:text-xs [&_th]:font-semibold [&_th]:whitespace-nowrap [&_th]:text-text-muted [&_tr:last-child_td]:border-b-0';
+  'w-full min-w-[36rem] border-collapse text-[13.5px] [&_td]:border-b [&_td]:border-border [&_td]:px-4 [&_td]:py-3 [&_td]:align-middle [&_th]:border-b [&_th]:border-border [&_th]:bg-surface-muted [&_th]:px-4 [&_th]:py-2.5 [&_th:not([class*=text-center])]:text-left [&_th]:text-xs [&_th]:font-semibold [&_th]:whitespace-nowrap [&_th]:text-text-muted [&_tr:last-child_td]:border-b-0';
 export const num = 'text-center tabular-nums';
 export const rowLink =
   'cursor-pointer transition-colors duration-100 hover:bg-primary-soft focus-visible:bg-primary-soft focus-visible:shadow-none';

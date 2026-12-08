@@ -6,6 +6,7 @@ import { ErrorNotice } from '../../components/ErrorNotice.jsx';
 import { RichText } from '../../components/RichText.jsx';
 import { Spinner } from '../../components/Spinner.jsx';
 import { QuestionMedia } from '../../features/attempts/AnswerWidgets.jsx';
+import { SubjectPerformancePanel } from '../../features/attempts/SubjectPerformance.jsx';
 import { useAttemptResult, useAttemptStatus } from '../../features/attempts/queries.js';
 import { formatDateTime } from '../../lib/format.js';
 import {
@@ -105,6 +106,8 @@ export function ExamDonePage() {
           </dl>
         )}
       </div>
+
+      {scoreReady ? <SubjectPerformancePanel subjects={result?.subjectPerformance} /> : null}
 
       {scoreReady && (
         <section className="flex flex-col gap-3" aria-labelledby="review-heading">
@@ -209,7 +212,9 @@ function QuestionReviewItem({ item, number }) {
           </dd>
         </div>
       </dl>
-      {(item.explanation?.html || item.explanation?.text || item.explanation?.media?.length > 0) && (
+      {(item.explanation?.html ||
+        item.explanation?.text ||
+        item.explanation?.media?.length > 0) && (
         <div className="flex flex-col gap-2 border-t border-border pt-3">
           <h3 className={strong}>Answer explanation</h3>
           {item.explanation.html ? (

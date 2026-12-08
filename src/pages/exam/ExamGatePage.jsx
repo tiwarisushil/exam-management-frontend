@@ -15,7 +15,7 @@ import {
   useStartAttempt,
   useStartMockAttempt,
 } from '../../features/attempts/queries.js';
-import { requestExamFullscreen } from '../../features/attempts/useExamLockdown.js';
+import { EXAM_LOCKDOWN_ENABLED } from '../../config/feature-flags.js';
 import { useCountdownTo } from '../../features/attempts/useExamTimer.js';
 import { formatDateTime, formatDuration } from '../../lib/format.js';
 import { button, card, muted, page, pageTitle, strong } from '../../lib/ui.js';
@@ -69,38 +69,20 @@ export function ExamGatePage({ kind = 'exam' }) {
   const finished = attempt?.status === 'submitted' || attempt?.status === 'graded';
   const canRetake = kind === 'mock_exam' && Boolean(exam?.canRetake ?? finished);
 
-  async function enterAttempt(attemptId) {
-    // Must run under this click — browsers block fullscreen without a user gesture.
-    const fullscreenOk = await requestExamFullscreen();
-    if (!fullscreenOk) {
-      toast.error('Fullscreen required', 'Allow fullscreen when the browser asks, then try again.');
-      return false;
-    }
+  function enterAttempt(attemptId) {
     navigate(`/exam/attempts/${attemptId}`, {
       replace: true,
-      state: { examFullscreen: true },
     });
     return true;
   }
 
   async function handleStart() {
     try {
-      // Fullscreen first so the click gesture is still valid, then start + navigate.
-      const fullscreenOk = await requestExamFullscreen();
-      if (!fullscreenOk) {
-        toast.error(
-          'Fullscreen required',
-          'Allow fullscreen when the browser asks, then try Start again.',
-        );
-        return;
-      }
       const result = await start.mutateAsync(paperId);
       const attemptId = result.id ?? result.attemptId;
-      // Re-assert in case anything dropped it during the network call.
-      await requestExamFullscreen();
       navigate(`/exam/attempts/${attemptId}`, {
         replace: true,
-        state: { examFullscreen: true },
+        ...(EXAM_LOCKDOWN_ENABLED && { state: { examFullscreen: true } }),
       });
     } catch (caught) {
       const message =
@@ -153,7 +135,7 @@ export function ExamGatePage({ kind = 'exam' }) {
         <div>
           <h1 className={pageTitle}>{exam.title}</h1>
           <p className="mt-2 max-w-2xl text-text-muted">
-            You have an attempt in progress. Resume opens the paper in fullscreen.
+            You have an attempt in progress. Resume returns you to the paper.
           </p>
         </div>
         <div className="flex flex-wrap gap-2">
@@ -206,9 +188,8 @@ export function ExamGatePage({ kind = 'exam' }) {
           ) : null}
         </p>
         <p className="text-[13.5px] text-text-muted">
-          The timer starts when you begin. The exam runs in fullscreen. Leaving fullscreen or
-          switching tabs earns a warning (3 warnings auto-submit). Letting the timer hit zero also
-          submits. Answers autosave; inspect shortcuts and paste are blocked.
+          The timer starts when you begin. Your answers autosave. The paper submits automatically
+          when the timer runs out.
         </p>
       </div>
 

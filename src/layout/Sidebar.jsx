@@ -23,6 +23,7 @@ import { Link, NavLink, useLocation } from 'react-router';
 import { PERMISSIONS, useAuth } from '../auth/AuthContext.jsx';
 import { ConfirmDialog } from '../components/ConfirmDialog.jsx';
 import { ROLE_LABELS } from '../config/brand.js';
+import { isPlatform } from '../config/organisation.js';
 import { initials } from '../lib/format.js';
 import { avatar, button, cn, iconButton } from '../lib/ui.js';
 import { BrandMark } from './BrandMark.jsx';
@@ -91,7 +92,7 @@ const SECTIONS = [
       },
       {
         to: '/admin/classes',
-        label: 'Classes',
+        label: isPlatform ? 'Class/Course' : 'Classes/Courses',
         icon: GraduationCap,
         permission: PERMISSIONS.CLASS_MANAGE,
       },

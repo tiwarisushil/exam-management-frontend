@@ -173,7 +173,12 @@ export function CreateStudentDialog({ open, onClose, onCreated }) {
         )}
       </Field>
 
-      <Field label="Batch" optional error={values.batch === '__new' ? undefined : errors.batch}>
+      <Field
+        label="Batch"
+        optional
+        hint="Select a Class/Course to make matching restricted batches available."
+        error={values.batch === '__new' ? undefined : errors.batch}
+      >
         {(props) => (
           <select
             {...props}
@@ -183,7 +188,14 @@ export function CreateStudentDialog({ open, onClose, onCreated }) {
           >
             <option value="">Unassigned</option>
             {batchOptions.map((entry) => (
-              <option key={entry.name} value={entry.name}>
+              <option
+                key={entry.name}
+                value={entry.name}
+                disabled={Boolean(
+                  entry.classIds?.length &&
+                  !entry.classIds.some((id) => values.classes.includes(id)),
+                )}
+              >
                 {entry.name} · {entry.studentCount} student
                 {entry.studentCount === 1 ? '' : 's'}
               </option>

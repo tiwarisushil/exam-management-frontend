@@ -10,7 +10,12 @@ import { FormDialog } from '../../components/FormDialog.jsx';
 import { FullPageState } from '../../components/FullPageState.jsx';
 import { StatusBadge } from '../../components/StatusBadge.jsx';
 import { useToast } from '../../components/Toast.jsx';
-import { useCreateSubject, useSubjectMetrics } from '../../features/admin/queries.js';
+import {
+  useCreateSubject,
+  useJoinSubject,
+  useSubjectMetrics,
+  useSubjectSuggestions,
+} from '../../features/admin/queries.js';
 import { isPlatform } from '../../config/organisation.js';
 import { pluralize } from '../../lib/format.js';
 import {
@@ -81,9 +86,11 @@ export function SubjectsPage() {
           <EmptyState
             icon={BookOpen}
             title="No subjects yet"
-            description={isPlatform
-              ? 'Create a subject to start adding topics and questions.'
-              : 'Create a subject, then assign teachers so they can start writing questions for it.'}
+            description={
+              isPlatform
+                ? 'Create a subject to start adding topics and questions.'
+                : 'Create a subject, then assign teachers so they can start writing questions for it.'
+            }
             action={
               <button type="button" className={button('primary')} onClick={() => setCreating(true)}>
                 <Plus size={18} aria-hidden="true" />
@@ -141,7 +148,9 @@ export function SubjectsPage() {
       <CreateSubjectDialog
         open={creating}
         onClose={() => setCreating(false)}
-        onCreated={(subject) => navigate('/admin/subjects/' + subject.id + (isPlatform ? '' : '?assign=1'))}
+        onCreated={(subject) =>
+          navigate('/admin/subjects/' + subject.id + (isPlatform ? '' : '?assign=1'))
+        }
       />
     </div>
   );
@@ -150,8 +159,19 @@ export function SubjectsPage() {
 function CreateSubjectDialog({ open, onClose, onCreated }) {
   const toast = useToast();
   const create = useCreateSubject();
+  const join = useJoinSubject();
+  const [mode, setMode] = useState(isPlatform ? 'new' : 'catalog');
+  const [search, setSearch] = useState('');
+  const [catalogPage, setCatalogPage] = useState(1);
+  const [selected, setSelected] = useState(null);
   const [values, setValues] = useState({ code: '', name: '', description: '' });
   const [errors, setErrors] = useState({});
+  const browsing = mode === 'catalog';
+  const suggestions = useSubjectSuggestions(
+    { search: search.trim(), page: catalogPage, limit: 10, sort: 'name' },
+    open && browsing,
+  );
+  const available = suggestions.data?.data ?? [];
 
   function set(field, value) {
     setValues((current) => ({ ...current, [field]: value }));
@@ -161,10 +181,25 @@ function CreateSubjectDialog({ open, onClose, onCreated }) {
   function close() {
     setValues({ code: '', name: '', description: '' });
     setErrors({});
+    setMode(isPlatform ? 'new' : 'catalog');
+    setSearch('');
+    setCatalogPage(1);
+    setSelected(null);
     onClose();
   }
 
   async function submit() {
+    if (browsing) {
+      if (!selected) return;
+      try {
+        const subject = await join.mutateAsync(selected.id);
+        toast.success(`${subject.name} added`);
+        onCreated(subject);
+      } catch (error) {
+        setErrors({ form: error.message });
+      }
+      return;
+    }
     const code = values.code.trim().toUpperCase();
     const found = {};
     if (!/^[A-Z0-9_-]{2,20}$/.test(code)) found.code = '2–20 letters, numbers, - or _';
@@ -178,10 +213,7 @@ function CreateSubjectDialog({ open, onClose, onCreated }) {
         name: values.name.trim(),
         ...(values.description.trim() ? { description: values.description.trim() } : {}),
       });
-      toast.success(
-        `${subject.code} created`,
-        'Now assign the teachers who will write its questions.',
-      );
+      toast.success(`${subject.name} ${isPlatform ? 'created' : 'added'}`);
       setValues({ code: '', name: '', description: '' });
       onCreated(subject);
     } catch (error) {
@@ -199,49 +231,147 @@ function CreateSubjectDialog({ open, onClose, onCreated }) {
     <FormDialog
       open={open}
       title="Add a subject"
-      submitLabel="Create subject"
-      busy={create.isPending}
+      submitLabel={browsing || !isPlatform ? 'Add subject' : 'Create subject'}
+      submitDisabled={browsing && !selected}
+      busy={create.isPending || join.isPending}
       error={errors.form}
       onSubmit={submit}
       onClose={close}
     >
-      <div className={fieldGridCode}>
-        <Field label="Code" error={errors.code} hint="Short and unique, e.g. MATH">
-          {(props) => (
-            <input
-              {...props}
-              className={cn(input, 'uppercase')}
-              value={values.code}
-              onChange={(event) => set('code', event.target.value)}
-              maxLength={20}
-              autoFocus
-            />
-          )}
-        </Field>
-        <Field label="Name" error={errors.name}>
-          {(props) => (
-            <input
-              {...props}
-              className={input}
-              value={values.name}
-              onChange={(event) => set('name', event.target.value)}
-              maxLength={120}
-            />
-          )}
-        </Field>
-      </div>
-      <Field label="Description" optional error={errors.description}>
-        {(props) => (
-          <textarea
-            {...props}
-            className={textarea}
-            rows={3}
-            value={values.description}
-            onChange={(event) => set('description', event.target.value)}
-            maxLength={500}
+      {!isPlatform && (
+        <div className="flex flex-wrap gap-2">
+          {[
+            ['catalog', 'Browse catalog'],
+            ['new', 'Enter a new subject'],
+          ].map(([value, label]) => (
+            <button
+              key={value}
+              type="button"
+              aria-pressed={mode === value}
+              className={button(mode === value ? 'primary' : 'secondary')}
+              onClick={() => {
+                setMode(value);
+                setErrors({});
+              }}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
+      )}
+      {browsing ? (
+        <>
+          <Field label="Search by subject name or code">
+            {(props) => (
+              <input
+                {...props}
+                className={input}
+                value={search}
+                maxLength={120}
+                onChange={(event) => {
+                  setSearch(event.target.value);
+                  setCatalogPage(1);
+                  setSelected(null);
+                }}
+              />
+            )}
+          </Field>
+          <ErrorNotice
+            error={suggestions.error}
+            title="Couldn't load the catalog"
+            onRetry={suggestions.refetch}
           />
-        )}
-      </Field>
+          {suggestions.isPending ? (
+            <p className={muted}>Loading subjects…</p>
+          ) : available.length === 0 && !suggestions.error ? (
+            <p className={muted}>No available subjects match. You can enter a new subject.</p>
+          ) : (
+            <fieldset className="max-h-60 space-y-2 overflow-y-auto">
+              <legend className="sr-only">Available subjects</legend>
+              {available.map((subject) => (
+                <label className={checkLine} key={subject.id}>
+                  <input
+                    type="radio"
+                    name="catalog-subject"
+                    checked={selected?.id === subject.id}
+                    onChange={() => setSelected(subject)}
+                  />
+                  {subject.name} <span className={muted}>{subject.code}</span>
+                </label>
+              ))}
+            </fieldset>
+          )}
+          {suggestions.data?.meta?.totalPages > 1 && (
+            <div className="flex items-center justify-between gap-2">
+              <button
+                type="button"
+                className={button('secondary')}
+                disabled={catalogPage === 1}
+                onClick={() => {
+                  setCatalogPage(catalogPage - 1);
+                  setSelected(null);
+                }}
+              >
+                Previous
+              </button>
+              <span className={muted}>
+                Page {catalogPage} of {suggestions.data.meta.totalPages}
+              </span>
+              <button
+                type="button"
+                className={button('secondary')}
+                disabled={catalogPage >= suggestions.data.meta.totalPages}
+                onClick={() => {
+                  setCatalogPage(catalogPage + 1);
+                  setSelected(null);
+                }}
+              >
+                Next
+              </button>
+            </div>
+          )}
+        </>
+      ) : (
+        <>
+          <div className={fieldGridCode}>
+            <Field label="Code" error={errors.code} hint="Short and unique, e.g. MATH">
+              {(props) => (
+                <input
+                  {...props}
+                  className={cn(input, 'uppercase')}
+                  value={values.code}
+                  onChange={(event) => set('code', event.target.value)}
+                  maxLength={20}
+                  autoFocus
+                />
+              )}
+            </Field>
+            <Field label="Name" error={errors.name}>
+              {(props) => (
+                <input
+                  {...props}
+                  className={input}
+                  value={values.name}
+                  onChange={(event) => set('name', event.target.value)}
+                  maxLength={120}
+                />
+              )}
+            </Field>
+          </div>
+          <Field label="Description" optional error={errors.description}>
+            {(props) => (
+              <textarea
+                {...props}
+                className={textarea}
+                rows={3}
+                value={values.description}
+                onChange={(event) => set('description', event.target.value)}
+                maxLength={500}
+              />
+            )}
+          </Field>
+        </>
+      )}
     </FormDialog>
   );
 }

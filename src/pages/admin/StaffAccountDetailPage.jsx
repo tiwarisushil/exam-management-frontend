@@ -252,7 +252,7 @@ function AccountDetail({ account, listPath, role }) {
             <>
               <Field
                 label="Batch"
-                hint="Changing the batch updates the student's batch-based exam assignments."
+                hint="Restricted batches are available when the student has a matching Class/Course."
               >
                 {(props) => (
                   <select
@@ -263,7 +263,14 @@ function AccountDetail({ account, listPath, role }) {
                   >
                     <option value="">Unassigned</option>
                     {batchOptions.map((entry) => (
-                      <option key={entry.name} value={entry.name}>
+                      <option
+                        key={entry.name}
+                        value={entry.name}
+                        disabled={Boolean(
+                          entry.classIds?.length &&
+                          !entry.classIds.some((id) => classIds.includes(id)),
+                        )}
+                      >
                         {entry.name}
                       </option>
                     ))}

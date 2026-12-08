@@ -69,7 +69,7 @@ export function StudentShell() {
           <BrandMark to="/exam" role={isIndividual ? ROLE_LABELS.individual : ROLE_LABELS.student} />
         </header>
         <main className="min-w-0 flex-1">
-          <Breadcrumbs area="learner" workspace interactive={!activeAttempt} />
+          {!activeAttempt && <Breadcrumbs area="learner" workspace />}
           <Outlet />
         </main>
       </div>

@@ -74,6 +74,9 @@ const ExamLobbyPage = lazy(() =>
 const ExamGatePage = lazy(() =>
   import('./pages/exam/ExamGatePage.jsx').then((module) => ({ default: module.ExamGatePage })),
 );
+const PracticePaperPage = lazy(() =>
+  import('./pages/individual/PracticePaperPage.jsx').then((module) => ({ default: module.PracticePaperPage })),
+);
 const MockExamGatePage = lazy(() =>
   import('./pages/exam/ExamGatePage.jsx').then((module) => ({ default: module.MockExamGatePage })),
 );
@@ -211,6 +214,7 @@ const tenantRoutes = [
                   { path: '/exam/catalog', element: <ExamCatalogPage /> },
                   ...(isIndividual ? [
                     { path: '/exam/practice/new', element: <PracticeBuilderPage /> },
+                    { path: '/exam/practice/:id/paper', element: <PracticePaperPage /> },
                     { path: '/exam/academic-profile', element: <AcademicProfilePage /> },
                   ] : []),
                   { path: '/exam/results', element: <StudentResultsPage /> },

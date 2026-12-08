@@ -85,74 +85,83 @@ export function IndividualsAdminPage() {
         />
         <ErrorNotice error={assignPlan.error} title="Could not update the assigned plan" />
         <div className={cardFlush}>
-          <table
+          <div
+            className="min-w-0 overflow-x-auto"
+            tabIndex={0}
+            role="region"
             aria-labelledby="registered-individuals-title"
-            className={cn(table, 'table-fixed max-sm:[&_td]:px-2 max-sm:[&_th]:px-2')}
           >
-            <thead>
-              <tr>
-                <th scope="col" className="w-[28%]">
-                  Name
-                </th>
-                <th scope="col" className="w-[38%]">
-                  Email
-                </th>
-                <th scope="col">Plan</th>
-              </tr>
-            </thead>
-            <tbody>
-              {accounts.isPending && (
+            <table
+              aria-labelledby="registered-individuals-title"
+              className={cn(table, 'table-fixed max-sm:[&_td]:px-2 max-sm:[&_th]:px-2')}
+            >
+              <thead>
                 <tr>
-                  <td colSpan={3} className="text-center text-text-muted">
-                    <span role="status">Loading accounts…</span>
-                  </td>
+                  <th scope="col" className="w-[28%]">
+                    Name
+                  </th>
+                  <th scope="col" className="w-[38%]">
+                    Email
+                  </th>
+                  <th scope="col">Plan</th>
                 </tr>
-              )}
-              {accounts.data?.data.length === 0 && (
-                <tr>
-                  <td colSpan={3} className="text-center text-text-muted">
-                    No registered individuals yet.
-                  </td>
-                </tr>
-              )}
-              {accounts.data?.data.map((account) => {
-                const saving =
-                  assignPlan.isPending && assignPlan.variables.accountId === account._id;
-                const planId = saving ? assignPlan.variables.planId : account.individualPlanId;
-                return (
-                  <tr key={account._id}>
-                    <td className="font-semibold wrap-anywhere">{account.fullName}</td>
-                    <td className="text-text-muted wrap-anywhere">{account.email}</td>
-                    <td>
-                      <select
-                        aria-label={'Plan for ' + account.fullName}
-                        aria-busy={saving}
-                        className={cn(select, 'max-w-60 disabled:opacity-60 max-sm:pl-2')}
-                        value={planId ?? ''}
-                        disabled={busy || !plans.data}
-                        onChange={(event) =>
-                          assignPlan.mutate({
-                            accountId: account._id,
-                            planId: event.target.value || null,
-                          })
-                        }
-                      >
-                        <option value="">No plan</option>
-                        {(plans.data ?? [])
-                          .filter((plan) => plan.available || plan._id === account.individualPlanId)
-                          .map((plan) => (
-                            <option key={plan._id} value={plan._id} disabled={!plan.available}>
-                              {plan.name}
-                              {plan.available ? '' : ' (archived)'}
-                            </option>
-                          ))}
-                      </select>
+              </thead>
+              <tbody>
+                {accounts.isPending && (
+                  <tr>
+                    <td colSpan={3} className="text-center text-text-muted">
+                      <span role="status">Loading accounts…</span>
                     </td>
                   </tr>
-                );
-              })}
-            </tbody>
-          </table>
+                )}
+                {accounts.data?.data.length === 0 && (
+                  <tr>
+                    <td colSpan={3} className="text-center text-text-muted">
+                      No registered individuals yet.
+                    </td>
+                  </tr>
+                )}
+                {accounts.data?.data.map((account) => {
+                  const saving =
+                    assignPlan.isPending && assignPlan.variables.accountId === account._id;
+                  const planId = saving ? assignPlan.variables.planId : account.individualPlanId;
+                  return (
+                    <tr key={account._id}>
+                      <td className="font-semibold wrap-anywhere">{account.fullName}</td>
+                      <td className="text-text-muted wrap-anywhere">{account.email}</td>
+                      <td>
+                        <select
+                          aria-label={'Plan for ' + account.fullName}
+                          aria-busy={saving}
+                          className={cn(select, 'max-w-60 disabled:opacity-60 max-sm:pl-2')}
+                          value={planId ?? ''}
+                          disabled={busy || !plans.data}
+                          onChange={(event) =>
+                            assignPlan.mutate({
+                              accountId: account._id,
+                              planId: event.target.value || null,
+                            })
+                          }
+                        >
+                          <option value="">No plan</option>
+                          {(plans.data ?? [])
+                            .filter(
+                              (plan) => plan.available || plan._id === account.individualPlanId,
+                            )
+                            .map((plan) => (
+                              <option key={plan._id} value={plan._id} disabled={!plan.available}>
+                                {plan.name}
+                                {plan.available ? '' : ' (archived)'}
+                              </option>
+                            ))}
+                        </select>
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
         </div>
         <Pagination
           page={currentPage}

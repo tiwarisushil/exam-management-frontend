@@ -66,7 +66,7 @@ export function ClassesPage() {
 
   const pagination = useLocalPagination(visible, showArchived);
 
-  if (metrics.isPending) return <FullPageState loading title="Loading classes" />;
+  if (metrics.isPending) return <FullPageState loading title="Loading classes/courses" />;
 
   async function toggle(item) {
     try {
@@ -92,16 +92,16 @@ export function ClassesPage() {
     <div className={page}>
       <header className={pageHead}>
         <div>
-          <h1 className={pageTitle}>Classes</h1>
+          <h1 className={pageTitle}>{isPlatform ? 'Class/Course' : 'Classes/Courses'}</h1>
           <p className={pageSubtitle}>
             {isPlatform
-              ? 'School classes and competitive exam levels for Global questions and platform mocks.'
-              : 'School classes and competitive exams. Questions are tagged with them, exams target them and teachers are assigned to them.'}
+              ? 'Manage school grades and preparation courses such as JEE and NEET.'
+              : 'Manage school classes and preparation courses. Questions, exams and teacher assignments use these options.'}
           </p>
         </div>
         <button type="button" className={button('primary')} onClick={() => setEditing('new')}>
           <Plus size={18} aria-hidden="true" />
-          Add class
+          {isPlatform ? 'Add Class/Course' : 'Add Class/Course'}
         </button>
       </header>
 
@@ -122,16 +122,16 @@ export function ClassesPage() {
         <div className={card}>
           <EmptyState
             icon={GraduationCap}
-            title="No classes yet"
+            title="No classes or courses yet"
             description={
               isPlatform
-                ? 'Add classes or competitive exam levels to the Global curriculum.'
-                : 'Add classes such as Class 9, Class 10, JEE Main or NEET, then assign teachers to them.'
+                ? 'Add a class or preparation course to the Global curriculum.'
+                : 'Add options such as Class 9, Class 10, JEE Main or NEET, then assign teachers to them.'
             }
             action={
               <button type="button" className={button('primary')} onClick={() => setEditing('new')}>
                 <Plus size={18} aria-hidden="true" />
-                Add a class
+                Add Class/Course
               </button>
             }
           />
@@ -142,7 +142,7 @@ export function ClassesPage() {
             <table className={table}>
               <thead>
                 <tr>
-                  <th scope="col">Class</th>
+                  <th scope="col">Class/Course</th>
                   <th scope="col" className={num}>
                     Order
                   </th>
@@ -313,9 +313,9 @@ function ClassDialog({ item, nextOrder, onClose }) {
   return (
     <FormDialog
       open
-      title={item ? `Edit ${item.code}` : 'Add a class'}
+      title={item ? `Edit ${item.code}` : 'Add Class/Course'}
       description="For example Class 10, Class 12, JEE Main or NEET."
-      submitLabel={item ? 'Save class' : 'Create class'}
+      submitLabel={item ? 'Save changes' : 'Create Class/Course'}
       busy={save.isPending}
       error={errors.form}
       onSubmit={submit}

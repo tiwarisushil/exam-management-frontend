@@ -11,6 +11,7 @@ import { Field } from '../components/Field.jsx';
 import { FormDialog } from '../components/FormDialog.jsx';
 import { Pagination } from '../components/Pagination.jsx';
 import { Spinner } from '../components/Spinner.jsx';
+import { QuestionInfoDialog } from '../features/questions/QuestionInfo.jsx';
 import { QuestionRow } from '../features/questions/QuestionRow.jsx';
 import { DIFFICULTIES, TYPE_META, TYPE_ORDER } from '../features/questions/question-model.js';
 import { useBoardCatalog, useClassCatalog } from '../features/admin/queries.js';
@@ -95,6 +96,7 @@ export function QuestionBankPage() {
 
   const { filters, update } = useFilters();
   const active = Boolean(filters.q) || selectedFilters(filters).length > 0;
+  const [detail, setDetail] = useState(null);
   const [searchInput, setSearchInput] = useState(filters.q);
   const debouncedSearch = useDebouncedValue(searchInput.trim(), 300);
 
@@ -244,10 +246,12 @@ export function QuestionBankPage() {
           )}
         >
           {items.map((question) => (
-            <QuestionRow key={question.id} question={question} currentUserId={user.id} />
+            <QuestionRow key={question.id} question={question} currentUserId={user.id} onInspect={setDetail} />
           ))}
         </ul>
       )}
+
+      {detail && <QuestionInfoDialog entry={detail} onClose={() => setDetail(null)} />}
 
       <Pagination
         page={filters.page}

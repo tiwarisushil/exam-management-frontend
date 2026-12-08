@@ -1,3 +1,4 @@
+import { SelectionDialog, SelectionTrigger } from '../components/SelectionPicker.jsx';
 import { Archive, ArchiveRestore, Lock, Trash2 } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router';
@@ -37,8 +38,6 @@ import {
   useSetQuestionActive,
   useUpdateQuestion,
 } from '../features/questions/queries.js';
-import { ChipSelect } from '../components/ChipSelect.jsx';
-import { SearchableMultiSelect } from '../components/SearchableMultiSelect.jsx';
 import {
   useBoardCatalog,
   useMyClasses,
@@ -49,7 +48,6 @@ import { mapSaveError } from '../features/questions/server-errors.js';
 import { TypeIcon } from '../features/questions/TypeIcon.jsx';
 import { useUnsavedChangesGuard } from '../features/questions/useUnsavedChangesGuard.js';
 import { formatDate } from '../lib/format.js';
-import { useDebouncedValue } from '../lib/useDebouncedValue.js';
 import {
   button,
   card,
@@ -57,7 +55,6 @@ import {
   field,
   fieldError,
   fieldHint,
-  fieldHintInline,
   fieldLabel,
   input,
   muted,
@@ -74,7 +71,7 @@ import {
   tagList,
 } from '../lib/ui.js';
 
-const EDITOR_SECTION = 'flex flex-col gap-[18px] rounded-lg border border-border bg-surface p-5';
+const EDITOR_SECTION = 'flex flex-col gap-3 rounded-lg border border-border bg-surface p-4';
 
 const LEVEL_ON = {
   easy: 'text-level-easy',
@@ -184,6 +181,8 @@ function QuestionEditor({ mode, question, initialForm, subjects, enabledTypes = 
   const [dirty, setDirty] = useState(false);
   const [confirmActive, setConfirmActive] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
+  const [selectionModal, setSelectionModal] = useState(null);
+  const [selectionSearch, setSelectionSearch] = useState('');
 
   const mediaStatus = useMediaStatus();
   const mediaEnabled = Boolean(mediaStatus.data?.enabled);
@@ -199,14 +198,11 @@ function QuestionEditor({ mode, question, initialForm, subjects, enabledTypes = 
       .filter((item) => item?.id && !(boards.data ?? []).some((active) => active.id === item.id))
       .map((item) => ({ value: item.id, label: item.name, title: item.code, disabled: true })),
   ];
-  const [topicSearch, setTopicSearch] = useState('');
-  const debouncedTopicSearch = useDebouncedValue(topicSearch.trim(), 300);
   const topicLabelCache = useRef(new Map());
   const topics = useTopicCatalog({
     subjectId: form.subjectId || undefined,
     enabled: Boolean(form.subjectId),
-    search: debouncedTopicSearch || undefined,
-    limit: 50,
+    limit: 100,
   });
 
   useEffect(() => {
@@ -237,12 +233,17 @@ function QuestionEditor({ mode, question, initialForm, subjects, enabledTypes = 
   const classOptions = [
     ...(myClasses.data ?? []).map((item) => ({
       value: item.id,
-      label: item.code,
+      label: isPlatform ? item.name || item.code : item.code || item.name,
       title: item.name,
     })),
     ...(question?.classIds ?? [])
       .filter((item) => item?.id && !(myClasses.data ?? []).some((mine) => mine.id === item.id))
-      .map((item) => ({ value: item.id, label: item.code, title: item.name, disabled: true })),
+      .map((item) => ({
+        value: item.id,
+        label: isPlatform ? item.name || item.code : item.code || item.name,
+        title: item.name,
+        disabled: true,
+      })),
   ];
   const create = useCreateQuestion();
   const update = useUpdateQuestion(refId(question));
@@ -277,7 +278,6 @@ function QuestionEditor({ mode, question, initialForm, subjects, enabledTypes = 
   function setField(field, value) {
     if (field === 'subjectId' && value !== form.subjectId) {
       // Topics belong to a subject; changing subject drops any chosen topics.
-      setTopicSearch('');
       topicLabelCache.current = new Map();
       setForm((current) => ({ ...current, subjectId: value, topicIds: [] }));
       setErrors((current) => ({ ...current, subjectId: undefined, topicIds: undefined }));
@@ -403,7 +403,6 @@ function QuestionEditor({ mode, question, initialForm, subjects, enabledTypes = 
 
   return (
     <div className={page}>
-
       <header className={pageHead}>
         <div>
           <h1 className={pageTitle}>
@@ -490,7 +489,7 @@ function QuestionEditor({ mode, question, initialForm, subjects, enabledTypes = 
         />
       ) : (
         <form
-          className="flex flex-col gap-4"
+          className="flex flex-col gap-3"
           onSubmit={(event) => {
             event.preventDefault();
             save();
@@ -499,7 +498,9 @@ function QuestionEditor({ mode, question, initialForm, subjects, enabledTypes = 
         >
           <section className={EDITOR_SECTION} aria-labelledby="setup-heading">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <h2 id="setup-heading" className={sectionTitle}>Question setup</h2>
+              <h2 id="setup-heading" className={sectionTitle}>
+                Question setup
+              </h2>
               {isPlatform && (
                 <Link to="/curriculum" className={button('secondary', 'sm')}>
                   Manage curriculum
@@ -507,159 +508,156 @@ function QuestionEditor({ mode, question, initialForm, subjects, enabledTypes = 
               )}
             </div>
 
-            {isCreate ? (
-              <fieldset className="flex flex-col gap-2">
-                <legend className={fieldLabel}>Question type</legend>
-                <div className="grid grid-cols-4 gap-2.5 max-[760px]:grid-cols-2" role="radiogroup">
-                  {enabledTypes.map((type) => (
-                    <button
-                      key={type}
-                      type="button"
-                      role="radio"
-                      aria-checked={form.type === type}
-                      className={cn(
-                        'flex flex-col items-start gap-1.5 rounded-md border p-3 text-left transition-[border-color,background-color] duration-[120ms]',
-                        form.type === type
-                          ? 'border-primary bg-primary-soft shadow-[0_0_0_1px_var(--color-primary)]'
-                          : 'border-border-strong bg-surface hover:border-border-hover',
-                      )}
-                      onClick={() => changeType(type)}
-                    >
-                      <TypeIcon type={type} />
-                      <span className="font-semibold">{TYPE_META[type].label}</span>
-                      <span className="text-xs text-text-muted">{TYPE_META[type].hint}</span>
-                    </button>
-                  ))}
-                </div>
-                {enabledTypes.length < TYPE_ORDER.length && (
-                  <p className={fieldHint}>
-                    Some question types are turned off by an administrator.
-                  </p>
-                )}
-              </fieldset>
-            ) : (
-              <div className="flex flex-wrap gap-x-8 gap-y-3">
-                <div className="flex flex-col gap-1">
-                  <span className={fieldLabel}>Type</span>
-                  <span className="inline-flex items-center gap-2 font-medium">
-                    <TypeIcon type={form.type} size={14} tile="xs" />
-                    {TYPE_META[form.type]?.label}
-                  </span>
-                </div>
-                <div className="flex flex-col gap-1">
-                  <span className={fieldLabel}>Subject</span>
-                  <span className="inline-flex items-center gap-2 font-medium">
-                    {subject?.code} · {subject?.name}
-                  </span>
-                </div>
-                <p className={cn(muted, small, 'flex basis-full items-center gap-1.5')}>
-                  <Lock size={12} aria-hidden="true" /> Type and subject are fixed once a question
-                  exists. Create a new question to change them.
-                </p>
-              </div>
-            )}
-
-            {isCreate && (
-              <Field
-                label="Subject"
-                error={errors.subjectId}
-                hint={subjects.length === 0
-                  ? (isPlatform ? 'Add a subject to the Global curriculum.' : 'No subjects are assigned to you yet.')
-                  : undefined}
-              >
-                {(props) => (
+            <div className="grid gap-3 md:grid-cols-2">
+              {isCreate ? (
+                <fieldset className="flex flex-col gap-1.5 rounded-lg border border-border bg-surface-muted/40 p-3.5">
+                  <legend className={fieldLabel}>Question type</legend>
                   <select
-                    {...props}
                     className={select}
-                    value={form.subjectId}
-                    onChange={(event) => setField('subjectId', event.target.value)}
+                    value={form.type}
+                    onChange={(event) => changeType(event.target.value)}
                   >
-                    <option value="">Choose a subject</option>
-                    {subjects.map((item) => (
-                      <option key={item.id} value={item.id}>
-                        {item.code} · {item.name}
+                    {enabledTypes.map((type) => (
+                      <option key={type} value={type}>
+                        {TYPE_META[type].label}
                       </option>
                     ))}
                   </select>
-                )}
-              </Field>
-            )}
+                  {enabledTypes.length < TYPE_ORDER.length && (
+                    <p className={fieldHint}>
+                      Some question types are turned off by an administrator.
+                    </p>
+                  )}
+                </fieldset>
+              ) : (
+                <div className="flex flex-wrap gap-x-8 gap-y-3 rounded-lg border border-border bg-surface-muted/40 p-3.5">
+                  <div className="flex flex-col gap-1">
+                    <span className={fieldLabel}>Type</span>
+                    <span className="inline-flex items-center gap-2 font-medium">
+                      <TypeIcon type={form.type} size={14} tile="xs" />
+                      {TYPE_META[form.type]?.label}
+                    </span>
+                  </div>
+                  <div className="flex flex-col gap-1">
+                    <span className={fieldLabel}>Subject</span>
+                    <span className="inline-flex items-center gap-2 font-medium">
+                      {subject?.code} · {subject?.name}
+                    </span>
+                  </div>
+                  <p className={cn(muted, small, 'flex basis-full items-center gap-1.5')}>
+                    <Lock size={12} aria-hidden="true" /> Type and subject are fixed once a question
+                    exists. Create a new question to change them.
+                  </p>
+                </div>
+              )}
 
-            <div className={field}>
-              <span className={fieldLabel}>
-                Topics
-                <span className={fieldHintInline}>
-                  Required. Select at least one topic from this subject.
-                </span>
-              </span>
-              <SearchableMultiSelect
-                label="Topics"
-                options={topicOptions}
-                value={form.topicIds}
-                onChange={(next) => setField('topicIds', next)}
-                search={topicSearch}
-                onSearchChange={setTopicSearch}
-                loading={topics.isFetching}
-                disabled={readOnly || !form.subjectId}
-                placeholder="Search topics…"
-                emptyText={
-                  !form.subjectId
-                    ? 'Choose a subject first to see its topics.'
-                    : 'No topics for this subject yet. Create them under Topics.'
-                }
-                noMatchesText="No topics match that search"
-              />
-              {errors.topicIds && <p className={fieldError}>{errors.topicIds}</p>}
+              {isCreate && (
+                <div className="rounded-lg border border-border bg-surface-muted/40 p-3.5">
+                  <Field
+                    label="Subject"
+                    error={errors.subjectId}
+                    hint={
+                      subjects.length === 0
+                        ? isPlatform
+                          ? 'Add a subject to the Global curriculum.'
+                          : 'No subjects are assigned to you yet.'
+                        : undefined
+                    }
+                  >
+                    {(props) => (
+                      <select
+                        {...props}
+                        className={select}
+                        value={form.subjectId}
+                        onChange={(event) => setField('subjectId', event.target.value)}
+                      >
+                        <option value="">Choose a subject</option>
+                        {subjects.map((item) => (
+                          <option key={item.id} value={item.id}>
+                            {item.code} · {item.name}
+                          </option>
+                        ))}
+                      </select>
+                    )}
+                  </Field>
+                </div>
+              )}
             </div>
-            <div className={field}>
-              <span className={fieldLabel}>
-                Boards
-                <span className={fieldHintInline}>
-                  Required. Choose the boards this question suits.
-                </span>
-              </span>
-              <ChipSelect
-                label="Boards"
-                options={boardOptions}
-                value={form.boardIds}
-                onChange={(next) => setField('boardIds', next)}
-                disabled={readOnly}
-                emptyText={
-                  boards.isPending
-                    ? 'Loading boards…'
-                    : isPlatform
+
+            <div className="grid gap-3 lg:grid-cols-3">
+              <SelectionCard
+                title="Topics"
+                hint="Choose at least one topic from this subject."
+                error={errors.topicIds}
+              >
+                <SelectionTrigger
+                  label="topics"
+                  selected={topicLabels}
+                  disabled={readOnly || !form.subjectId}
+                  loading={topics.isFetching}
+                  emptyText={
+                    !form.subjectId
+                      ? 'Choose a subject first to see its topics.'
+                      : 'No topics are available for this subject.'
+                  }
+                  onClick={() => {
+                    setSelectionSearch('');
+                    setSelectionModal('topics');
+                  }}
+                />
+              </SelectionCard>
+              <SelectionCard
+                title="Boards"
+                hint="Choose every board this question suits."
+                error={errors.boardIds}
+              >
+                <SelectionTrigger
+                  label="boards"
+                  selected={boardLabels}
+                  disabled={readOnly}
+                  loading={boards.isPending}
+                  emptyText={
+                    isPlatform
                       ? 'Add a board to the Global curriculum.'
-                      : 'No boards exist yet. An administrator can add them under Boards.'
-                }
-              />
-              {errors.boardIds && <p className={fieldError}>{errors.boardIds}</p>}
-            </div>
-
-            <div className={field}>
-              <span className={fieldLabel}>
-                Classes
-                <span className={fieldHintInline}>
-                  Required. Choose the classes this question suits.
-                </span>
-              </span>
-              <ChipSelect
-                label="Classes"
-                options={classOptions}
-                value={form.classIds}
-                onChange={(next) => setField('classIds', next)}
-                disabled={readOnly}
-                emptyText={
-                  myClasses.isPending
-                    ? 'Loading classes…'
-                    : isPlatform
+                      : 'No boards are available.'
+                  }
+                  onClick={() => {
+                    setSelectionSearch('');
+                    setSelectionModal('boards');
+                  }}
+                />
+              </SelectionCard>
+              <SelectionCard
+                title={isPlatform ? 'Class/Course' : 'Classes/Courses'}
+                hint="Choose where this question belongs."
+                error={errors.classIds}
+              >
+                <SelectionTrigger
+                  label={isPlatform ? 'class/course' : 'classes/courses'}
+                  selected={classLabels}
+                  disabled={readOnly}
+                  loading={myClasses.isPending}
+                  emptyText={
+                    isPlatform
                       ? 'Add a class to the Global curriculum.'
-                      : 'No classes are assigned to you yet. Ask an administrator.'
-                }
-              />
-              {errors.classIds && <p className={fieldError}>{errors.classIds}</p>}
+                      : 'No classes/courses are assigned to you yet. Ask an administrator.'
+                  }
+                  onClick={() => {
+                    setSelectionSearch('');
+                    setSelectionModal('classes');
+                  }}
+                />
+              </SelectionCard>
             </div>
-            <fieldset className={field} disabled={readOnly}>
-              <legend className={fieldLabel}>Difficulty</legend>
+            <fieldset
+              className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-border bg-surface-muted/40 p-3.5"
+              disabled={readOnly}
+              aria-label="Difficulty"
+            >
+              <div>
+                <p className={fieldLabel}>Difficulty</p>
+                <p className={cn(muted, small)}>Set the expected challenge level.</p>
+              </div>
               <div
                 className={segmented}
                 role="radiogroup"
@@ -684,25 +682,26 @@ function QuestionEditor({ mode, question, initialForm, subjects, enabledTypes = 
           </section>
 
           <section className={EDITOR_SECTION} aria-labelledby="content-heading">
-            <h2 id="content-heading" className={sectionTitle}>
-              Question
-            </h2>
-
-            {form.type === QUESTION_TYPES.MCQ_SINGLE && (
-              <label className="flex cursor-pointer items-center gap-2.5">
-                <input
-                  type="checkbox"
-                  className="accent-primary"
-                  checked={form.optionsInImage}
-                  disabled={readOnly}
-                  onChange={(event) => {
-                    setField('optionsInImage', event.target.checked);
-                    setErrors({});
-                  }}
-                />
-                <span className="font-medium">Image includes the answer options</span>
-              </label>
-            )}
+            <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
+              <h2 id="content-heading" className={sectionTitle}>
+                Question
+              </h2>
+              {form.type === QUESTION_TYPES.MCQ_SINGLE && (
+                <label className="ml-auto flex cursor-pointer items-center gap-2.5 rounded-md border border-border-strong bg-surface-muted px-3 py-2 text-sm transition-colors hover:border-primary has-[:checked]:border-primary has-[:checked]:bg-primary-soft has-[:checked]:text-primary-ink">
+                  <input
+                    type="checkbox"
+                    className="size-4 shrink-0 accent-primary"
+                    checked={form.optionsInImage}
+                    disabled={readOnly}
+                    onChange={(event) => {
+                      setField('optionsInImage', event.target.checked);
+                      setErrors({});
+                    }}
+                  />
+                  <span className="font-semibold">Image includes the answer options</span>
+                </label>
+              )}
+            </div>
             {!form.optionsInImage && (
               <>
                 <p className={cn(muted, small)}>
@@ -968,6 +967,55 @@ function QuestionEditor({ mode, question, initialForm, subjects, enabledTypes = 
         />
       )}
 
+      {selectionModal && (
+        <SelectionDialog
+          title={
+            selectionModal === 'topics'
+              ? 'Choose topics'
+              : selectionModal === 'boards'
+                ? 'Choose boards'
+                : isPlatform
+                  ? 'Choose a class/course'
+                  : 'Choose classes/courses'
+          }
+          description={
+            selectionModal === 'topics'
+              ? 'Topics shown belong to the selected subject.'
+              : 'Select all options that apply to this question.'
+          }
+          options={
+            selectionModal === 'topics'
+              ? topicOptions
+              : selectionModal === 'boards'
+                ? boardOptions
+                : classOptions
+          }
+          selectedIds={
+            selectionModal === 'topics'
+              ? form.topicIds
+              : selectionModal === 'boards'
+                ? form.boardIds
+                : form.classIds
+          }
+          search={selectionSearch}
+          onSearchChange={setSelectionSearch}
+          onToggle={(id) => {
+            const field =
+              selectionModal === 'topics'
+                ? 'topicIds'
+                : selectionModal === 'boards'
+                  ? 'boardIds'
+                  : 'classIds';
+            const current = form[field] ?? [];
+            setField(
+              field,
+              current.includes(id) ? current.filter((item) => item !== id) : [...current, id],
+            );
+          }}
+          onClose={() => setSelectionModal(null)}
+        />
+      )}
+
       <ConfirmDialog
         open={blocker.state === 'blocked'}
         title="Discard unsaved changes?"
@@ -981,3 +1029,15 @@ function QuestionEditor({ mode, question, initialForm, subjects, enabledTypes = 
   );
 }
 
+function SelectionCard({ title, hint, error, children }) {
+  return (
+    <div className="flex min-h-32 flex-col gap-2 rounded-lg border border-border bg-surface-muted/35 p-3.5">
+      <div>
+        <p className={fieldLabel}>{title}</p>
+        <p className={cn(muted, small)}>{hint}</p>
+      </div>
+      {children}
+      {error && <p className={fieldError}>{error}</p>}
+    </div>
+  );
+}

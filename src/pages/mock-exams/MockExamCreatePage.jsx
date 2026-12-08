@@ -5,10 +5,14 @@ import { FullPageState } from '../../components/FullPageState.jsx';
 import { useToast } from '../../components/Toast.jsx';
 import { useClassCatalog, useSubjectCatalog } from '../../features/admin/queries.js';
 import { ExamDetailsForm } from '../../features/exams/ExamDetailsForm.jsx';
+import { MarkingRulesFields } from '../../features/exams/MarkingRulesFields.jsx';
 import {
   emptyMockExamForm,
   examPayloadFromForm,
+  newSection,
+  paperPayload,
   validateExamForm,
+  validatePaper,
 } from '../../features/exams/exam-form.js';
 import { useCreateMockExam } from '../../features/mock-exams/queries.js';
 import {
@@ -31,6 +35,12 @@ export function MockExamCreatePage() {
   const create = useCreateMockExam();
 
   const [form, setForm] = useState(emptyMockExamForm);
+  const [paper, setPaper] = useState(() => ({
+    markingScheme: 'paper',
+    marksPerQuestion: '1',
+    negativeMarksPerQuestion: '0',
+    sections: [newSection(0)],
+  }));
   const [errors, setErrors] = useState({});
   const [formError, setFormError] = useState(null);
 
@@ -38,7 +48,9 @@ export function MockExamCreatePage() {
 
   async function submit(event) {
     event.preventDefault();
-    const found = validateExamForm(form);
+    const initialPaper =
+      paper.markingScheme === 'paper' ? { ...paper, sections: [newSection(0)] } : paper;
+    const found = { ...validateExamForm(form), ...validatePaper(initialPaper) };
     setErrors(found);
     if (Object.keys(found).length > 0) {
       setFormError('Fix the highlighted fields.');
@@ -46,7 +58,14 @@ export function MockExamCreatePage() {
     }
 
     try {
-      const mockExam = await create.mutateAsync(examPayloadFromForm(form));
+      const { sections, ...marking } = paperPayload(initialPaper);
+      const mockExam = await create.mutateAsync({
+        ...examPayloadFromForm(form),
+        initialPaper: {
+          ...marking,
+          sections: sections.map(({ questions: _questions, ...section }) => section),
+        },
+      });
       toast.success('Draft mock exam created', 'Next, choose the questions for its paper.');
       navigate(`/mock-exams/${mockExam.id}?tab=paper`, { replace: true });
     } catch (error) {
@@ -77,6 +96,7 @@ export function MockExamCreatePage() {
           subjects={subjects.data ?? []}
           classes={classes.data ?? []}
         />
+        <MarkingRulesFields draft={paper} setDraft={setPaper} saving={create.isPending} />
 
         <div className={rowBetween}>
           {formError ? (

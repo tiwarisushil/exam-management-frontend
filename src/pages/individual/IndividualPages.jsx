@@ -14,9 +14,7 @@ import { Breadcrumbs } from '../../layout/Breadcrumbs.jsx';
 import { button, card, cn, control, page, pageSubtitle, pageTitle, select } from '../../lib/ui.js';
 
 const dimensions = [
-  ['batchId', 'Batch', 'batches'],
-  ['courseId', 'Course', 'courses'],
-  ['classId', 'Class', 'classes'],
+  ['classId', 'Class/Course', 'classes'],
   ['boardId', 'Board', 'boards'],
 ];
 
@@ -49,7 +47,9 @@ function AcademicFields({ curriculum, values, onChange, errors }) {
             disabled={!hasChoices}
           >
             <option value="">
-              {hasChoices ? `No ${label.toLowerCase()} selected` : `No ${key} available`}
+              {hasChoices
+                ? `No ${label.toLowerCase()} selected`
+                : `No ${key} available`}
             </option>
             {unavailable && (
               <option value={value} disabled>
@@ -75,6 +75,7 @@ function profileFrom(form) {
 export function IndividualSignupPage() {
   const { register, status } = useAuth();
   const curriculum = useCurriculum();
+  const [academic, setAcademic] = useState({});
   const navigate = useNavigate();
   const submission = useMutation({
     mutationFn: (form) =>
@@ -123,7 +124,17 @@ export function IndividualSignupPage() {
           title="Could not load academic options"
           onRetry={curriculum.refetch}
         />
-        {curriculum.data && <AcademicFields curriculum={curriculum.data} />}
+        {curriculum.data && (
+          <AcademicFields
+            curriculum={curriculum.data}
+            values={academic}
+            onChange={(name, value) =>
+              setAcademic((current) =>
+                ({ ...current, [name]: value }),
+              )
+            }
+          />
+        )}
         <ErrorNotice error={submission.error} title="Could not create account" />
         <button
           className={button('primary')}
@@ -166,10 +177,10 @@ export function AcademicProfilePage() {
 
   function updateField(name, value) {
     setEdits((current) => {
-      const next = { ...current };
-      if ((saved[name] ?? null) === value) delete next[name];
-      else next[name] = value;
-      return next;
+      const next = { ...current, [name]: value };
+      return Object.fromEntries(
+        Object.entries(next).filter(([key, choice]) => (saved[key] ?? null) !== choice),
+      );
     });
     if (save.isError || save.isSuccess) save.reset();
   }

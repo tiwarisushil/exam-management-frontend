@@ -16,6 +16,7 @@ import {
 } from '../../lib/ui.js';
 import { imageUrl } from '../media/upload.js';
 import { TYPE_META, hasImages, isChoiceType, refId } from './question-model.js';
+import { QuestionInfoButton } from './QuestionInfo.jsx';
 import { TypeIcon } from './TypeIcon.jsx';
 
 const MAX_OPTION_PREVIEW = 4;
@@ -23,7 +24,7 @@ const MAX_OPTION_PREVIEW = 4;
 const OPTION_CHIP =
   'inline-flex max-w-[220px] items-center gap-1.5 rounded-full border border-border py-0.5 pr-2 text-[12.5px] text-text-muted [&_svg]:shrink-0 [&_svg]:text-text-subtle';
 
-export function QuestionRow({ question, currentUserId }) {
+export function QuestionRow({ question, currentUserId, onInspect }) {
   const author = question.createdBy;
   const authorLabel =
     refId(author) === currentUserId ? 'You' : (author?.fullName ?? 'Unknown author');
@@ -35,13 +36,13 @@ export function QuestionRow({ question, currentUserId }) {
   );
 
   return (
-    <li>
+    <li className={cn(
+      'flex items-center gap-2 rounded-lg border border-border pr-3 hover:border-border-strong hover:shadow-sm',
+      question.isActive ? 'bg-surface' : 'bg-surface-muted',
+    )}>
       <Link
         to={`/question-bank/${refId(question)}`}
-        className={cn(
-          'grid grid-cols-[auto_minmax(0,1fr)_auto_auto_auto] items-start gap-3.5 rounded-lg border border-border p-4 transition-[border-color,box-shadow] duration-[120ms] hover:border-border-strong hover:shadow-sm max-sm:grid-cols-[auto_minmax(0,1fr)]',
-          question.isActive ? 'bg-surface' : 'bg-surface-muted',
-        )}
+        className="grid min-w-0 flex-1 grid-cols-[auto_minmax(0,1fr)_auto_auto_auto] items-start gap-3.5 rounded-lg p-4 max-sm:grid-cols-[auto_minmax(0,1fr)]"
       >
         <TypeIcon type={question.type} />
 
@@ -128,6 +129,7 @@ export function QuestionRow({ question, currentUserId }) {
           aria-hidden="true"
         />
       </Link>
+      <QuestionInfoButton entry={{ question, questionId: refId(question) }} onInspect={onInspect} />
     </li>
   );
 }

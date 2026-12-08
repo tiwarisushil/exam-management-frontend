@@ -1,3 +1,4 @@
+import { examBoards } from '../../features/exams/exam-form.js';
 import {
   CircleCheckBig,
   CircleX,
@@ -30,7 +31,7 @@ import {
   examPayloadFromForm,
   validateExamForm,
 } from '../../features/exams/exam-form.js';
-import { PaperBuilder } from '../../features/exams/PaperBuilder.jsx';
+import { PaperBuilder, PaperTabActions } from '../../features/exams/PaperBuilder.jsx';
 import {
   useDeleteMockExam,
   useMockExam,
@@ -92,6 +93,7 @@ export function MockExamDetailPage() {
 
 function MockExamWorkspace({ mockExam }) {
   const [params, setParams] = useSearchParams();
+  const [paperPanel, setPaperPanel] = useState(null);
   const tab = TAB_VALUES.includes(params.get('tab')) ? params.get('tab') : 'details';
   const isDraft = mockExam.status === 'draft';
   const failing = mockExam.readiness.checks.filter((check) => !check.passed).length;
@@ -99,7 +101,12 @@ function MockExamWorkspace({ mockExam }) {
 
   const tabs = [
     { value: 'details', label: 'Details', icon: Settings2 },
-    { value: 'paper', label: 'Paper', icon: FileText, badge: mockExam.questionCount },
+    {
+      value: 'paper',
+      label: 'Paper',
+      icon: FileText,
+      badge: tab === 'paper' ? undefined : mockExam.questionCount,
+    },
     {
       value: 'publish',
       label: isDraft ? 'Publish' : 'Published',
@@ -121,19 +128,28 @@ function MockExamWorkspace({ mockExam }) {
               <span className={cn(codeChip, tone.green)}>On landing</span>
             )}
             <span>{formatDuration(mockExam.durationMinutes)}</span>
-            <span>
-              {pluralize(mockExam.questionCount, 'question')} · {mockExam.totalMarks} marks
-            </span>
-            {mockExam.subjectIds.map((subject) => (
-              <span key={subject.id} className={cn(codeChip, tone.blue)}>
-                {subject.code}
-              </span>
-            ))}
-            {(mockExam.classIds ?? []).map((item) => (
-              <span key={item.id} className={cn(codeChip, tone.violet)}>
-                {item.code}
-              </span>
-            ))}
+            {tab !== 'paper' && (
+              <>
+                <span>
+                  {pluralize(mockExam.questionCount, 'question')} · {mockExam.totalMarks} marks
+                </span>
+                {mockExam.subjectIds.map((subject) => (
+                  <span key={subject.id} className={cn(codeChip, tone.blue)}>
+                    {subject.code}
+                  </span>
+                ))}
+                {examBoards(mockExam).map((board) => (
+                  <span key={board.id} className="text-xs text-text-muted">
+                    {board.name}
+                  </span>
+                ))}
+                {(mockExam.classIds ?? []).map((item) => (
+                  <span key={item.id} className={cn(codeChip, tone.violet)}>
+                    {item.code}
+                  </span>
+                ))}
+              </>
+            )}
           </p>
         </div>
         <DeleteMockExamButton mockExam={mockExam} />
@@ -141,6 +157,7 @@ function MockExamWorkspace({ mockExam }) {
 
       <Tabs
         tabs={tabs}
+        actions={tab === 'paper' && <PaperTabActions canEdit={isDraft} onOpen={setPaperPanel} />}
         value={tab}
         onChange={(value) =>
           setParams(value === 'details' ? {} : { tab: value }, { replace: true })
@@ -148,11 +165,23 @@ function MockExamWorkspace({ mockExam }) {
         label="Mock exam sections"
       />
 
-      <div hidden={tab !== 'details'}>
-        <DetailsPanel mockExam={mockExam} canEdit={isDraft} />
-      </div>
-      <div hidden={tab !== 'paper'}>
-        <PaperBuilder exam={mockExam} canEdit={isDraft} savePaper={savePaper} />
+      <div
+        hidden={tab !== 'details' && tab !== 'paper'}
+        className={tab === 'details' ? card : undefined}
+      >
+        <div hidden={tab !== 'details'}>
+          <DetailsPanel mockExam={mockExam} canEdit={isDraft} />
+        </div>
+        <PaperBuilder
+          key={mockExam.id}
+          paperStep={tab === 'paper'}
+          openPanel={paperPanel}
+          setOpenPanel={setPaperPanel}
+          detailsStep={tab === 'details'}
+          exam={mockExam}
+          canEdit={isDraft}
+          savePaper={savePaper}
+        />
       </div>
       <div hidden={tab !== 'publish'}>
         <PublishPanel
@@ -217,7 +246,7 @@ function DetailsPanel({ mockExam, canEdit }) {
   }
 
   return (
-    <form className={card} onSubmit={submit} noValidate>
+    <form className="flex flex-col gap-4" onSubmit={submit} noValidate>
       <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
         <h2 className={sectionTitle}>Mock exam details</h2>
         <DetailEditToggle
@@ -268,6 +297,7 @@ function DetailsPanel({ mockExam, canEdit }) {
 }
 
 const CHECK_TARGETS = {
+  SUBJECT_QUESTION_TARGETS: 'paper',
   HAS_QUESTIONS: 'paper',
   NO_EMPTY_SECTIONS: 'paper',
   QUESTIONS_AVAILABLE: 'paper',

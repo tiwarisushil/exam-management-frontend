@@ -1,5 +1,11 @@
 import { fromLocalInput, toLocalInput } from '../../lib/format.js';
 import { sanitizeRichText } from '../../lib/rich-text.js';
+import { refId } from '../questions/question-model.js';
+
+export const MARKING_MODE_LABELS = {
+  paper: 'Overall paper',
+  section: 'Section-wise',
+};
 
 const paperSettings = Object.freeze({
   shuffleQuestions: true,
@@ -15,7 +21,10 @@ export function emptyMockExamForm() {
     title: '',
     description: '',
     subjectIds: [],
+    subjectQuestionCounts: {},
+    requireSubjectQuestionCounts: true,
     classIds: [],
+    boardIds: [],
     durationMinutes: '90',
     settings: { ...paperSettings },
   };
@@ -56,6 +65,10 @@ export function emptyExamForm(now = new Date()) {
   );
 }
 
+export function examBoards(exam) {
+  return exam.boardIds?.length ? exam.boardIds : exam.boardId ? [exam.boardId] : [];
+}
+
 export function examFormFromExam(exam, { scheduled = true } = {}) {
   const settings = { ...DEFAULT_SETTINGS, ...exam.settings };
   if (!scheduled) delete settings.graceSeconds;
@@ -63,7 +76,12 @@ export function examFormFromExam(exam, { scheduled = true } = {}) {
     title: exam.title,
     description: sanitizeRichText(exam.description).html,
     subjectIds: exam.subjectIds.map((subject) => subject.id ?? subject),
+    subjectQuestionCounts: Object.fromEntries(
+      (exam.subjectQuestionTargets ?? []).map(({ subjectId, count }) => [subjectId, String(count)]),
+    ),
+    requireSubjectQuestionCounts: Boolean(exam.subjectQuestionTargets?.length),
     classIds: (exam.classIds ?? []).map((item) => item.id ?? item),
+    boardIds: examBoards(exam).map(refId),
     ...(scheduled && {
       scheduleStart: toLocalInput(exam.scheduleStart),
       scheduleEnd: toLocalInput(exam.scheduleEnd),
@@ -82,6 +100,18 @@ export function validateExamForm(form, { now = new Date(), requireFuture = true 
 
   if (form.title.trim().length < 3) errors.title = 'Use at least 3 characters';
   if (form.subjectIds.length === 0) errors.subjectIds = 'Pick at least one subject';
+  if (hasSubjectQuestionCounts(form)) {
+    let total = 0;
+    for (const id of form.subjectIds) {
+      const count = Number(form.subjectQuestionCounts[id]);
+      if (!Number.isInteger(count) || count < 1 || count > 10000) {
+        errors[`subjectQuestionCounts.${id}`] = 'Enter a whole number from 1 to 10,000';
+      } else {
+        total += count;
+      }
+    }
+    if (total > 10000) errors.subjectQuestionCounts = 'The paper can have at most 10,000 questions';
+  }
 
   const duration = Number(form.durationMinutes);
   if (!Number.isInteger(duration) || duration < 1 || duration > MAX_EXAM_DURATION_MINUTES) {
@@ -110,6 +140,13 @@ export function validateExamForm(form, { now = new Date(), requireFuture = true 
   return errors;
 }
 
+function hasSubjectQuestionCounts(form) {
+  return (
+    form.requireSubjectQuestionCounts ||
+    form.subjectIds.some((id) => Boolean(form.subjectQuestionCounts?.[id]))
+  );
+}
+
 export function examPayloadFromForm(form) {
   const instructions = sanitizeRichText(form.description);
   const scheduled = 'scheduleStart' in form;
@@ -118,7 +155,14 @@ export function examPayloadFromForm(form) {
     title: form.title.trim(),
     description: instructions.text ? instructions.html : '',
     subjectIds: form.subjectIds,
+    ...(hasSubjectQuestionCounts(form) && {
+      subjectQuestionTargets: form.subjectIds.map((subjectId) => ({
+        subjectId,
+        count: Number(form.subjectQuestionCounts[subjectId]),
+      })),
+    }),
     classIds: form.classIds,
+    boardIds: form.boardIds ?? [],
     ...(scheduled && {
       scheduleStart: fromLocalInput(form.scheduleStart),
       scheduleEnd: fromLocalInput(form.scheduleEnd),
@@ -135,6 +179,8 @@ const uid = () => `s${(uidCounter += 1)}`;
 export function paperStateFromExam(exam) {
   return {
     markingScheme: exam.markingScheme ?? 'section',
+    marksPerQuestion: String(exam.marksPerQuestion ?? 1),
+    negativeMarksPerQuestion: String(exam.negativeMarksPerQuestion ?? 0),
     sections: exam.sections.map((section) => ({
       uid: uid(),
       id: section.id,
@@ -170,9 +216,58 @@ export function newSection(index) {
 const toNumber = (value) =>
   value === '' || value === null || value === undefined ? undefined : Number(value);
 
+export function questionMarkingRule(state, section, entry) {
+  if (state.markingScheme === 'paper') return state;
+  if (state.markingScheme === 'section') return section;
+  return { marksPerQuestion: entry.marks, negativeMarksPerQuestion: entry.negativeMarks };
+}
+
+function commonRule(rules) {
+  const first = rules[0];
+  if (!first) return { marksPerQuestion: '1', negativeMarksPerQuestion: '0' };
+  const shared = (field) =>
+    rules.every((rule) => rule[field] !== '' && Number(rule[field]) === Number(first[field]));
+  return {
+    marksPerQuestion: shared('marksPerQuestion') ? first.marksPerQuestion : '',
+    negativeMarksPerQuestion: shared('negativeMarksPerQuestion')
+      ? first.negativeMarksPerQuestion
+      : '',
+  };
+}
+
+export function changeMarkingScheme(state, mode) {
+  if (mode === state.markingScheme) return state;
+  const next = { ...state, markingScheme: mode };
+  const sectionRules = (section) =>
+    section.questions.map((entry) => questionMarkingRule(state, section, entry));
+  if (mode === 'paper') {
+    const rules =
+      state.markingScheme === 'section' ? state.sections : state.sections.flatMap(sectionRules);
+    return { ...next, ...commonRule(rules) };
+  }
+  next.sections = state.sections.map((section) => {
+    if (mode === 'section') {
+      return {
+        ...section,
+        ...commonRule(state.markingScheme === 'paper' ? [state] : sectionRules(section)),
+      };
+    }
+    const rule = questionMarkingRule(state, section);
+    return {
+      ...section,
+      questions: section.questions.map((entry) => ({
+        ...entry,
+        marks: rule.marksPerQuestion,
+        negativeMarks: rule.negativeMarksPerQuestion,
+      })),
+    };
+  });
+  return next;
+}
+
 /** What a question is worth under the active scheme, for live totals. */
 export function questionMarks(state, section, entry) {
-  const raw = state.markingScheme === 'section' ? section.marksPerQuestion : entry.marks;
+  const raw = questionMarkingRule(state, section, entry).marksPerQuestion;
   const value = Number(raw);
   return Number.isFinite(value) && raw !== '' ? value : 0;
 }
@@ -194,14 +289,22 @@ export function validatePaper(state) {
     else if (max !== undefined && value > max) errors[field] = `At most ${max}`;
   };
 
+  if (state.markingScheme === 'paper') {
+    check('marksPerQuestion', state.marksPerQuestion, { required: true });
+    check('negativeMarksPerQuestion', state.negativeMarksPerQuestion, {
+      required: true,
+      max: Number(state.marksPerQuestion),
+    });
+  }
   state.sections.forEach((section, s) => {
     if (!section.title.trim()) errors[`sections.${s}.title`] = 'Name the section';
     if (state.markingScheme === 'section') {
       check(`sections.${s}.marksPerQuestion`, section.marksPerQuestion, { required: true });
       check(`sections.${s}.negativeMarksPerQuestion`, section.negativeMarksPerQuestion, {
+        required: true,
         max: Number(section.marksPerQuestion) || 0,
       });
-    } else {
+    } else if (state.markingScheme === 'question') {
       section.questions.forEach((entry, q) => {
         check(`sections.${s}.questions.${q}.marks`, entry.marks, { required: true });
         check(`sections.${s}.questions.${q}.negativeMarks`, entry.negativeMarks, {
@@ -219,6 +322,12 @@ export function paperPayload(state) {
   const bySection = state.markingScheme === 'section';
   return {
     markingScheme: state.markingScheme,
+    ...(state.markingScheme === 'paper'
+      ? {
+          marksPerQuestion: toNumber(state.marksPerQuestion),
+          negativeMarksPerQuestion: toNumber(state.negativeMarksPerQuestion),
+        }
+      : {}),
     sections: state.sections.map((section) => ({
       ...(section.id ? { id: section.id } : {}),
       title: section.title.trim(),
@@ -230,7 +339,7 @@ export function paperPayload(state) {
           }
         : {}),
       questions: section.questions.map((entry) =>
-        bySection
+        state.markingScheme !== 'question'
           ? { questionId: entry.questionId, ...(entry.source ? { source: entry.source } : {}) }
           : {
               questionId: entry.questionId,

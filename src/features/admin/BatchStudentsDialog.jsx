@@ -32,7 +32,15 @@ const OUTSIDE_BATCH = 'outside';
 const NO_BATCH = 'unassigned';
 const BATCH_OPTION_PREFIX = 'batch:';
 
-export function BatchStudentsDialog({ batchName, customBatches, busy, error, onSave, onClose }) {
+export function BatchStudentsDialog({
+  batchName,
+  allowedClassIds = [],
+  customBatches,
+  busy,
+  error,
+  onSave,
+  onClose,
+}) {
   const [filters, setFilters] = useState({ search: '', batch: '', classId: '', status: '' });
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(20);
@@ -70,6 +78,8 @@ export function BatchStudentsDialog({ batchName, customBatches, busy, error, onS
   const toAssign = [...changes.values()].filter(({ batch }) => batch !== batchName);
   const atLimit = changes.size === SELECTION_LIMIT;
   const currentlyAssigned = (student) => (changes.get(student.id) ?? student).batch === batchName;
+  const canAssign = (student) =>
+    !allowedClassIds.length || student.classes?.some(({ id }) => allowedClassIds.includes(id));
   const availableMessage = loading
     ? 'Loading students…'
     : students.isError
@@ -200,7 +210,7 @@ export function BatchStudentsDialog({ batchName, customBatches, busy, error, onS
           {!showChanges && (
             <>
               <PageChangeButton
-                rows={rows.filter((student) => !currentlyAssigned(student))}
+                rows={rows.filter((student) => !currentlyAssigned(student) && canAssign(student))}
                 changes={changes}
                 busy={busy}
                 applyLabel="Select page"
@@ -259,6 +269,7 @@ export function BatchStudentsDialog({ batchName, customBatches, busy, error, onS
           <StudentSelectionTable
             rows={rows}
             batchName={batchName}
+            canAssign={canAssign}
             changes={changes}
             busy={busy}
             setPending={setPending}
@@ -318,7 +329,7 @@ function PageChangeButton({ rows, changes, busy, applyLabel, undoLabel, onChange
   );
 }
 
-function StudentSelectionTable({ rows, batchName, changes, busy, setPending }) {
+function StudentSelectionTable({ rows, batchName, canAssign, changes, busy, setPending }) {
   return (
     <table className={table}>
       <thead className="sticky top-0 z-10">
@@ -343,11 +354,13 @@ function StudentSelectionTable({ rows, batchName, changes, busy, setPending }) {
           const alreadyAssigned = (changes.get(student.id) ?? student).batch === batchName;
           const pending = changes.has(student.id);
           const checkboxId = 'assign-student-' + student.id;
-          const disabled = busy || (!pending && changes.size >= SELECTION_LIMIT);
+          const ineligible = !alreadyAssigned && !canAssign(student);
+          const disabled = busy || (!pending && (ineligible || changes.size >= SELECTION_LIMIT));
           const classNames = (student.classes ?? []).map(({ name }) => name).join(', ');
           let membershipLabel;
           if (pending) membershipLabel = alreadyAssigned ? 'Will unassign' : 'Will assign';
           else if (alreadyAssigned) membershipLabel = 'In this batch';
+          else if (ineligible) membershipLabel = 'Class/Course outside this batch';
           return (
             <tr key={student.id} className={pending ? 'bg-primary-soft' : 'hover:bg-surface-muted'}>
               <td>

@@ -54,6 +54,7 @@ function learnerRoutes(individual) {
     ['/exam/exams', 'My papers'],
     ['/exam/catalog', individual ? 'Mock catalog' : 'Practice & apply'],
     ['/exam/practice/new', 'Build a practice mock', '/exam/catalog'],
+    ['/exam/practice/:id/paper', 'Practice paper', '/exam/exams'],
     ['/exam/academic-profile', 'Academic profile'],
     ['/exam/results', 'Results'],
     ['/exam/notifications', 'Notifications'],

@@ -38,6 +38,7 @@ import {
   pageHead,
   pageSubtitle,
   pageTitle,
+  table,
 } from '../lib/ui.js';
 import { BrandFields, Input, OrganisationLogo } from './OrganisationSettings.jsx';
 import { PlatformLogin } from './PlatformLogin.jsx';
@@ -372,7 +373,7 @@ export function PlatformPage() {
         )}
         {section.to === '/organisations' && (
           <section
-            className="platform-directory overflow-hidden rounded-lg border border-border bg-surface shadow-sm"
+            className="min-w-0 overflow-hidden rounded-lg border border-border bg-surface shadow-sm"
             aria-label="Organisation directory"
           >
             <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border p-4 sm:px-6">
@@ -399,89 +400,108 @@ export function PlatformPage() {
                 {organisationCount} {organisationCount === 1 ? 'organisation' : 'organisations'}
               </span>
             </div>
-            <div
-              className="platform-directory-row bg-bg text-xs font-semibold text-text-muted"
-              aria-hidden="true"
-            >
-              <span>Organisation</span>
-              <span>Plan</span>
-              <span>Status</span>
-              <span>Actions</span>
-            </div>
             <ErrorNotice error={directory.error} onRetry={directory.refetch} />
             {directory.isPending ? (
               <p className="p-8 text-center" role="status">
                 Loading organisations…
               </p>
             ) : visible.length ? (
-              <ul>
-                {visible.map((org) => {
-                  const expired =
-                    org.subscription?.expiresOn < new Date().toISOString().slice(0, 10);
-                  return (
-                    <li key={org.slug} className="platform-directory-row border-t border-border">
-                      <div className="flex min-w-0 items-center gap-3">
-                        <OrganisationLogo key={org.logoUrl} url={org.logoUrl} />
-                        <div className="min-w-0">
-                          <p className="font-semibold break-words">{org.name}</p>
-                        </div>
-                      </div>
-                      <div className="text-sm font-medium">
-                        {org.subscription?.name ?? 'No plan'}
-                        {org.subscription?.expiresOn && (
-                          <p className="text-xs text-text-muted">
-                            Expires {org.subscription.expiresOn} (UTC)
-                          </p>
-                        )}
-                        {org.subscription?.amountMinor != null && (
-                          <p className="text-xs text-text-muted">
-                            {money(org.subscription.amountMinor, org.subscription.amountCurrency)} ·{' '}
-                            {org.subscription.priceInterval}
-                          </p>
-                        )}
-                      </div>
-                      <div>
-                        <span
-                          className={cn(
-                            'inline-flex rounded-full px-2.5 py-1 text-xs font-semibold',
-                            org.enabled === false || expired
-                              ? 'bg-danger-soft text-danger-ink'
-                              : 'bg-success-soft text-success',
-                          )}
-                        >
-                          {org.enabled === false ? 'Disabled' : expired ? 'Expired' : 'Enabled'}
-                        </span>
-                      </div>
-                      <div className="platform-row-actions flex flex-wrap gap-2">
-                        <button
-                          type="button"
-                          className={cn(button('secondary', 'sm'), 'gap-1.5')}
-                          aria-label={'Billing for ' + org.name}
-                          onClick={() => openPanel('billing', org)}
-                          disabled={busy}
-                        >
-                          <CalendarDays size={15} aria-hidden="true" /> Billing
-                        </button>
-                        <button
-                          type="button"
-                          className={button('secondary', 'sm')}
-                          aria-label={'Manage ' + org.name}
-                          onClick={() => openPanel('manage', org)}
-                          disabled={busy}
-                        >
-                          Manage
-                        </button>
-                        <a
-                          className={cn(button('secondary', 'sm'), 'gap-1.5')}
-                          href={'/' + org.slug + '/login'}
-                        >
-                          Open login <ArrowUpRight size={15} aria-hidden="true" />
-                        </a>
-                      </div>
-                    </li>
-                  );
-                })}
-              </ul>
+              <div
+                className="min-w-0 overflow-x-auto"
+                tabIndex={0}
+                role="region"
+                aria-label="Organisations table"
+              >
+                <table className={cn(table, 'min-w-[46rem]! [&_td]:px-6 [&_th]:px-6')}>
+                  <thead>
+                    <tr>
+                      <th scope="col" className="min-w-48">
+                        Organisation
+                      </th>
+                      <th scope="col" className="min-w-28">
+                        Plan
+                      </th>
+                      <th scope="col">Status</th>
+                      <th scope="col">Actions</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {visible.map((org) => {
+                      const expired =
+                        org.subscription?.expiresOn < new Date().toISOString().slice(0, 10);
+                      return (
+                        <tr key={org.slug} className="hover:bg-surface-muted/50">
+                          <td>
+                            <div className="flex items-center gap-3">
+                              <OrganisationLogo key={org.logoUrl} url={org.logoUrl} />
+                              <div className="min-w-0">
+                                <p className="font-semibold [overflow-wrap:anywhere]">{org.name}</p>
+                              </div>
+                            </div>
+                          </td>
+                          <td className="text-sm font-medium">
+                            {org.subscription?.name ?? 'No plan'}
+                            {org.subscription?.expiresOn && (
+                              <p className="text-xs text-text-muted">
+                                Expires {org.subscription.expiresOn} (UTC)
+                              </p>
+                            )}
+                            {org.subscription?.amountMinor != null && (
+                              <p className="text-xs text-text-muted">
+                                {money(
+                                  org.subscription.amountMinor,
+                                  org.subscription.amountCurrency,
+                                )}{' '}
+                                · {org.subscription.priceInterval}
+                              </p>
+                            )}
+                          </td>
+                          <td>
+                            <span
+                              className={cn(
+                                'inline-flex rounded-full px-2.5 py-1 text-xs font-semibold',
+                                org.enabled === false || expired
+                                  ? 'bg-danger-soft text-danger-ink'
+                                  : 'bg-success-soft text-success',
+                              )}
+                            >
+                              {org.enabled === false ? 'Disabled' : expired ? 'Expired' : 'Enabled'}
+                            </span>
+                          </td>
+                          <td>
+                            <div className="flex gap-2 whitespace-nowrap">
+                              <button
+                                type="button"
+                                className={cn(button('secondary', 'sm'), 'gap-1.5')}
+                                aria-label={'Billing for ' + org.name}
+                                onClick={() => openPanel('billing', org)}
+                                disabled={busy}
+                              >
+                                <CalendarDays size={15} aria-hidden="true" /> Billing
+                              </button>
+                              <button
+                                type="button"
+                                className={button('secondary', 'sm')}
+                                aria-label={'Manage ' + org.name}
+                                onClick={() => openPanel('manage', org)}
+                                disabled={busy}
+                              >
+                                Manage
+                              </button>
+                              <a
+                                className={cn(button('secondary', 'sm'), 'gap-1.5')}
+                                href={'/' + org.slug + '/login'}
+                              >
+                                Open login <ArrowUpRight size={15} aria-hidden="true" />
+                              </a>
+                            </div>
+                          </td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </div>
             ) : (
               <p className="p-8 text-center text-sm text-text-muted">
                 {query

@@ -2,10 +2,11 @@ import { useLocalPagination } from '../../lib/pagination.js';
 import { Pagination } from '../../components/Pagination.jsx';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Layers3, Pencil, Plus, Trash2, Users } from 'lucide-react';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { Link } from 'react-router';
 
 import { batchApi } from '../../api/endpoints.js';
+import { BatchAudienceFields } from '../../features/admin/BatchAudienceFields.jsx';
 import { ConfirmDialog } from '../../components/ConfirmDialog.jsx';
 import { EmptyState } from '../../components/EmptyState.jsx';
 import { ErrorNotice } from '../../components/ErrorNotice.jsx';
@@ -14,6 +15,7 @@ import { FormDialog } from '../../components/FormDialog.jsx';
 import { FullPageState } from '../../components/FullPageState.jsx';
 import { useToast } from '../../components/Toast.jsx';
 import { BatchStudentsDialog } from '../../features/admin/BatchStudentsDialog.jsx';
+import { useClassCatalog } from '../../features/admin/queries.js';
 import {
   button,
   card,
@@ -34,6 +36,7 @@ import {
 const batchKey = ['batches'];
 
 export function BatchesPage() {
+  const classes = useClassCatalog();
   const [dialog, setDialog] = useState(null);
   const [search, setSearch] = useState('');
   const toast = useToast();
@@ -43,8 +46,8 @@ export function BatchesPage() {
     queryFn: async () => (await batchApi.list()).data,
   });
   const operations = {
-    create: ({ name }) => batchApi.create(name),
-    edit: ({ batch, name }) => batchApi.rename(batch.name, name),
+    create: ({ name, classIds }) => batchApi.create(name, classIds),
+    edit: ({ batch, name, classIds }) => batchApi.rename(batch.name, name, classIds),
     remove: ({ batch }) => batchApi.remove(batch.name),
     assign: ({ batch, changes }) => batchApi.updateStudents(batch.name, changes),
   };
@@ -60,7 +63,7 @@ export function BatchesPage() {
         toast.success('Batch updated', messages.join(' ') || 'No membership changes were needed.');
       } else {
         toast.success(
-          { create: 'Batch created', edit: 'Batch renamed', remove: 'Batch deleted' }[kind],
+          { create: 'Batch created', edit: 'Batch updated', remove: 'Batch deleted' }[kind],
         );
       }
       return Promise.all(
@@ -145,7 +148,18 @@ export function BatchesPage() {
                     {pagination.rows.map((batch) => (
                       <tr key={batch.name}>
                         <th scope="row" className="text-left font-semibold">
-                          {batch.name}
+                          <div>{batch.name}</div>
+                          <div className="text-xs font-normal text-text-muted">
+                            {batch.classIds?.length
+                              ? batch.classIds
+                                  .map(
+                                    (id) =>
+                                      classes.data?.find((item) => item.id === id)?.name ??
+                                      'Unavailable',
+                                  )
+                                  .join(', ')
+                              : 'All students'}
+                          </div>
                         </th>
                         <td className={num}>
                           <Link
@@ -202,11 +216,17 @@ export function BatchesPage() {
         </>
       )}
       {dialog && (dialog.kind === 'create' || dialog.kind === 'edit') && (
-        <BatchNameDialog dialog={dialog} save={save} onClose={() => setDialog(null)} />
+        <BatchNameDialog
+          dialog={dialog}
+          classes={classes}
+          save={save}
+          onClose={() => setDialog(null)}
+        />
       )}
       {dialog?.kind === 'assign' && (
         <BatchStudentsDialog
           batchName={dialog.batch.name}
+          allowedClassIds={dialog.batch.classIds}
           customBatches={batches.data ?? []}
           busy={save.isPending}
           error={save.error?.message}
@@ -218,7 +238,7 @@ export function BatchesPage() {
         <ConfirmDialog
           open
           title={'Delete ' + dialog.batch.name + '?'}
-          description="Unassign or move the students and update any exam assignments or mock audiences that use this batch first."
+          description="Students in this batch will be unassigned automatically. Their accounts and classes are kept. A batch used in an exam or mock audience must be removed from that assessment first."
           confirmLabel="Delete batch"
           tone="danger"
           busy={save.isPending}
@@ -230,49 +250,64 @@ export function BatchesPage() {
   );
 }
 
-function BatchNameDialog({ dialog, save, onClose }) {
+function BatchNameDialog({ dialog, classes, save, onClose }) {
   const [name, setName] = useState(dialog.batch?.name ?? '');
-  const [validation, setValidation] = useState('');
+  const nameInput = useRef(null);
+  const [classIds, setClassIds] = useState(dialog.batch?.classIds ?? []);
   const creating = dialog.kind === 'create';
 
   function submit() {
-    if (!name.trim()) {
-      setValidation('Enter a batch name');
-      return;
-    }
-    save.mutate({ ...dialog, name: name.trim() });
+    const original = dialog.batch?.classIds ?? [];
+    const changed =
+      original.length !== classIds.length || classIds.some((id) => !original.includes(id));
+    save.mutate({
+      ...dialog,
+      name: name.trim(),
+      classIds: creating || changed ? classIds : undefined,
+    });
   }
 
   return (
     <FormDialog
       open
-      title={creating ? 'Add batch' : 'Rename batch'}
-      description={
-        creating
-          ? undefined
-          : 'The new name will also appear on student accounts and linked exams and mocks.'
-      }
-      submitLabel={creating ? 'Create batch' : 'Save name'}
+      initialFocusRef={nameInput}
+      size="wide"
+      title={creating ? 'Add batch' : 'Edit batch'}
+      submitLabel={creating ? 'Create batch' : 'Save changes'}
+      submitDisabled={!name.trim() || classes.isPending || classes.isError}
       busy={save.isPending}
       error={save.error?.message}
       onClose={onClose}
       onSubmit={submit}
     >
-      <Field label="Batch name" error={validation}>
+      <Field label="Batch name">
         {(props) => (
           <input
             {...props}
+            ref={nameInput}
             className={input}
             value={name}
             maxLength={50}
-            autoFocus
-            onChange={(event) => {
-              setName(event.target.value);
-              setValidation('');
-            }}
+            onChange={(event) => setName(event.target.value)}
           />
         )}
       </Field>
+      <ErrorNotice
+        error={classes.error}
+        title="Could not load Class/Course options"
+        onRetry={classes.refetch}
+      />
+      <BatchAudienceFields
+        classes={classes.data ?? []}
+        selected={classIds}
+        disabled={save.isPending}
+        audience="students"
+        onChange={(id, checked) =>
+          setClassIds((current) =>
+            checked ? [...current, id] : current.filter((item) => item !== id),
+          )
+        }
+      />
     </FormDialog>
   );
 }

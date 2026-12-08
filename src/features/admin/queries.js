@@ -79,6 +79,14 @@ export function useSubject(id) {
   });
 }
 
+export function useSubjectSuggestions(params, enabled) {
+  return useQuery({
+    queryKey: ['subjects', 'suggestions', params],
+    queryFn: () => subjectApi.suggestions(params),
+    enabled,
+  });
+}
+
 export function useSubjectTeachers(id) {
   return useQuery({
     queryKey: subjectAdminKeys.teachers(id),
@@ -158,7 +166,14 @@ function useAdminMutation(mutationFn, families = []) {
 export function useCreateSubject() {
   return useAdminMutation(
     async (payload) => (await subjectApi.create(payload)).data,
-    [subjectAdminKeys.all],
+    [subjectAdminKeys.all, ['profile', 'subjects']],
+  );
+}
+
+export function useJoinSubject() {
+  return useAdminMutation(
+    async (id) => (await subjectApi.join(id)).data,
+    [subjectAdminKeys.all, ['profile', 'subjects']],
   );
 }
 
@@ -184,7 +199,7 @@ export function useSetSubjectActive(id) {
 export function useDeleteSubject() {
   return useAdminMutation(
     async (id) => subjectApi.remove(id),
-    [['subjects', 'catalog'], ['profile', 'subjects'], ['users', 'list'], binKeys.all],
+    [['subjects', 'catalog'], ['subjects', 'suggestions'], ['profile', 'subjects'], ['users', 'list'], binKeys.all],
   );
 }
 
@@ -241,10 +256,11 @@ export const boardKeys = {
 };
 
 /** Board catalog for pickers and filters; small enough for one page. */
-export function useBoardCatalog({ includeArchived = false } = {}) {
+export function useBoardCatalog({ includeArchived = false, enabled = true } = {}) {
   const params = { limit: 100, sort: 'order code', ...(includeArchived ? {} : { isActive: true }) };
   return useQuery({
     queryKey: boardKeys.catalog(params),
+    enabled,
     queryFn: async () => (await boardApi.list(params)).data,
     staleTime: 60_000,
   });

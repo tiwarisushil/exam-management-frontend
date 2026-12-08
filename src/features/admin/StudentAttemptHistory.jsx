@@ -10,6 +10,10 @@ import { StatusBadge } from '../../components/StatusBadge.jsx';
 import { formatDateTime } from '../../lib/format.js';
 import { badge, card, cn, muted, num, sectionTitle, small, table, tone } from '../../lib/ui.js';
 import { useStudentAttemptHistory } from './queries.js';
+import {
+  SubjectPerformanceDetails,
+  SubjectPerformancePanel,
+} from '../attempts/SubjectPerformance.jsx';
 
 export function StudentAttemptHistory({ studentId }) {
   const history = useStudentAttemptHistory(studentId);
@@ -38,6 +42,11 @@ export function StudentAttemptHistory({ studentId }) {
           </dl>
         )}
       </div>
+
+      <SubjectPerformancePanel
+        subjects={summary?.subjectPerformance}
+        title="Student subject performance"
+      />
 
       <ErrorNotice
         error={history.error}
@@ -81,6 +90,7 @@ export function StudentAttemptHistory({ studentId }) {
                   <tr key={row.attemptId}>
                     <td>
                       <div className="font-medium">{row.title}</div>
+                      <SubjectPerformanceDetails subjects={row.subjectPerformance} />
                       {row.sourceType === 'exam' && row.examId ? (
                         <Link
                           to={`/exams/${row.examId}?tab=results`}

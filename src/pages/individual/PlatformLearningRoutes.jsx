@@ -17,7 +17,6 @@ import { MockExamDetailPage } from '../mock-exams/MockExamDetailPage.jsx';
 import { MockExamsPage } from '../mock-exams/MockExamsPage.jsx';
 import { QuestionBankPage } from '../QuestionBankPage.jsx';
 import { TopicsPage } from '../TopicsPage.jsx';
-import { AcademicOptionsPage } from './AcademicOptionsPage.jsx';
 import { IndividualsAdminPage } from './IndividualsAdminPage.jsx';
 
 const QuestionEditorPage = lazy(() =>
@@ -66,7 +65,7 @@ export function PlatformLearningRoutes() {
         <Route path="/admin/subjects/:id" element={<SubjectDetailPage />} />
         <Route path="/admin/classes" element={<ClassesPage />} />
         <Route path="/admin/boards" element={<BoardsPage />} />
-        <Route path="/admin/academic-options" element={<AcademicOptionsPage />} />
+        <Route path="/admin/courses" element={<Navigate to="/admin/classes" replace />} />
         <Route path="/admin/recycle-bin" element={<RecycleBinPage />} />
         <Route path="/topics" element={<TopicsPage />} />
         <Route path="*" element={<FullPageState title="Page not found" />} />

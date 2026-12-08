@@ -1,3 +1,4 @@
+import { examBoards } from '../../features/exams/exam-form.js';
 import {
   CircleCheckBig,
   CircleX,
@@ -32,7 +33,7 @@ import {
   examPayloadFromForm,
   validateExamForm,
 } from '../../features/exams/exam-form.js';
-import { PaperBuilder } from '../../features/exams/PaperBuilder.jsx';
+import { PaperBuilder, PaperTabActions } from '../../features/exams/PaperBuilder.jsx';
 import { ResultsPanel } from '../../features/exams/ResultsPanel.jsx';
 import {
   useDeleteExam,
@@ -91,6 +92,7 @@ export function ExamDetailPage() {
 
 function ExamWorkspace({ exam, assignments }) {
   const [params, setParams] = useSearchParams();
+  const [paperPanel, setPaperPanel] = useState(null);
   const tab = TAB_VALUES.includes(params.get('tab')) ? params.get('tab') : 'details';
   const isDraft = exam.status === 'draft';
   const windowClosed = new Date(exam.scheduleEnd) <= new Date();
@@ -98,7 +100,12 @@ function ExamWorkspace({ exam, assignments }) {
 
   const tabs = [
     { value: 'details', label: 'Details', icon: Settings2 },
-    { value: 'paper', label: 'Paper', icon: FileText, badge: exam.questionCount },
+    {
+      value: 'paper',
+      label: 'Paper',
+      icon: FileText,
+      badge: tab === 'paper' ? undefined : exam.questionCount,
+    },
     { value: 'students', label: 'Students', icon: Users, badge: assignments.reachableStudents },
     {
       value: 'applications',
@@ -121,7 +128,6 @@ function ExamWorkspace({ exam, assignments }) {
 
   return (
     <div className={page}>
-
       <header className={pageHead}>
         <div>
           <h1 className={pageTitle}>{exam.title}</h1>
@@ -131,19 +137,28 @@ function ExamWorkspace({ exam, assignments }) {
               {formatDateTime(exam.scheduleStart)} → {formatDateTime(exam.scheduleEnd)}
             </span>
             <span>{formatDuration(exam.durationMinutes)}</span>
-            <span>
-              {pluralize(exam.questionCount, 'question')} · {exam.totalMarks} marks
-            </span>
-            {exam.subjectIds.map((subject) => (
-              <span key={subject.id} className={cn(codeChip, tone.blue)}>
-                {subject.code}
-              </span>
-            ))}
-            {(exam.classIds ?? []).map((item) => (
-              <span key={item.id} className={cn(codeChip, tone.violet)}>
-                {item.code}
-              </span>
-            ))}
+            {tab !== 'paper' && (
+              <>
+                <span>
+                  {pluralize(exam.questionCount, 'question')} · {exam.totalMarks} marks
+                </span>
+                {exam.subjectIds.map((subject) => (
+                  <span key={subject.id} className={cn(codeChip, tone.blue)}>
+                    {subject.code}
+                  </span>
+                ))}
+                {examBoards(exam).map((board) => (
+                  <span key={board.id} className="text-sm text-text-muted">
+                    {board.name}
+                  </span>
+                ))}
+                {(exam.classIds ?? []).map((item) => (
+                  <span key={item.id} className={cn(codeChip, tone.violet)}>
+                    {item.code}
+                  </span>
+                ))}
+              </>
+            )}
           </p>
         </div>
         <DeleteExamButton exam={exam} />
@@ -151,6 +166,7 @@ function ExamWorkspace({ exam, assignments }) {
 
       <Tabs
         tabs={tabs}
+        actions={tab === 'paper' && <PaperTabActions canEdit={isDraft} onOpen={setPaperPanel} />}
         value={tab}
         onChange={(value) =>
           setParams(value === 'details' ? {} : { tab: value }, { replace: true })
@@ -159,11 +175,22 @@ function ExamWorkspace({ exam, assignments }) {
       />
 
       {/* Panels stay mounted so unsaved edits survive switching tabs. */}
-      <div hidden={tab !== 'details'}>
-        <DetailsPanel exam={exam} canEdit={isDraft} />
-      </div>
-      <div hidden={tab !== 'paper'}>
-        <PaperBuilder exam={exam} canEdit={isDraft} />
+      <div
+        hidden={tab !== 'details' && tab !== 'paper'}
+        className={tab === 'details' ? card : undefined}
+      >
+        <div hidden={tab !== 'details'}>
+          <DetailsPanel exam={exam} canEdit={isDraft} />
+        </div>
+        <PaperBuilder
+          key={exam.id}
+          paperStep={tab === 'paper'}
+          openPanel={paperPanel}
+          setOpenPanel={setPaperPanel}
+          detailsStep={tab === 'details'}
+          exam={exam}
+          canEdit={isDraft}
+        />
       </div>
       <div hidden={tab !== 'students'}>
         <AssignmentsPanel
@@ -234,7 +261,7 @@ function DetailsPanel({ exam, canEdit }) {
   }
 
   return (
-    <form className={card} onSubmit={submit} noValidate>
+    <form className="flex flex-col gap-4" onSubmit={submit} noValidate>
       <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
         <h2 className={sectionTitle}>Exam details</h2>
         <DetailEditToggle
@@ -285,6 +312,7 @@ function DetailsPanel({ exam, canEdit }) {
 }
 
 const CHECK_TARGETS = {
+  SUBJECT_QUESTION_TARGETS: 'paper',
   HAS_QUESTIONS: 'paper',
   QUESTIONS_AVAILABLE: 'paper',
   HAS_STUDENTS: 'applications',
@@ -479,4 +507,3 @@ function DeleteExamButton({ exam }) {
     </>
   );
 }
-

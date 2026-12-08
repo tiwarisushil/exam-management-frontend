@@ -8,6 +8,7 @@ import { ErrorNotice } from '../../components/ErrorNotice.jsx';
 import { Spinner } from '../../components/Spinner.jsx';
 import { StatusBadge } from '../../components/StatusBadge.jsx';
 import { useMyResults } from '../../features/attempts/queries.js';
+import { SubjectPerformancePanel } from '../../features/attempts/SubjectPerformance.jsx';
 import { formatDateTime } from '../../lib/format.js';
 import {
   badge,
@@ -78,6 +79,11 @@ export function StudentResultsPage() {
               <Stat label="Exams / mocks" value={`${summary.exams} / ${summary.mocks}`} />
             </section>
           )}
+
+          <SubjectPerformancePanel
+            subjects={summary?.subjectPerformance}
+            title="Subject progress"
+          />
 
           <section className={cardFlush}>
             <div className="overflow-x-auto">

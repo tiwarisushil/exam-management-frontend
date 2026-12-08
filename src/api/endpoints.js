@@ -51,6 +51,8 @@ export const settingsApi = {
 
 export const subjectApi = {
   list: (query) => api.get('/subjects', { query }),
+  suggestions: (query) => api.get('/subjects/suggestions', { query }),
+  join: (id) => api.post(`/subjects/${id}/membership`),
   get: (id) => api.get(`/subjects/${id}`),
   create: (payload) => api.post('/subjects', payload),
   update: (id, payload) => api.patch(`/subjects/${id}`, payload),
@@ -92,8 +94,8 @@ export const classApi = {
 
 export const batchApi = {
   list: () => api.get('/batches'),
-  create: (name) => api.post('/batches', { name }),
-  rename: (currentName, name) => api.patch('/batches', { name }, { query: { name: currentName } }),
+  create: (name, classIds = []) => api.post('/batches', { name, classIds }),
+  rename: (currentName, name, classIds) => api.patch('/batches', { name, classIds }, { query: { name: currentName } }),
   remove: (name) => api.delete('/batches', { query: { name } }),
   updateStudents: (name, changes) =>
     api.request('/batches/students', { method: 'PUT', query: { name }, body: changes }),

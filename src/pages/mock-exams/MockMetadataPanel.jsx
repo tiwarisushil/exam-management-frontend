@@ -1,17 +1,20 @@
+import { GraduationCap, Layers } from 'lucide-react';
+import { useState } from 'react';
+import { Link } from 'react-router';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
 import { api } from '../../api/client.js';
 import { ErrorNotice } from '../../components/ErrorNotice.jsx';
+import { SelectionDialog, SelectionTrigger } from '../../components/SelectionPicker.jsx';
+import { Spinner } from '../../components/Spinner.jsx';
 import { useToast } from '../../components/Toast.jsx';
 import { isPlatform } from '../../config/organisation.js';
 import { useClassCatalog } from '../../features/admin/queries.js';
 import { useAssignableBatches } from '../../features/exams/queries.js';
-import { button, card, control } from '../../lib/ui.js';
+import { button, card, input, sectionTitle } from '../../lib/ui.js';
 
 const dimensions = [
-  ['batchIds', 'Batches', 'batches'],
-  ['courseIds', 'Courses', 'courses'],
-  ['classIds', 'Classes', 'classes'],
+  ['classIds', 'Class/Course', 'classes'],
   ['boardIds', 'Boards', 'boards'],
 ];
 
@@ -44,6 +47,52 @@ function Checkboxes({ name, label, options, selected = [] }) {
         );
       })}
     </fieldset>
+  );
+}
+
+function AccessPicker({ name, label, options, initialSelection = [], disabled }) {
+  const [selectedIds, setSelectedIds] = useState(initialSelection);
+  const [search, setSearch] = useState(null);
+  const choices = options.map(({ id, _id, name, title }) => ({
+    value: id ?? _id,
+    label: name,
+    title,
+  }));
+  const labels = new Map(choices.map(({ value, label }) => [value, label]));
+  const selected = selectedIds.map((value) => ({
+    value,
+    label: labels.get(value) ?? 'Unavailable option',
+  }));
+
+  return (
+    <div className="flex min-w-0 flex-col gap-2 rounded-md bg-surface-muted p-3">
+      <p className="text-sm font-semibold">{label}</p>
+      <SelectionTrigger
+        label={label.toLowerCase()}
+        selected={selected}
+        disabled={disabled || (!choices.length && !selected.length)}
+        emptyText={choices.length ? 'None selected' : 'No options available'}
+        onClick={() => setSearch('')}
+      />
+      {selectedIds.map((id) => (
+        <input key={id} type="hidden" name={name} value={id} />
+      ))}
+      {search !== null && (
+        <SelectionDialog
+          title={label}
+          options={[...choices, ...selected.filter(({ value }) => !labels.has(value))]}
+          selectedIds={selectedIds}
+          search={search}
+          onSearchChange={setSearch}
+          onToggle={(value) =>
+            setSelectedIds((current) =>
+              current.includes(value) ? current.filter((id) => id !== value) : [...current, value],
+            )
+          }
+          onClose={() => setSearch(null)}
+        />
+      )}
+    </div>
   );
 }
 
@@ -84,8 +133,7 @@ function PlatformMockMetadataPanel({ mock, save }) {
     });
   }
   return (
-    <section className={card}>
-      <h2 className="font-semibold">Plans and price</h2>
+    <div className="grid gap-4">
       <ErrorNotice error={plans.error} title="Could not load plans" onRetry={plans.refetch} />
       <ErrorNotice
         error={curriculum.error}
@@ -93,63 +141,89 @@ function PlatformMockMetadataPanel({ mock, save }) {
         onRetry={curriculum.refetch}
       />
       <ErrorNotice error={save.error} title="Could not save mock access details" />
+      {(plans.isPending || curriculum.isPending) && <Spinner label="Loading access settings" />}
       {plans.data && curriculum.data && (
-        <form className="grid max-w-2xl gap-4" onSubmit={submit}>
-          <Checkboxes
-            name="planIds"
-            label="Included in plans"
-            options={plans.data}
-            selected={mock.planIds}
-          />
-          <div className="grid gap-3 sm:grid-cols-2">
-            <label className="grid gap-1">
-              Price in minor units
-              <input
-                type="number"
-                min="0"
-                max="100000000"
-                name="amountMinor"
-                className={control}
-                defaultValue={mock.price?.amountMinor ?? ''}
+        <form className="grid gap-4 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]" onSubmit={submit}>
+          <section className={card} aria-labelledby="mock-plans-heading">
+            <h2 id="mock-plans-heading" className={sectionTitle}>
+              <Layers size={18} aria-hidden="true" /> Plans and pricing
+            </h2>
+            {plans.data.length === 0 && !mock.planIds?.length ? (
+              <div className="grid gap-2 rounded-md bg-surface-muted p-3 text-sm">
+                <p className="text-text-muted">
+                  Create an Individual plan to include this mock in it.
+                </p>
+                <Link className="w-fit font-semibold text-primary-ink underline" to="/individuals">
+                  Manage Individual plans
+                </Link>
+              </div>
+            ) : (
+              <AccessPicker
+                name="planIds"
+                label="Included plans"
+                options={plans.data}
+                initialSelection={mock.planIds}
+                disabled={save.isPending}
               />
-            </label>
-            <label className="grid gap-1">
-              Currency code
-              <input
-                name="currency"
-                className={control}
-                maxLength={3}
-                defaultValue={mock.price?.currency ?? 'INR'}
-              />
-            </label>
-          </div>
-          <p className="text-sm text-text-muted">
-            Leave the price blank to omit it. A listed price is for display.
-          </p>
-          <div className="grid gap-4">
-            <h3 className="font-semibold">Academic eligibility</h3>
+            )}
+            <div className="grid grid-cols-[minmax(0,1fr)_minmax(5rem,6rem)] gap-3">
+              <label className="grid content-between gap-1 text-sm font-medium">
+                Display price (minor units)
+                <input
+                  type="number"
+                  min="0"
+                  max="100000000"
+                  name="amountMinor"
+                  className={input}
+                  placeholder="No price"
+                  defaultValue={mock.price?.amountMinor ?? ''}
+                />
+              </label>
+              <label className="grid content-between gap-1 text-sm font-medium">
+                Currency
+                <input
+                  name="currency"
+                  className={input}
+                  maxLength={3}
+                  defaultValue={mock.price?.currency ?? 'INR'}
+                />
+              </label>
+            </div>
             <p className="text-sm text-text-muted">
-              Matching any selected value qualifies. Leave all options empty to allow every
-              Individual academically.
+              Optional. The price is shown in the catalogue.
             </p>
-            <div className="grid gap-4 sm:grid-cols-2">
+          </section>
+          <section className={card} aria-labelledby="mock-eligibility-heading">
+            <div>
+              <h2 id="mock-eligibility-heading" className={sectionTitle}>
+                <GraduationCap size={18} aria-hidden="true" /> Academic eligibility
+              </h2>
+              <p className="mt-1 text-sm text-text-muted">
+                Learners qualify by matching any selection. Leave both groups empty to allow
+                every Individual academically.
+              </p>
+            </div>
+            <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,13rem),1fr))] gap-3">
               {dimensions.map(([field, label, list]) => (
-                <Checkboxes
+                <AccessPicker
                   key={field}
                   name={field}
                   label={label}
                   options={curriculum.data[list]}
-                  selected={mock.eligibility?.[field]}
+                  initialSelection={mock.eligibility?.[field]}
+                  disabled={save.isPending}
                 />
               ))}
             </div>
+          </section>
+          <div className="flex justify-end lg:col-span-2">
+            <button type="submit" className={button('primary')} disabled={save.isPending}>
+              {save.isPending ? 'Saving…' : 'Save access details'}
+            </button>
           </div>
-          <button className={button('primary')} disabled={save.isPending}>
-            Save access details
-          </button>
         </form>
       )}
-    </section>
+    </div>
   );
 }
 
