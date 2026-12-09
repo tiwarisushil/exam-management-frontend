@@ -1,7 +1,7 @@
 import { Plus } from 'lucide-react';
 import { Link } from 'react-router';
 
-import { PERMISSIONS, useAuth } from '../auth/AuthContext.jsx';
+import { PERMISSIONS, useAuth } from '../auth/useAuth.js';
 import { ErrorNotice } from '../components/ErrorNotice.jsx';
 import { FullPageState } from '../components/FullPageState.jsx';
 import { StatusBadge } from '../components/StatusBadge.jsx';

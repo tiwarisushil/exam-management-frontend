@@ -4,13 +4,13 @@ import { useState } from 'react';
 
 import { ApiError, api, decodeTokenClaims } from '../api/client.js';
 import { authApi, profileApi } from '../api/endpoints.js';
-import { PROFILE_KEY, useAuth } from '../auth/AuthContext.jsx';
+import { PROFILE_KEY, useAuth } from '../auth/useAuth.js';
 import { ConfirmDialog } from '../components/ConfirmDialog.jsx';
 import { DetailEditToggle } from '../components/DetailEditToggle.jsx';
 import { ErrorNotice } from '../components/ErrorNotice.jsx';
 import { Field } from '../components/Field.jsx';
 import { Spinner } from '../components/Spinner.jsx';
-import { useToast } from '../components/Toast.jsx';
+import { useToast } from '../components/useToast.js';
 import { ROLE_LABELS } from '../config/brand.js';
 import { describeDevice, formatDate, formatRelativeDay, initials } from '../lib/format.js';
 import {

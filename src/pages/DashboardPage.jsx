@@ -1,7 +1,7 @@
 import { ArrowRight, BookOpen, Layers, Plus } from 'lucide-react';
 import { Link } from 'react-router';
 
-import { PERMISSIONS, useAuth } from '../auth/AuthContext.jsx';
+import { PERMISSIONS, useAuth } from '../auth/useAuth.js';
 import { ErrorNotice } from '../components/ErrorNotice.jsx';
 import { TypeIcon } from '../features/questions/TypeIcon.jsx';
 import {

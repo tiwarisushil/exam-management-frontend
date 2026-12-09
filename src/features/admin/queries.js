@@ -62,11 +62,16 @@ export function useSubjectMetrics() {
 }
 
 /** Active catalog for pickers; small enough to load in one page. */
-export function useSubjectCatalog({ includeArchived = false } = {}) {
+export function useSubjectCatalog({ includeArchived = false, assignedOnly = false } = {}) {
   const params = { limit: 100, sort: 'code', ...(includeArchived ? {} : { isActive: true }) };
   return useQuery({
-    queryKey: subjectAdminKeys.catalog(params),
-    queryFn: async () => (await subjectApi.list(params)).data,
+    queryKey: subjectAdminKeys.catalog({ ...params, assignedOnly }),
+    queryFn: async () =>
+      assignedOnly
+        ? (await profileApi.subjects()).data.filter(
+            (subject) => includeArchived || subject.isActive,
+          )
+        : (await subjectApi.list(params)).data,
     staleTime: 60_000,
   });
 }
@@ -199,7 +204,13 @@ export function useSetSubjectActive(id) {
 export function useDeleteSubject() {
   return useAdminMutation(
     async (id) => subjectApi.remove(id),
-    [['subjects', 'catalog'], ['subjects', 'suggestions'], ['profile', 'subjects'], ['users', 'list'], binKeys.all],
+    [
+      ['subjects', 'catalog'],
+      ['subjects', 'suggestions'],
+      ['profile', 'subjects'],
+      ['users', 'list'],
+      binKeys.all,
+    ],
   );
 }
 
@@ -211,11 +222,10 @@ export function useSetSubjectTeachers(id) {
 }
 
 export function useCreateUser() {
-  return useAdminMutation(async (payload) => (await userApi.create(payload)).data, [
-    userKeys.all,
-    ['batches'],
-    ['exams', 'batches'],
-  ]);
+  return useAdminMutation(
+    async (payload) => (await userApi.create(payload)).data,
+    [userKeys.all, ['batches'], ['exams', 'batches']],
+  );
 }
 
 export function useUpdateUser(id) {
@@ -228,7 +238,14 @@ export function useUpdateUser(id) {
 export function useDeleteUser() {
   return useAdminMutation(
     async (id) => userApi.remove(id),
-    [['users', 'list'], ['subjects', 'catalog'], ['batches'], ['exams', 'batches'], questionKeys.all, binKeys.all],
+    [
+      ['users', 'list'],
+      ['subjects', 'catalog'],
+      ['batches'],
+      ['exams', 'batches'],
+      questionKeys.all,
+      binKeys.all,
+    ],
   );
 }
 

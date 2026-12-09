@@ -12,7 +12,7 @@ import { Field } from '../../components/Field.jsx';
 import { FormDialog } from '../../components/FormDialog.jsx';
 import { FullPageState } from '../../components/FullPageState.jsx';
 import { StatusBadge } from '../../components/StatusBadge.jsx';
-import { useToast } from '../../components/Toast.jsx';
+import { useToast } from '../../components/useToast.js';
 import {
   useBoardMetrics,
   useDeleteBoard,

@@ -128,7 +128,8 @@ export function createApiClient({ baseUrl, fetchImpl = globalThis.fetch, locks, 
       return await send(path, options);
     } catch (error) {
       const retryable =
-        !baseUrl.endsWith('/platform') && options.auth !== false &&
+        !baseUrl.endsWith('/platform') &&
+        options.auth !== false &&
         error instanceof ApiError &&
         error.status === 401 &&
         REFRESHABLE.has(error.code);

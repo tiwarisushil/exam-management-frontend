@@ -13,9 +13,14 @@ import { QuestionContentPreview } from './QuestionView.jsx';
 export function QuestionInfoButton({ entry, onInspect }) {
   const label = toPlainText(entry.question.stem) || 'Image question';
   return (
-    <button type="button" className={iconButtonSm} aria-haspopup="dialog"
-      aria-label={`View question details: ${label}`} title="View question details"
-      onClick={() => onInspect(entry)}>
+    <button
+      type="button"
+      className={iconButtonSm}
+      aria-haspopup="dialog"
+      aria-label={`View question details: ${label}`}
+      title="View question details"
+      onClick={() => onInspect(entry)}
+    >
       <Info size={17} aria-hidden="true" />
     </button>
   );
@@ -37,7 +42,11 @@ export function QuestionInfoDialog({ entry, onClose }) {
   return (
     <DetailDialog title="Question details" onClose={onClose}>
       {detail.isPending && <p role="status">Loading question…</p>}
-      <ErrorNotice error={detail.error} title="Could not load question details" onRetry={detail.refetch} />
+      <ErrorNotice
+        error={detail.error}
+        title="Could not load question details"
+        onRetry={detail.refetch}
+      />
       {detail.data && <QuestionContentPreview form={formFromQuestion(detail.data)} />}
     </DetailDialog>
   );

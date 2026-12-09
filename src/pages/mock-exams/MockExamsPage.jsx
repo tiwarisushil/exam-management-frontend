@@ -5,7 +5,7 @@ import { GraduationCap, Plus, Search } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router';
 
-import { PERMISSIONS, useAuth } from '../../auth/AuthContext.jsx';
+import { PERMISSIONS, useAuth } from '../../auth/useAuth.js';
 import { EmptyState } from '../../components/EmptyState.jsx';
 import { ErrorNotice } from '../../components/ErrorNotice.jsx';
 import { Pagination } from '../../components/Pagination.jsx';
@@ -116,8 +116,9 @@ export function MockExamsPage() {
         <div>
           <h1 className={pageTitle}>Mock exams</h1>
           <p className={pageSubtitle}>
-            Practice papers from the same question bank. Publish and optionally feature them on the
-            landing page.
+            {can(PERMISSIONS.MOCK_EXAM_PUBLISH)
+              ? 'Create practice papers from the question bank and publish them for learners.'
+              : 'Create draft practice papers using questions from your assigned subjects.'}
           </p>
         </div>
         {can(PERMISSIONS.MOCK_EXAM_MANAGE) && (

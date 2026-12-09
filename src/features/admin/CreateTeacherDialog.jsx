@@ -5,7 +5,7 @@ import { ApiError } from '../../api/client.js';
 import { ChipSelect } from '../../components/ChipSelect.jsx';
 import { Field } from '../../components/Field.jsx';
 import { FormDialog } from '../../components/FormDialog.jsx';
-import { useToast } from '../../components/Toast.jsx';
+import { useToast } from '../../components/useToast.js';
 import { generateTemporaryPassword, meetsPasswordPolicy } from '../../lib/password.js';
 import {
   cn,

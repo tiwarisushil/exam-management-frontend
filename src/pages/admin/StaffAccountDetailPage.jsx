@@ -11,7 +11,7 @@ import { ErrorNotice } from '../../components/ErrorNotice.jsx';
 import { Field } from '../../components/Field.jsx';
 import { FullPageState } from '../../components/FullPageState.jsx';
 import { StatusBadge } from '../../components/StatusBadge.jsx';
-import { useToast } from '../../components/Toast.jsx';
+import { useToast } from '../../components/useToast.js';
 import { ROLE_LABELS } from '../../config/brand.js';
 import { StudentAttemptHistory } from '../../features/admin/StudentAttemptHistory.jsx';
 import {
@@ -405,7 +405,7 @@ function NewPasswordNotice({ password, onDismiss }) {
         <p className={noticeTitle}>New temporary password</p>
         <p className="flex-1">
           Share it securely. It is shown only once:{' '}
-          <code className="rounded-[6px] border border-info-border bg-surface px-1.5 py-0.5 font-[ui-monospace,'Cascadia_Mono',Consolas,monospace] select-all">
+          <code className="rounded-[6px] border border-info-border bg-surface px-1.5 py-0.5 select-all">
             {password}
           </code>
         </p>

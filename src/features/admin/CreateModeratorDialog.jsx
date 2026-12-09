@@ -4,7 +4,7 @@ import { useState } from 'react';
 import { ApiError } from '../../api/client.js';
 import { Field } from '../../components/Field.jsx';
 import { FormDialog } from '../../components/FormDialog.jsx';
-import { useToast } from '../../components/Toast.jsx';
+import { useToast } from '../../components/useToast.js';
 import { generateTemporaryPassword, meetsPasswordPolicy } from '../../lib/password.js';
 import { cn, fieldGrid, iconButton, input, inputMono } from '../../lib/ui.js';
 import { useCreateUser } from './queries.js';

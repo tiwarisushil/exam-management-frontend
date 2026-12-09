@@ -76,7 +76,9 @@ export function WorkspaceShell({
       )}
 
       <main id="main" className="min-w-0 outline-none" tabIndex={-1}>
-        {breadcrumbArea && <Breadcrumbs area={breadcrumbArea} homePath={breadcrumbHome} workspace />}
+        {breadcrumbArea && (
+          <Breadcrumbs area={breadcrumbArea} homePath={breadcrumbHome} workspace />
+        )}
         {children}
       </main>
     </div>

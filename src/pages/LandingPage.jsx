@@ -2,7 +2,7 @@ import { toPlainText } from '../lib/rich-text.js';
 import { ArrowRight, Clock3, ShieldCheck, Timer, Wifi } from 'lucide-react';
 import { Link } from 'react-router';
 
-import { homePathFor, useAuth } from '../auth/AuthContext.jsx';
+import { homePathFor, useAuth } from '../auth/useAuth.js';
 import { FullPageState } from '../components/FullPageState.jsx';
 import { BRAND } from '../config/brand.js';
 import { useLandingMockExams } from '../features/mock-exams/queries.js';
@@ -175,7 +175,7 @@ export function LandingPage() {
             },
           ].map(({ icon: Icon, title, text }) => (
             <li key={title} className="flex flex-col gap-2 border-t border-border pt-4">
-              <Icon className="text-primary" size={22} strokeWidth={2} aria-hidden="true" />
+              <Icon className="text-primary-ink" size={22} strokeWidth={2} aria-hidden="true" />
               <h3 className="text-[15px] font-semibold">{title}</h3>
               <p className="text-[13.5px] leading-relaxed text-text-muted">{text}</p>
             </li>

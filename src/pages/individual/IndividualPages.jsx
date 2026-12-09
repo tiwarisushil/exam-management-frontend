@@ -4,7 +4,7 @@ import { useState } from 'react';
 import { Link, Navigate, useNavigate } from 'react-router';
 
 import { api } from '../../api/client.js';
-import { PROFILE_KEY, useAuth } from '../../auth/AuthContext.jsx';
+import { PROFILE_KEY, useAuth } from '../../auth/useAuth.js';
 import { ErrorNotice } from '../../components/ErrorNotice.jsx';
 import { Field } from '../../components/Field.jsx';
 import { FullPageState } from '../../components/FullPageState.jsx';
@@ -47,9 +47,7 @@ function AcademicFields({ curriculum, values, onChange, errors }) {
             disabled={!hasChoices}
           >
             <option value="">
-              {hasChoices
-                ? `No ${label.toLowerCase()} selected`
-                : `No ${key} available`}
+              {hasChoices ? `No ${label.toLowerCase()} selected` : `No ${key} available`}
             </option>
             {unavailable && (
               <option value={value} disabled>
@@ -128,11 +126,7 @@ export function IndividualSignupPage() {
           <AcademicFields
             curriculum={curriculum.data}
             values={academic}
-            onChange={(name, value) =>
-              setAcademic((current) =>
-                ({ ...current, [name]: value }),
-              )
-            }
+            onChange={(name, value) => setAcademic((current) => ({ ...current, [name]: value }))}
           />
         )}
         <ErrorNotice error={submission.error} title="Could not create account" />

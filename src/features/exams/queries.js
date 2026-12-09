@@ -8,8 +8,6 @@ export const examKeys = {
   list: (params) => ['exams', 'list', params],
   detail: (id) => ['exams', 'detail', id],
   assignments: (id) => ['exams', 'assignments', id],
-  itemAnalysis: (id) => ['exams', 'item-analysis', id],
-  participation: (id) => ['exams', 'participation', id],
   batches: ['exams', 'batches'],
   summary: ['exams', 'summary'],
 };
@@ -172,21 +170,5 @@ export function useSetApplicationsOpen(id) {
         queryClient.invalidateQueries({ queryKey: examKeys.assignments(id) }),
       ]);
     },
-  });
-}
-
-export function useExamItemAnalysis(examId, { enabled = true } = {}) {
-  return useQuery({
-    queryKey: examKeys.itemAnalysis(examId),
-    queryFn: async () => (await examApi.itemAnalysis(examId)).data,
-    enabled: Boolean(examId) && enabled,
-  });
-}
-
-export function useExamParticipation(examId, { enabled = true } = {}) {
-  return useQuery({
-    queryKey: examKeys.participation(examId),
-    queryFn: async () => (await examApi.participation(examId)).data,
-    enabled: Boolean(examId) && enabled,
   });
 }

@@ -1,13 +1,5 @@
 import { isPlatform } from '../../config/organisation.js';
-import {
-  Archive,
-  ArchiveRestore,
-  BookOpen,
-  Check,
-  Search,
-  Trash2,
-  Users,
-} from 'lucide-react';
+import { Archive, ArchiveRestore, BookOpen, Check, Search, Trash2, Users } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { useNavigate, useParams, useSearchParams } from 'react-router';
 
@@ -20,7 +12,7 @@ import { Field } from '../../components/Field.jsx';
 import { FullPageState } from '../../components/FullPageState.jsx';
 import { Spinner } from '../../components/Spinner.jsx';
 import { StatusBadge } from '../../components/StatusBadge.jsx';
-import { useToast } from '../../components/Toast.jsx';
+import { useToast } from '../../components/useToast.js';
 import {
   useDeleteSubject,
   useSetSubjectActive,
@@ -148,7 +140,11 @@ function SubjectDetail({ subject, assigned }) {
   async function deleteSubject() {
     try {
       await remove.mutateAsync(subject.id);
-      toast.success(subject.shared ? `${subject.code} removed from your organisation` : `${subject.code} moved to the recycle bin`);
+      toast.success(
+        subject.shared
+          ? `${subject.code} removed from your organisation`
+          : `${subject.code} moved to the recycle bin`,
+      );
       navigate('/admin/subjects');
     } catch (error) {
       toast.error('Could not delete the subject', error.message);
@@ -158,7 +154,6 @@ function SubjectDetail({ subject, assigned }) {
 
   return (
     <div className={page}>
-
       <header className={pageHead}>
         <div>
           <h1 className={pageTitle}>
@@ -173,28 +168,30 @@ function SubjectDetail({ subject, assigned }) {
             {subject.name}
           </h1>
           <p className={pageSubtitle}>
-            {!isPlatform && (pluralize(assigned.length, 'teacher') + ' assigned · ')}
+            {!isPlatform && pluralize(assigned.length, 'teacher') + ' assigned · '}
             {subject.isActive ? 'Active' : 'Archived'}
           </p>
         </div>
         <div className="flex gap-2">
-          {!subject.shared && <button
-            type="button"
-            className={button('secondary')}
-            onClick={() => setConfirmArchive(true)}
-          >
-            {subject.isActive ? (
-              <>
-                <Archive size={16} aria-hidden="true" />
-                Archive
-              </>
-            ) : (
-              <>
-                <ArchiveRestore size={16} aria-hidden="true" />
-                Restore
-              </>
-            )}
-          </button>}
+          {!subject.shared && (
+            <button
+              type="button"
+              className={button('secondary')}
+              onClick={() => setConfirmArchive(true)}
+            >
+              {subject.isActive ? (
+                <>
+                  <Archive size={16} aria-hidden="true" />
+                  Archive
+                </>
+              ) : (
+                <>
+                  <ArchiveRestore size={16} aria-hidden="true" />
+                  Restore
+                </>
+              )}
+            </button>
+          )}
           <button
             type="button"
             className={button('dangerText')}
@@ -211,7 +208,8 @@ function SubjectDetail({ subject, assigned }) {
           <Archive size={18} aria-hidden="true" />
           <p className="flex-1">
             Archived subjects keep their questions but accept no new questions, exams or teacher
-            assignments. {subject.shared ? 'A super admin can restore it.' : 'Restore it to make changes.'}
+            assignments.{' '}
+            {subject.shared ? 'A super admin can restore it.' : 'Restore it to make changes.'}
           </p>
         </div>
       )}
@@ -221,13 +219,15 @@ function SubjectDetail({ subject, assigned }) {
           <h2 id="subject-details" className={sectionTitle}>
             Details
           </h2>
-          {!subject.shared && <DetailEditToggle
-            editing={editing}
-            onEdit={() => setEditing(true)}
-            onCancel={cancelEditing}
-            canEdit={subject.isActive}
-            hint={subject.isActive ? undefined : 'Restore the subject to edit details.'}
-          />}
+          {!subject.shared && (
+            <DetailEditToggle
+              editing={editing}
+              onEdit={() => setEditing(true)}
+              onCancel={cancelEditing}
+              canEdit={subject.isActive}
+              hint={subject.isActive ? undefined : 'Restore the subject to edit details.'}
+            />
+          )}
         </div>
         <fieldset className="flex flex-col gap-4 border-0 p-0" disabled={!editing}>
           <div className={fieldGridCode}>
@@ -309,10 +309,16 @@ function SubjectDetail({ subject, assigned }) {
 
       <ConfirmDialog
         open={confirmDelete}
-        title={subject.shared ? `Remove ${subject.code} from your organisation?` : `Delete ${subject.code}?`}
-        description={subject.shared
-          ? 'This removes the subject from your lists and unassigns its teachers. Questions, topics, exams and mocks that use the subject must be removed first.'
-          : 'It moves to the recycle bin and disappears from lists and pickers. Its teachers stay assigned, so restoring it puts them back. A subject that still has questions or exams cannot be deleted; delete them first, or archive the subject.'}
+        title={
+          subject.shared
+            ? `Remove ${subject.code} from your organisation?`
+            : `Delete ${subject.code}?`
+        }
+        description={
+          subject.shared
+            ? 'This removes the subject from your lists and unassigns its teachers. Questions, topics, exams and mocks that use the subject must be removed first.'
+            : 'It moves to the recycle bin and disappears from lists and pickers. Its teachers stay assigned, so restoring it puts them back. A subject that still has questions or exams cannot be deleted; delete them first, or archive the subject.'
+        }
         confirmLabel={subject.shared ? 'Remove subject' : 'Move to recycle bin'}
         tone="danger"
         busy={remove.isPending}
@@ -532,4 +538,3 @@ function TeacherAssignment({ subject, assigned }) {
     </section>
   );
 }
-

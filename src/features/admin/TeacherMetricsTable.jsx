@@ -6,7 +6,7 @@ import { useNavigate } from 'react-router';
 
 import { ConfirmDialog } from '../../components/ConfirmDialog.jsx';
 import { StatusBadge } from '../../components/StatusBadge.jsx';
-import { useToast } from '../../components/Toast.jsx';
+import { useToast } from '../../components/useToast.js';
 import { initials } from '../../lib/format.js';
 import {
   avatar,

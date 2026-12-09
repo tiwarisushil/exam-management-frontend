@@ -1,7 +1,7 @@
 import { Compass } from 'lucide-react';
 import { Link } from 'react-router';
 
-import { homePathFor, useAuth } from '../auth/AuthContext.jsx';
+import { homePathFor, useAuth } from '../auth/useAuth.js';
 import { Breadcrumbs } from '../layout/Breadcrumbs.jsx';
 import { EmptyState } from '../components/EmptyState.jsx';
 import { button, card, page } from '../lib/ui.js';

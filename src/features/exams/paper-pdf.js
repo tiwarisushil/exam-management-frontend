@@ -1,7 +1,8 @@
 import html2canvas from 'html2canvas';
 import { jsPDF } from 'jspdf';
 import { createElement } from 'react';
-import { renderToStaticMarkup } from 'react-dom/server';
+import { flushSync } from 'react-dom';
+import { createRoot } from 'react-dom/client';
 
 import { PaperContent } from './PaperContent.jsx';
 
@@ -11,11 +12,11 @@ const PAGE_PADDING = 58;
 
 const styles = `
   * { box-sizing: border-box; }
-  body { margin: 0; color: #191919; font: 18px/1.42 Georgia, "Times New Roman", serif; }
+  body { margin: 0; color: #191919; font-size: 18px; line-height: 1.42; }
   main { width: ${PAGE_WIDTH}px; }
   .page { width: ${PAGE_WIDTH}px; padding: ${PAGE_PADDING}px; background: #fff; }
   .block { display: flow-root; padding-bottom: 18px; overflow-wrap: anywhere; }
-  .paper-label { text-align: center; font: bold 13px Arial, sans-serif; letter-spacing: 3px; text-transform: uppercase; }
+  .paper-label { text-align: center; font-size: 13px; font-weight: bold; letter-spacing: 3px; text-transform: uppercase; }
   h1 { text-align: center; font-size: 32px; line-height: 1.18; margin: 10px 0 20px; }
   .specifications { display: flex; justify-content: space-between; gap: 16px; border-top: 2px solid #222; border-bottom: 1px solid #222; padding: 9px 0; font-size: 16px; }
   .candidate { display: grid; grid-template-columns: 3fr 2fr; gap: 36px; padding: 24px 0; font-size: 16px; }
@@ -64,14 +65,32 @@ export async function createPaperPdf(exam) {
 
   try {
     const doc = frame.contentDocument;
+    const fontFamily = getComputedStyle(document.body).fontFamily;
+    doc.body.style.fontFamily = fontFamily;
+    const fontSheet = document.getElementById('workspace-font').cloneNode();
+    const fontSheetReady = new Promise((resolve) => {
+      fontSheet.onload = fontSheet.onerror = resolve;
+    });
+    doc.head.append(fontSheet);
     const sheet = doc.createElement('style');
     sheet.textContent = styles;
     doc.head.append(sheet);
-    doc.body.innerHTML = renderToStaticMarkup(createElement(PaperContent, { exam }));
+    // Pagination moves DOM nodes. Give it a static copy of the client-rendered paper.
+    const container = doc.createElement('div');
+    const root = createRoot(container);
+    try {
+      flushSync(() => root.render(createElement(PaperContent, { exam })));
+      doc.body.append(container.firstElementChild.cloneNode(true));
+    } finally {
+      root.unmount();
+    }
     await Promise.all(Array.from(doc.images, (image) => image.decode())).catch(() => {
       throw new Error('A paper image could not be loaded. Check its availability and try again.');
     });
 
+    await fontSheetReady;
+    await doc.fonts.load('italic 10pt ' + fontFamily).catch(() => {});
+    await doc.fonts.ready;
     const source = doc.querySelector('main');
     const blocks = Array.from(source.children);
     // Measure at the same width the blocks will have on the PDF page.
@@ -105,16 +124,21 @@ export async function createPaperPdf(exam) {
       contentHeight += heights[index];
     }
     if (contentHeight) await writePage();
-    pdf.setFont('times', 'italic');
-    pdf.setFontSize(10);
+    const footer = doc.createElement('canvas');
+    footer.width = 600;
+    footer.height = 60;
+    const context = footer.getContext('2d');
+    context.font = 'italic 40px ' + fontFamily;
+    context.textAlign = 'center';
+    context.textBaseline = 'middle';
     for (let index = 1; index <= pageNumber; index++) {
       pdf.setPage(index);
       pdf.setDrawColor(160);
       pdf.setLineWidth(0.18);
       pdf.line(15, pageHeight - 17, pageWidth - 15, pageHeight - 17);
-      pdf.text(`Page ${index} of ${pageNumber}`, pageWidth / 2, pageHeight - 11, {
-        align: 'center',
-      });
+      context.clearRect(0, 0, footer.width, footer.height);
+      context.fillText(`Page ${index} of ${pageNumber}`, footer.width / 2, footer.height / 2);
+      pdf.addImage(footer, 'PNG', pageWidth / 2 - 26.5, pageHeight - 14.5, 53, 5.3);
     }
 
     const name = exam.title

@@ -10,18 +10,10 @@ import {
   PlatformPlanForm,
 } from './PlatformManagement.jsx';
 import { subscriptionFields } from '../lib/custom-plan.js';
-import {
-  ArrowUpRight,
-  Building2,
-  CalendarDays,
-  ClipboardList,
-  Plus,
-  Search,
-  UserRound,
-  X,
-} from 'lucide-react';
+import { formatDate } from '../lib/format.js';
+import { ArrowUpRight, CalendarDays, Plus, Search, X } from 'lucide-react';
 import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react';
-import { Link, matchPath, useLocation } from 'react-router';
+import { Link, matchPath, Navigate, useLocation, useSearchParams } from 'react-router';
 import { PLATFORM_NAVIGATION } from '../config/platform-navigation.js';
 import { PlatformSidebar } from '../layout/PlatformSidebar.jsx';
 import { WorkspaceShell } from '../layout/WorkspaceShell.jsx';
@@ -42,7 +34,20 @@ import {
 } from '../lib/ui.js';
 import { BrandFields, Input, OrganisationLogo } from './OrganisationSettings.jsx';
 import { PlatformLogin } from './PlatformLogin.jsx';
+import { IndividualPlansSection } from './individual/IndividualPlansSection.jsx';
 import './platform.css';
+
+const PlatformOverview = lazy(() =>
+  import('./admin/AnalyticsPage.jsx').then((module) => ({ default: module.PlatformOverview })),
+);
+const PlatformMockResults = lazy(() =>
+  import('./admin/AnalyticsPage.jsx').then((module) => ({ default: module.PlatformMockResults })),
+);
+const PlatformEntityAnalytics = lazy(() =>
+  import('./admin/AnalyticsPage.jsx').then((module) => ({
+    default: module.PlatformEntityAnalytics,
+  })),
+);
 
 const PlatformLearningRoutes = lazy(() =>
   import('./individual/PlatformLearningRoutes.jsx').then((module) => ({
@@ -135,7 +140,10 @@ function BillingSummary({ data }) {
 export function PlatformPage() {
   const queryClient = useQueryClient();
   const location = useLocation();
+  const [params] = useSearchParams();
+  const showIndividualPlans = params.get('audience') === 'individual';
   const section = PLATFORM_NAVIGATION.find(({ to }) => matchPath(to, location.pathname));
+  const organisationAnalyticsId = matchPath('/organisations/:id', location.pathname)?.params.id;
   const [signedIn, setSignedIn] = useState(false);
   const [message, setMessage] = useState('');
   const [error, setError] = useState('');
@@ -146,7 +154,6 @@ export function PlatformPage() {
   const [createPlanId, setCreatePlanId] = useState('');
   const [plans, setPlans] = useState([]);
   const selectedPlan = plans.find((plan) => plan._id === createPlanId);
-  const [analytics, setAnalytics] = useState(null);
 
   const [directoryPage, setDirectoryPage] = useState(1);
   const [pageSize, setPageSize] = useState(20);
@@ -157,16 +164,12 @@ export function PlatformPage() {
       api.get('/organisations', {
         query: { page: directoryPage, limit: pageSize, search: query || undefined },
       }),
-    enabled: signedIn && section?.to === '/organisations',
+    enabled: signedIn && section?.to === '/organisations' && !params.get('analytics'),
   });
 
   const load = useCallback(async () => {
-    const [plansResponse, analyticsResponse] = await Promise.all([
-      api.get('/plans'),
-      api.get('/analytics'),
-    ]);
+    const plansResponse = await api.get('/plans');
     setPlans(plansResponse.data);
-    setAnalytics(analyticsResponse.data);
     setSignedIn(true);
     await queryClient.invalidateQueries({ queryKey: ['platform-directory'] });
   }, [queryClient]);
@@ -277,12 +280,54 @@ export function PlatformPage() {
     '/admin',
     '/topics',
   ].some((path) => location.pathname === path || location.pathname.startsWith(path + '/'));
+  const mockResults = matchPath('/analytics/mocks/:id/results', location.pathname);
+  if (mockResults) {
+    const days = params.get('days') === '30' ? 30 : 90;
+    return (
+      <WorkspaceShell {...shellProps}>
+        <Suspense fallback={<FullPageState loading title="Loading mock results" />}>
+          <PlatformMockResults
+            key={mockResults.params.id + ':' + days}
+            id={mockResults.params.id}
+            days={days}
+          />
+        </Suspense>
+      </WorkspaceShell>
+    );
+  }
   if (showLearning) {
     return (
       <WorkspaceShell {...shellProps}>
         <Suspense fallback={<FullPageState loading title="Loading platform workspace" />}>
           <PlatformLearningRoutes />
         </Suspense>
+      </WorkspaceShell>
+    );
+  }
+
+  if (matchPath('/analytics', location.pathname)) {
+    const view = params.get('view');
+    const id = params.get('id');
+    const destination =
+      view === 'organisations' || view === 'individuals'
+        ? '/' + view + (id ? '/' + encodeURIComponent(id) : '')
+        : '/';
+    return <Navigate replace to={destination} />;
+  }
+
+  const previousAnalyticsId = section?.to === '/organisations' && params.get('analytics');
+  if (previousAnalyticsId) {
+    return <Navigate replace to={'/organisations/' + encodeURIComponent(previousAnalyticsId)} />;
+  }
+
+  if (organisationAnalyticsId) {
+    return (
+      <WorkspaceShell {...shellProps}>
+        <div className={page}>
+          <Suspense fallback={<FullPageState loading title="Loading organisation analytics" />}>
+            <PlatformEntityAnalytics view="organisations" id={organisationAnalyticsId} />
+          </Suspense>
+        </div>
       </WorkspaceShell>
     );
   }
@@ -320,35 +365,12 @@ export function PlatformPage() {
               <Plus size={18} aria-hidden="true" /> Create organisation
             </button>
           )}
-          {section.to === '/plans' && (
-            <button
-              type="button"
-              className={cn(button('primary'), 'gap-2')}
-              disabled={busy}
-              onClick={() => openPanel('plan')}
-            >
-              <Plus size={18} aria-hidden="true" /> Create plan
-            </button>
-          )}
         </header>
 
-        {section.to === '/' && analytics && (
-          <dl className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-            {[
-              ['Total organisations', analytics.organisations, Building2],
-              ['Enabled organisations', analytics.active, Building2],
-              ['Active students', analytics.students, UserRound],
-              ['Regular exams this month', analytics.exams, ClipboardList],
-            ].map(([label, value, Icon]) => (
-              <div className="rounded-xl border border-border bg-surface p-4" key={label}>
-                <dt className="flex items-center gap-2 text-sm text-text-muted">
-                  <Icon className="text-primary" size={17} aria-hidden="true" />
-                  {label}
-                </dt>
-                <dd className="mt-1 text-2xl font-bold tabular-nums">{value}</dd>
-              </div>
-            ))}
-          </dl>
+        {section.to === '/' && (
+          <Suspense fallback={<FullPageState loading title="Loading analytics" />}>
+            <PlatformOverview />
+          </Suspense>
         )}
         {message && (
           <p className={notice.info} role="status">
@@ -361,16 +383,6 @@ export function PlatformPage() {
           </p>
         )}
 
-        {section.to === '/' && (
-          <div className="flex flex-wrap gap-3">
-            <Link className={button('secondary')} to="/organisations">
-              View organisations
-            </Link>
-            <Link className={button('secondary')} to="/plans">
-              View plans
-            </Link>
-          </div>
-        )}
         {section.to === '/organisations' && (
           <section
             className="min-w-0 overflow-hidden rounded-lg border border-border bg-surface shadow-sm"
@@ -385,7 +397,7 @@ export function PlatformPage() {
                 />
                 <input
                   type="search"
-                  aria-label="Search loaded organisations"
+                  aria-label="Search organisations by name or slug"
                   placeholder="Find an organisation"
                   value={filter}
                   maxLength={120}
@@ -422,6 +434,7 @@ export function PlatformPage() {
                         Plan
                       </th>
                       <th scope="col">Status</th>
+                      <th scope="col">Joined</th>
                       <th scope="col">Actions</th>
                     </tr>
                   </thead>
@@ -435,7 +448,12 @@ export function PlatformPage() {
                             <div className="flex items-center gap-3">
                               <OrganisationLogo key={org.logoUrl} url={org.logoUrl} />
                               <div className="min-w-0">
-                                <p className="font-semibold [overflow-wrap:anywhere]">{org.name}</p>
+                                <Link
+                                  className="font-semibold text-primary-ink wrap-anywhere hover:underline"
+                                  to={'/organisations/' + org._id}
+                                >
+                                  {org.name}
+                                </Link>
                               </div>
                             </div>
                           </td>
@@ -467,6 +485,13 @@ export function PlatformPage() {
                             >
                               {org.enabled === false ? 'Disabled' : expired ? 'Expired' : 'Enabled'}
                             </span>
+                          </td>
+                          <td className="whitespace-nowrap text-text-muted">
+                            {org.createdAt ? (
+                              <time dateTime={org.createdAt}>{formatDate(org.createdAt)}</time>
+                            ) : (
+                              '—'
+                            )}
                           </td>
                           <td>
                             <div className="flex gap-2 whitespace-nowrap">
@@ -522,10 +547,42 @@ export function PlatformPage() {
           </section>
         )}
         {section.to === '/plans' && (
+          <nav className="flex flex-wrap gap-2" aria-label="Plan audience">
+            <Link
+              to="/plans"
+              aria-current={!showIndividualPlans ? 'page' : undefined}
+              className={button(showIndividualPlans ? 'secondary' : 'primary')}
+            >
+              Organisation plans
+            </Link>
+            <Link
+              to="/plans?audience=individual"
+              aria-current={showIndividualPlans ? 'page' : undefined}
+              className={button(showIndividualPlans ? 'primary' : 'secondary')}
+            >
+              Individual plans
+            </Link>
+          </nav>
+        )}
+        {section.to === '/plans' && showIndividualPlans && <IndividualPlansSection />}
+        {section.to === '/plans' && !showIndividualPlans && (
           <section
             className="overflow-hidden rounded-lg border border-border bg-surface"
-            aria-label="Subscription plans"
+            aria-labelledby="organisation-plans-title"
           >
+            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border p-5">
+              <h2 id="organisation-plans-title" className="text-base font-semibold">
+                Organisation plans
+              </h2>
+              <button
+                type="button"
+                className={button('primary')}
+                disabled={busy}
+                onClick={() => openPanel('plan')}
+              >
+                <Plus size={18} aria-hidden="true" /> Create organisation plan
+              </button>
+            </div>
             {plans.length ? (
               <ul className="divide-y divide-border">
                 {planPages.rows.map((plan) => (
@@ -570,7 +627,7 @@ export function PlatformPage() {
       {panel?.kind === 'plan' && (
         <Dialog
           key="plan-editor"
-          title={selected ? 'Edit ' + selected.name : 'Create plan'}
+          title={selected ? 'Edit ' + selected.name : 'Create organisation plan'}
           description="Existing organisations keep their saved terms until you assign the plan again."
           busy={busy}
           onClose={closePanel}

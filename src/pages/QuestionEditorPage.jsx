@@ -5,15 +5,16 @@ import { Link, useNavigate, useParams, useSearchParams } from 'react-router';
 
 import { useBreadcrumbTitle } from '../layout/breadcrumb-title.js';
 import { isPlatform } from '../config/organisation.js';
-import { PERMISSIONS, useAuth } from '../auth/AuthContext.jsx';
+import { PERMISSIONS, useAuth } from '../auth/useAuth.js';
 import { ConfirmDialog } from '../components/ConfirmDialog.jsx';
 import { DetailEditToggle } from '../components/DetailEditToggle.jsx';
 import { EmptyState } from '../components/EmptyState.jsx';
 import { Field } from '../components/Field.jsx';
 import { FullPageState } from '../components/FullPageState.jsx';
-import { useToast } from '../components/Toast.jsx';
+import { useToast } from '../components/useToast.js';
 import { RichTextEditor } from '../components/RichTextEditor.jsx';
-import { ImageField, useMediaStatus } from '../features/media/ImageField.jsx';
+import { ImageField } from '../features/media/ImageField.jsx';
+import { useMediaStatus } from '../features/media/useMediaStatus.js';
 import { AnswerEditor } from '../features/questions/AnswerEditor.jsx';
 import { QuestionView } from '../features/questions/QuestionView.jsx';
 import { toPlainText } from '../lib/rich-text.js';
@@ -147,11 +148,6 @@ export function QuestionEditorPage() {
                 : status === 403
                   ? 'This question belongs to a subject you are not assigned to.'
                   : question.error.message
-            }
-            action={
-              <Link to="/question-bank" className={button('secondary')}>
-                Back to question bank
-              </Link>
             }
           />
         </div>

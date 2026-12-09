@@ -11,10 +11,15 @@ const root = (import.meta.env.VITE_API_BASE_URL || 'http://localhost:4000/api/v1
 
 export const API_BASE_URL = isPlatform
   ? root + '/platform/learning'
-  : isIndividual ? root + '/individual' : root + '/orgs/' + encodeURIComponent(slug);
+  : isIndividual
+    ? root + '/individual'
+    : root + '/orgs/' + encodeURIComponent(slug);
 
 const platformTokenStore = createSessionTokenStore({ key: 'ems.platform.session' });
-export const platformApi = createApiClient({ baseUrl: root + '/platform', tokenStore: platformTokenStore });
+export const platformApi = createApiClient({
+  baseUrl: root + '/platform',
+  tokenStore: platformTokenStore,
+});
 
 export const api = createApiClient({
   baseUrl: API_BASE_URL,

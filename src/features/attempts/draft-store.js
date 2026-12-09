@@ -1,4 +1,4 @@
-import {slug} from '../../config/organisation.js';
+import { slug } from '../../config/organisation.js';
 /**
  * IndexedDB draft for live answers. Survives reload / brief offline periods.
  * Keyed by attemptId; cleared after a successful submit.
@@ -77,7 +77,10 @@ export async function readDraft(attemptId) {
   }
 }
 
-export async function writeDraft(attemptId, { answers, clientSavedAt, dirtyIds, editedAt, flaggedIds }) {
+export async function writeDraft(
+  attemptId,
+  { answers, clientSavedAt, dirtyIds, editedAt, flaggedIds },
+) {
   try {
     await withStore('readwrite', (store) => {
       store.put({

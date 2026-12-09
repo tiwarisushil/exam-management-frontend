@@ -2,7 +2,7 @@ import { Download, FileText } from 'lucide-react';
 import { useState } from 'react';
 import { api } from '../../api/client.js';
 import { Spinner } from '../../components/Spinner.jsx';
-import { useToast } from '../../components/Toast.jsx';
+import { useToast } from '../../components/useToast.js';
 import { button, cn } from '../../lib/ui.js';
 
 import { PaperPdfDialog } from './PaperPdfDialog.jsx';

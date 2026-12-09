@@ -28,7 +28,9 @@ function PaperQuestion({ entry, number }) {
         </div>
         <strong className="marks">
           [{effectiveMarks}]
-          {effectiveNegativeMarks > 0 && <span className="deduction">[-{effectiveNegativeMarks}]</span>}
+          {effectiveNegativeMarks > 0 && (
+            <span className="deduction">[-{effectiveNegativeMarks}]</span>
+          )}
         </strong>
       </div>
       <div className="question-body">

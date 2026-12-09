@@ -1,12 +1,12 @@
 import { Check, Search, Users } from 'lucide-react';
 import { useState } from 'react';
 
-import { PERMISSIONS, useAuth } from '../../auth/AuthContext.jsx';
+import { PERMISSIONS, useAuth } from '../../auth/useAuth.js';
 import { ChipSelect } from '../../components/ChipSelect.jsx';
 import { DetailEditToggle } from '../../components/DetailEditToggle.jsx';
 import { ErrorNotice } from '../../components/ErrorNotice.jsx';
 import { Spinner } from '../../components/Spinner.jsx';
-import { useToast } from '../../components/Toast.jsx';
+import { useToast } from '../../components/useToast.js';
 import { initials, pluralize } from '../../lib/format.js';
 import {
   avatar,
@@ -133,8 +133,8 @@ export function AssignmentsPanel({ exam, assignments, canEdit = false, editable 
         </div>
       </div>
       <p className={cn(muted, small)}>
-        Optional for class/batch papers. Leave empty and open Self-enrol instead if any student
-        may join from the catalog.
+        Optional for class/batch papers. Leave empty and open Self-enrol instead if any student may
+        join from the catalog.
       </p>
 
       <div className={field}>

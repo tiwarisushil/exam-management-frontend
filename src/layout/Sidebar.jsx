@@ -1,7 +1,7 @@
 import {
+  BookCopy,
   BookOpen,
   ClipboardList,
-  Gauge,
   GraduationCap,
   Landmark,
   LayoutDashboard,
@@ -20,12 +20,13 @@ import {
 import { useEffect, useRef, useState } from 'react';
 import { Link, NavLink, useLocation } from 'react-router';
 
-import { PERMISSIONS, useAuth } from '../auth/AuthContext.jsx';
+import { PERMISSIONS, useAuth } from '../auth/useAuth.js';
 import { ConfirmDialog } from '../components/ConfirmDialog.jsx';
 import { ROLE_LABELS } from '../config/brand.js';
 import { isPlatform } from '../config/organisation.js';
 import { initials } from '../lib/format.js';
-import { avatar, button, cn, iconButton } from '../lib/ui.js';
+import { activeNavLink, avatar, button, cn, iconButton } from '../lib/ui.js';
+import { NavigationIcon } from './NavigationIcon.jsx';
 import { BrandMark } from './BrandMark.jsx';
 
 /** Fade/clip labels during desktop collapse instead of display:none snaps. */
@@ -39,9 +40,10 @@ const SECTIONS = [
       {
         to: '/admin',
         label: 'Overview',
-        icon: Gauge,
+        icon: LayoutDashboard,
         permission: PERMISSIONS.REPORT_VIEW,
         end: true,
+        includeSubpath: '/admin/overview/',
       },
       {
         to: '/dashboard',
@@ -56,42 +58,49 @@ const SECTIONS = [
     items: [
       {
         to: '/admin/teachers',
+        color: 'blue',
         label: 'Teachers',
         icon: Users,
         permission: PERMISSIONS.USER_MANAGE,
       },
       {
         to: '/admin/students',
+        color: 'green',
         label: 'Students',
         icon: ContactRound,
         permission: PERMISSIONS.USER_MANAGE,
       },
       {
         to: '/admin/batches',
+        color: 'violet',
         label: 'Batches',
         icon: Layers3,
         permission: PERMISSIONS.USER_MANAGE,
       },
       {
         to: '/admin/moderators',
+        color: 'amber',
         label: 'Moderators',
         icon: Shield,
         permission: PERMISSIONS.USER_MANAGE,
       },
       {
         to: '/admin/subjects',
+        color: 'violet',
         label: 'Subjects',
         icon: BookOpen,
         permission: PERMISSIONS.SUBJECT_MANAGE,
       },
       {
         to: '/admin/boards',
+        color: 'amber',
         label: 'Boards',
         icon: Landmark,
         permission: PERMISSIONS.BOARD_MANAGE,
       },
       {
         to: '/admin/classes',
+        color: 'violet',
         label: isPlatform ? 'Class/Course' : 'Classes/Courses',
         icon: GraduationCap,
         permission: PERMISSIONS.CLASS_MANAGE,
@@ -101,11 +110,18 @@ const SECTIONS = [
   {
     title: 'Exams',
     items: [
-      { to: '/exams', label: 'Exams', icon: ClipboardList, permission: PERMISSIONS.EXAM_MANAGE },
+      {
+        to: '/exams',
+        color: 'peach',
+        label: 'Exams',
+        icon: ClipboardList,
+        permission: PERMISSIONS.EXAM_MANAGE,
+      },
       {
         to: '/mock-exams',
+        color: 'blue',
         label: 'Mock exams',
-        icon: GraduationCap,
+        icon: BookCopy,
         permission: PERMISSIONS.MOCK_EXAM_MANAGE,
       },
     ],
@@ -115,12 +131,14 @@ const SECTIONS = [
     items: [
       {
         to: '/question-bank',
+        color: 'amber',
         label: 'Question bank',
         icon: Library,
         permission: PERMISSIONS.QUESTION_READ,
       },
       {
         to: '/topics',
+        color: 'amber',
         label: 'Topics',
         icon: Tags,
         permission: PERMISSIONS.TOPIC_READ,
@@ -177,6 +195,7 @@ const CREATE_ACTIONS = [
 const NAV_ICON_PROPS = { size: 20, strokeWidth: 1.75 };
 
 export function Sidebar({ collapsed, onToggleCollapsed, mobileOpen }) {
+  const { pathname } = useLocation();
   const { user, can, logout } = useAuth();
   const [confirmLogout, setConfirmLogout] = useState(false);
   const [loggingOut, setLoggingOut] = useState(false);
@@ -233,16 +252,14 @@ export function Sidebar({ collapsed, onToggleCollapsed, mobileOpen }) {
       <nav
         className={cn(
           'scrollbar-sidebar flex min-h-0 flex-1 flex-col overflow-y-scroll',
-          collapsed
-            ? 'min-[861px]:items-center min-[861px]:py-4'
-            : 'gap-3.5 pr-0 pl-1',
+          collapsed ? 'min-[861px]:items-center min-[861px]:py-4' : 'gap-3.5 pr-0 pl-1',
         )}
       >
         {/* Collapsed: one continuous icon rail. Expanded: titled sections. */}
         {collapsed ? (
           <ul className="hidden flex-col items-center gap-1 min-[861px]:flex">
             {sections.flatMap((section) =>
-              section.items.map(({ to, label, icon: Icon, end }) => (
+              section.items.map(({ to, label, icon: Icon, color, end, includeSubpath }) => (
                 <li key={to}>
                   <NavLink
                     to={to}
@@ -251,13 +268,13 @@ export function Sidebar({ collapsed, onToggleCollapsed, mobileOpen }) {
                     className={({ isActive }) =>
                       cn(
                         'flex size-10 items-center justify-center rounded-md transition-colors duration-150 [&_svg]:shrink-0',
-                        isActive
-                          ? 'bg-primary-soft text-primary-ink shadow-[inset_0_0_0_1px_color-mix(in_oklab,var(--color-primary)_28%,transparent)] [&_svg]:text-primary-ink'
+                        isActive || (includeSubpath && pathname.startsWith(includeSubpath))
+                          ? activeNavLink
                           : 'text-text-muted hover:bg-surface-muted hover:text-text',
                       )
                     }
                   >
-                    <Icon {...NAV_ICON_PROPS} aria-hidden="true" />
+                    <NavigationIcon icon={Icon} color={color} />
                     <span className="sr-only">{label}</span>
                   </NavLink>
                 </li>
@@ -273,7 +290,7 @@ export function Sidebar({ collapsed, onToggleCollapsed, mobileOpen }) {
                 <p className="px-2.5 pb-1 text-xs font-semibold text-text-muted">{section.title}</p>
               )}
               <ul>
-                {section.items.map(({ to, label, icon: Icon, end }) => (
+                {section.items.map(({ to, label, icon: Icon, color, end, includeSubpath }) => (
                   <li key={to}>
                     <NavLink
                       to={to}
@@ -281,13 +298,13 @@ export function Sidebar({ collapsed, onToggleCollapsed, mobileOpen }) {
                       className={({ isActive }) =>
                         cn(
                           'flex h-9 items-center gap-2.5 rounded-md px-2.5 font-medium whitespace-nowrap transition-colors duration-150 [&_svg]:shrink-0',
-                          isActive
-                            ? 'bg-primary-soft font-semibold text-primary-ink shadow-[inset_0_0_0_1px_color-mix(in_oklab,var(--color-primary)_28%,transparent)] [&_svg]:text-primary-ink'
-                            : 'text-text hover:bg-surface-muted [&_svg]:text-text-muted hover:[&_svg]:text-text',
+                          isActive || (includeSubpath && pathname.startsWith(includeSubpath))
+                            ? activeNavLink
+                            : 'text-text hover:bg-surface-muted',
                         )
                       }
                     >
-                      <Icon {...NAV_ICON_PROPS} aria-hidden="true" />
+                      <NavigationIcon icon={Icon} color={color} />
                       <span>{label}</span>
                     </NavLink>
                   </li>
@@ -330,9 +347,7 @@ export function Sidebar({ collapsed, onToggleCollapsed, mobileOpen }) {
             className={cn(
               SIDEBAR_LABEL,
               'flex min-w-0 flex-col',
-              collapsed
-                ? 'min-[861px]:max-w-0 min-[861px]:opacity-0'
-                : 'max-w-[10rem] opacity-100',
+              collapsed ? 'min-[861px]:max-w-0 min-[861px]:opacity-0' : 'max-w-[10rem] opacity-100',
             )}
           >
             <span className="truncate font-semibold">{user.fullName}</span>
@@ -412,7 +427,7 @@ function CreateMenu({ actions, collapsed }) {
             <li key={to} role="none">
               <Link
                 to={to}
-                className="flex h-9 items-center gap-2.5 rounded-sm px-2.5 font-medium hover:bg-primary-soft hover:text-primary-ink [&_svg]:text-text-muted"
+                className="flex h-9 items-center gap-2.5 rounded-sm px-2.5 font-medium hover:bg-primary-soft hover:text-primary-ink"
                 role="menuitem"
               >
                 <Icon size={16} aria-hidden="true" />

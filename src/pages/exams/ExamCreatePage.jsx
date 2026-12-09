@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Link, useNavigate } from 'react-router';
 
 import { FullPageState } from '../../components/FullPageState.jsx';
-import { useToast } from '../../components/Toast.jsx';
+import { useToast } from '../../components/useToast.js';
 import { useClassCatalog, useSubjectCatalog } from '../../features/admin/queries.js';
 import { ExamDetailsForm } from '../../features/exams/ExamDetailsForm.jsx';
 import {
@@ -57,7 +57,6 @@ export function ExamCreatePage() {
 
   return (
     <div className={page}>
-
       <header className={pageHead}>
         <div>
           <h1 className={pageTitle}>Create exam</h1>

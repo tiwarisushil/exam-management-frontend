@@ -5,7 +5,6 @@ import { Link } from 'react-router';
 import { ApiError } from '../api/client.js';
 import { authApi } from '../api/endpoints.js';
 import { Field } from '../components/Field.jsx';
-import { signInLink } from '../config/organisation.js';
 import { BrandMark } from '../layout/BrandMark.jsx';
 import {
   buttonBase,
@@ -34,9 +33,7 @@ export function ForgotPasswordPage() {
       const { data } = await authApi.forgotPassword({ email: email.trim() });
       setResult(data);
     } catch (caught) {
-      setError(
-        caught instanceof ApiError ? caught.message : 'Could not start a reset. Try again.',
-      );
+      setError(caught instanceof ApiError ? caught.message : 'Could not start a reset. Try again.');
     } finally {
       setSubmitting(false);
     }
@@ -72,9 +69,6 @@ export function ForgotPasswordPage() {
                 </Link>
               </div>
             ) : null}
-            <Link to={signInLink} className={cn(buttonBase, buttonVariants.secondary, 'h-11 justify-center')}>
-              Back to sign in
-            </Link>
           </div>
         ) : (
           <form className="flex flex-col gap-4" onSubmit={handleSubmit} noValidate>
@@ -106,13 +100,6 @@ export function ForgotPasswordPage() {
             </button>
           </form>
         )}
-
-        <p className="text-[13.5px] text-text-muted">
-          Remembered it?{' '}
-          <Link to={signInLink} className="font-semibold text-accent-text hover:underline">
-            Sign in
-          </Link>
-        </p>
       </div>
     </div>
   );

@@ -13,19 +13,18 @@ import {
 import { useEffect, useState } from 'react';
 import { Link, matchPath, NavLink, Outlet, useLocation } from 'react-router';
 
-import { useAuth } from '../auth/AuthContext.jsx';
+import { useAuth } from '../auth/useAuth.js';
 import { ConfirmDialog } from '../components/ConfirmDialog.jsx';
 import { isIndividual } from '../config/organisation.js';
 import { ROLE_LABELS } from '../config/brand.js';
 import { useUnreadNotificationCount } from '../features/notifications/queries.js';
 import { initials } from '../lib/format.js';
-import { avatar, cn, iconButton } from '../lib/ui.js';
+import { activeNavLink, avatar, cn, iconButton } from '../lib/ui.js';
 import { Breadcrumbs } from './Breadcrumbs.jsx';
+import { NavigationIcon } from './NavigationIcon.jsx';
 import { BrandMark } from './BrandMark.jsx';
 
 const COLLAPSE_KEY = 'ems.student-sidebar.collapsed';
-
-const NAV_ICON_PROPS = { size: 20, strokeWidth: 1.75 };
 
 const SECTIONS = [
   {
@@ -34,13 +33,31 @@ const SECTIONS = [
   {
     title: 'Your work',
     items: [
-      { to: '/exam/exams', label: 'My papers', icon: ClipboardList },
-      { to: '/exam/catalog', label: isIndividual ? 'Mock catalog' : 'Practice & apply', icon: Search },
-      ...(isIndividual ? [
-        { to: '/exam/academic-profile', label: 'Academic profile', icon: GraduationCap },
-      ] : []),
-      { to: '/exam/results', label: 'Results', icon: BarChart3 },
-      { to: '/exam/notifications', label: 'Notifications', icon: Bell, badgeKey: 'notifications' },
+      { to: '/exam/exams', color: 'blue', label: 'My papers', icon: ClipboardList },
+      {
+        to: '/exam/catalog',
+        color: 'violet',
+        label: isIndividual ? 'Mock catalog' : 'Practice & apply',
+        icon: Search,
+      },
+      ...(isIndividual
+        ? [
+            {
+              to: '/exam/academic-profile',
+              color: 'green',
+              label: 'Academic profile',
+              icon: GraduationCap,
+            },
+          ]
+        : []),
+      { to: '/exam/results', color: 'amber', label: 'Results', icon: BarChart3 },
+      {
+        to: '/exam/notifications',
+        color: 'peach',
+        label: 'Notifications',
+        icon: Bell,
+        badgeKey: 'notifications',
+      },
     ],
   },
 ];
@@ -66,7 +83,10 @@ export function StudentShell() {
     return (
       <div className="student-exam-shell flex min-h-screen flex-col bg-bg">
         <header className="sticky top-0 z-20 flex h-14 items-center justify-between gap-3 border-b border-border bg-surface px-4 sm:px-6">
-          <BrandMark to="/exam" role={isIndividual ? ROLE_LABELS.individual : ROLE_LABELS.student} />
+          <BrandMark
+            to="/exam"
+            role={isIndividual ? ROLE_LABELS.individual : ROLE_LABELS.student}
+          />
         </header>
         <main className="min-w-0 flex-1">
           {!activeAttempt && <Breadcrumbs area="learner" workspace />}
@@ -187,7 +207,7 @@ function StudentSidebar({ collapsed, onToggleCollapsed, mobileOpen, onCloseMobil
         {collapsed ? (
           <ul className="hidden flex-col items-center gap-1 min-[861px]:flex">
             {SECTIONS.flatMap((section) =>
-              section.items.map(({ to, label, icon: Icon, end, badgeKey }) => (
+              section.items.map(({ to, label, icon: Icon, color, end, badgeKey }) => (
                 <li key={to}>
                   <NavLink
                     to={to}
@@ -197,12 +217,12 @@ function StudentSidebar({ collapsed, onToggleCollapsed, mobileOpen, onCloseMobil
                       cn(
                         'relative flex size-10 items-center justify-center rounded-md transition-colors duration-150 [&_svg]:shrink-0',
                         isActive
-                          ? 'bg-primary-soft text-primary-ink shadow-[inset_0_0_0_1px_color-mix(in_oklab,var(--color-primary)_28%,transparent)] [&_svg]:text-primary-ink'
+                          ? activeNavLink
                           : 'text-text-muted hover:bg-surface-muted hover:text-text',
                       )
                     }
                   >
-                    <Icon {...NAV_ICON_PROPS} aria-hidden="true" />
+                    <NavigationIcon icon={Icon} color={color} />
                     <span className="sr-only">{label}</span>
                     <NavBadge count={badgeKey ? badges[badgeKey] : 0} compact />
                   </NavLink>
@@ -218,8 +238,8 @@ function StudentSidebar({ collapsed, onToggleCollapsed, mobileOpen, onCloseMobil
               {section.title && (
                 <p className="px-2.5 pb-1 text-xs font-semibold text-text-muted">{section.title}</p>
               )}
-                <ul>
-                {section.items.map(({ to, label, icon: Icon, end, badgeKey }) => (
+              <ul>
+                {section.items.map(({ to, label, icon: Icon, color, end, badgeKey }) => (
                   <li key={to}>
                     <NavLink
                       to={to}
@@ -227,13 +247,11 @@ function StudentSidebar({ collapsed, onToggleCollapsed, mobileOpen, onCloseMobil
                       className={({ isActive }) =>
                         cn(
                           'flex h-9 items-center gap-2.5 rounded-md px-2.5 font-medium whitespace-nowrap transition-colors duration-150 [&_svg]:shrink-0',
-                          isActive
-                            ? 'bg-primary-soft font-semibold text-primary-ink shadow-[inset_0_0_0_1px_color-mix(in_oklab,var(--color-primary)_28%,transparent)] [&_svg]:text-primary-ink'
-                            : 'text-text hover:bg-surface-muted [&_svg]:text-text-muted hover:[&_svg]:text-text',
+                          isActive ? activeNavLink : 'text-text hover:bg-surface-muted',
                         )
                       }
                     >
-                      <Icon {...NAV_ICON_PROPS} aria-hidden="true" />
+                      <NavigationIcon icon={Icon} color={color} />
                       <span className="flex-1">{label}</span>
                       <NavBadge count={badgeKey ? badges[badgeKey] : 0} />
                     </NavLink>
@@ -273,12 +291,7 @@ function StudentSidebar({ collapsed, onToggleCollapsed, mobileOpen, onCloseMobil
           >
             {initials(user?.fullName)}
           </span>
-          <span
-            className={cn(
-              'min-w-0 flex-col',
-              collapsed ? 'hidden' : 'flex',
-            )}
-          >
+          <span className={cn('min-w-0 flex-col', collapsed ? 'hidden' : 'flex')}>
             <span className="truncate text-[13px] font-semibold text-text">{user?.fullName}</span>
             <span className="truncate text-[11.5px] text-text-muted">
               {user?.batch ? `Batch ${user.batch}` : roleLabel}
@@ -288,10 +301,7 @@ function StudentSidebar({ collapsed, onToggleCollapsed, mobileOpen, onCloseMobil
 
         <button
           type="button"
-          className={cn(
-            iconButton,
-            collapsed && 'min-[861px]:size-10',
-          )}
+          className={cn(iconButton, collapsed && 'min-[861px]:size-10')}
           onClick={() => setConfirmLogout(true)}
           aria-label="Sign out"
           title="Sign out"
@@ -321,7 +331,10 @@ function NavBadge({ count = 0, compact = false }) {
   const label = count > 9 ? '9+' : String(count);
   if (compact) {
     return (
-      <span className="absolute top-1.5 right-1.5 size-2 rounded-full bg-accent" aria-hidden="true" />
+      <span
+        className="absolute top-1.5 right-1.5 size-2 rounded-full bg-accent"
+        aria-hidden="true"
+      />
     );
   }
   return (

@@ -16,14 +16,14 @@ import { useState } from 'react';
 import { useNavigate, useParams, useSearchParams } from 'react-router';
 
 import { useBreadcrumbTitle } from '../../layout/breadcrumb-title.js';
-import { PERMISSIONS, useAuth } from '../../auth/AuthContext.jsx';
+import { PERMISSIONS, useAuth } from '../../auth/useAuth.js';
 import { ConfirmDialog } from '../../components/ConfirmDialog.jsx';
 import { DetailEditToggle } from '../../components/DetailEditToggle.jsx';
 import { EmptyState } from '../../components/EmptyState.jsx';
 import { FullPageState } from '../../components/FullPageState.jsx';
 import { StatusBadge } from '../../components/StatusBadge.jsx';
 import { Tabs } from '../../components/Tabs.jsx';
-import { useToast } from '../../components/Toast.jsx';
+import { useToast } from '../../components/useToast.js';
 import { useClassCatalog, useSubjectCatalog } from '../../features/admin/queries.js';
 import { ApplicationsPanel } from '../../features/exams/ApplicationsPanel.jsx';
 import { AssignmentsPanel } from '../../features/exams/AssignmentsPanel.jsx';

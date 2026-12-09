@@ -36,10 +36,12 @@ export function QuestionRow({ question, currentUserId, onInspect }) {
   );
 
   return (
-    <li className={cn(
-      'flex items-center gap-2 rounded-lg border border-border pr-3 hover:border-border-strong hover:shadow-sm',
-      question.isActive ? 'bg-surface' : 'bg-surface-muted',
-    )}>
+    <li
+      className={cn(
+        'flex items-center gap-2 rounded-lg border border-border pr-3 hover:border-border-strong hover:shadow-sm',
+        question.isActive ? 'bg-surface' : 'bg-surface-muted',
+      )}
+    >
       <Link
         to={`/question-bank/${refId(question)}`}
         className="grid min-w-0 flex-1 grid-cols-[auto_minmax(0,1fr)_auto_auto_auto] items-start gap-3.5 rounded-lg p-4 max-sm:grid-cols-[auto_minmax(0,1fr)]"

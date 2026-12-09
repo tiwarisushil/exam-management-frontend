@@ -3,6 +3,7 @@ import { Building2 } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { api } from '../api/client.js';
 import { resolveLogoUrl } from '../api/organisation-logo.js';
+import { workspaceColor } from '../config/brand.js';
 import { button, card, cn, control } from '../lib/ui.js';
 
 export function Input({ label, ...props }) {
@@ -98,7 +99,7 @@ export function BrandFields({ brand = {} }) {
       <Input
         name="themeColor"
         label="Theme colour"
-        defaultValue={brand.themeColor ?? '#4f5fe8'}
+        defaultValue={workspaceColor(brand.themeColor)}
         type="color"
       />
     </>

@@ -5,7 +5,7 @@ import { ClipboardList, Plus, Search } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router';
 
-import { PERMISSIONS, useAuth } from '../../auth/AuthContext.jsx';
+import { PERMISSIONS, useAuth } from '../../auth/useAuth.js';
 import { EmptyState } from '../../components/EmptyState.jsx';
 import { ErrorNotice } from '../../components/ErrorNotice.jsx';
 import { Pagination } from '../../components/Pagination.jsx';

@@ -1,8 +1,9 @@
+import { useAuth } from '../../auth/useAuth.js';
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router';
 
 import { FullPageState } from '../../components/FullPageState.jsx';
-import { useToast } from '../../components/Toast.jsx';
+import { useToast } from '../../components/useToast.js';
 import { useClassCatalog, useSubjectCatalog } from '../../features/admin/queries.js';
 import { ExamDetailsForm } from '../../features/exams/ExamDetailsForm.jsx';
 import { MarkingRulesFields } from '../../features/exams/MarkingRulesFields.jsx';
@@ -30,7 +31,8 @@ import {
 export function MockExamCreatePage() {
   const navigate = useNavigate();
   const toast = useToast();
-  const subjects = useSubjectCatalog();
+  const { user: author } = useAuth();
+  const subjects = useSubjectCatalog({ assignedOnly: author.role === 'teacher' });
   const classes = useClassCatalog();
   const create = useCreateMockExam();
 
@@ -79,9 +81,7 @@ export function MockExamCreatePage() {
       <header className={pageHead}>
         <div>
           <h1 className={pageTitle}>Create mock exam</h1>
-          <p className={pageSubtitle}>
-            Step 1 of 2: details. Then build the paper from the question bank and publish.
-          </p>
+          <p className={pageSubtitle}>Add the details, then choose questions for your draft.</p>
         </div>
       </header>
 

@@ -4,7 +4,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router';
 
 import { isPlatform } from '../config/organisation.js';
-import { PERMISSIONS, useAuth } from '../auth/AuthContext.jsx';
+import { PERMISSIONS, useAuth } from '../auth/useAuth.js';
 import { EmptyState } from '../components/EmptyState.jsx';
 import { ErrorNotice } from '../components/ErrorNotice.jsx';
 import { Field } from '../components/Field.jsx';
@@ -246,7 +246,12 @@ export function QuestionBankPage() {
           )}
         >
           {items.map((question) => (
-            <QuestionRow key={question.id} question={question} currentUserId={user.id} onInspect={setDetail} />
+            <QuestionRow
+              key={question.id}
+              question={question}
+              currentUserId={user.id}
+              onInspect={setDetail}
+            />
           ))}
         </ul>
       )}

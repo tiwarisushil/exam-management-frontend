@@ -1,8 +1,6 @@
-import { useQuery } from '@tanstack/react-query';
 import { ImagePlus, LoaderCircle, Trash2 } from 'lucide-react';
 import { useRef, useState } from 'react';
 
-import { mediaApi } from '../../api/endpoints.js';
 import { button, cn, fieldError, iconButtonSm, inputSm, muted, small } from '../../lib/ui.js';
 import { toMediaState } from '../questions/question-model.js';
 import { imageUrl, uploadQuestionImage } from './upload.js';
@@ -11,15 +9,6 @@ const ACCEPT = 'image/png,image/jpeg,image/webp,image/gif,image/svg+xml';
 
 const IMAGE_THUMB =
   'flex aspect-[4/3] items-center justify-center overflow-hidden rounded-[6px] bg-surface-muted bg-[image:repeating-conic-gradient(var(--color-border)_0%_25%,transparent_0%_50%)] bg-size-[16px_16px] bg-center';
-
-/** Whether this server can accept uploads; the editor stays text-only if not. */
-export function useMediaStatus() {
-  return useQuery({
-    queryKey: ['media', 'status'],
-    queryFn: async () => (await mediaApi.status()).data,
-    staleTime: 10 * 60_000,
-  });
-}
 
 /**
  * Upload control plus thumbnails. `multiple` is for the question body (several

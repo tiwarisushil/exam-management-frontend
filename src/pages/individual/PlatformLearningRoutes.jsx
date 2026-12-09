@@ -22,6 +22,14 @@ import { IndividualsAdminPage } from './IndividualsAdminPage.jsx';
 const QuestionEditorPage = lazy(() =>
   import('../QuestionEditorPage.jsx').then((module) => ({ default: module.QuestionEditorPage })),
 );
+const IndividualMockDetail = lazy(() =>
+  import('../admin/AnalyticsPage.jsx').then((module) => ({ default: module.IndividualMockDetail })),
+);
+
+function IndividualMockRoute() {
+  const { id, mockExamId } = useParams();
+  return <IndividualMockDetail key={id + ':' + mockExamId} id={id} mockExamId={mockExamId} />;
+}
 
 function QuestionEditorRoute() {
   const { id } = useParams();
@@ -54,7 +62,8 @@ export function PlatformLearningRoutes() {
           path="/curriculum"
           element={<Navigate to={GLOBAL_CURRICULUM_NAVIGATION[0].to} replace />}
         />
-        <Route path="/individuals" element={<IndividualsAdminPage />} />
+        <Route path="/individuals/:id?" element={<IndividualsAdminPage />} />
+        <Route path="/individuals/:id/mocks/:mockExamId" element={<IndividualMockRoute />} />
         <Route path="/question-bank" element={<QuestionBankPage />} />
         <Route path="/question-bank/new" element={<QuestionEditorRoute />} />
         <Route path="/question-bank/:id" element={<QuestionEditorRoute />} />

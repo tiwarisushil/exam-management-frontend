@@ -2,7 +2,8 @@ import { ChevronDown, LogOut, PanelLeftClose, PanelLeftOpen, X } from 'lucide-re
 import { useEffect, useState } from 'react';
 import { matchPath, NavLink, useLocation } from 'react-router';
 
-import { cn, iconButton } from '../lib/ui.js';
+import { activeNavLink, cn, iconButton } from '../lib/ui.js';
+import { NavigationIcon } from './NavigationIcon.jsx';
 import { BrandMark } from './BrandMark.jsx';
 
 import { PLATFORM_NAVIGATION } from '../config/platform-navigation.js';
@@ -10,9 +11,7 @@ import { PLATFORM_NAVIGATION } from '../config/platform-navigation.js';
 const navLink =
   'flex h-9 w-full items-center gap-2.5 rounded-md px-2.5 text-left font-medium transition-colors [&_svg]:shrink-0';
 const compactLink = 'min-[861px]:size-10 min-[861px]:justify-center min-[861px]:px-0';
-const activeLink =
-  'bg-primary-soft font-semibold text-primary-ink shadow-[inset_0_0_0_1px_color-mix(in_oklab,var(--color-primary)_28%,transparent)]';
-const inactiveLink = 'text-text hover:bg-surface-muted [&_svg]:text-text-muted';
+const inactiveLink = 'text-text hover:bg-surface-muted';
 const compactLabel = 'min-[861px]:sr-only';
 
 function PlatformNavLink({ item, collapsed, onClick, nested = false }) {
@@ -28,11 +27,11 @@ function PlatformNavLink({ item, collapsed, onClick, nested = false }) {
           navLink,
           nested && 'text-[13px]',
           collapsed && compactLink,
-          isActive ? activeLink : inactiveLink,
+          isActive ? activeNavLink : inactiveLink,
         )
       }
     >
-      <Icon size={nested ? 16 : 20} strokeWidth={1.75} aria-hidden="true" />
+      <NavigationIcon icon={Icon} color={item.color} />
       <span className={collapsed ? compactLabel : undefined}>{label}</span>
     </NavLink>
   );
@@ -58,14 +57,14 @@ function PlatformNavGroup({ item, collapsed, onClick }) {
           navLink,
           collapsed && compactLink,
           containsCurrentPage ? 'font-semibold text-primary-ink' : inactiveLink,
-          containsCurrentPage && !open && activeLink,
+          containsCurrentPage && !open && activeNavLink,
         )}
         title={collapsed ? label : undefined}
         aria-expanded={open}
         aria-controls="platform-curriculum-links"
         onClick={() => setOpen((expanded) => !expanded)}
       >
-        <Icon size={20} strokeWidth={1.75} aria-hidden="true" />
+        <NavigationIcon icon={Icon} color={item.color} />
         <span className={cn('flex-1', collapsed && compactLabel)}>{label}</span>
         <ChevronDown
           size={15}

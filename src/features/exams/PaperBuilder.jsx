@@ -1,3 +1,4 @@
+import { PERMISSIONS, useAuth } from '../../auth/useAuth.js';
 import { MarkingRulesFields } from './MarkingRulesFields.jsx';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { api } from '../../api/client.js';
@@ -20,7 +21,7 @@ import { Pagination } from '../../components/Pagination.jsx';
 import { QuestionMedia } from '../attempts/AnswerWidgets.jsx';
 import { RichText } from '../../components/RichText.jsx';
 import { Spinner } from '../../components/Spinner.jsx';
-import { useToast } from '../../components/Toast.jsx';
+import { useToast } from '../../components/useToast.js';
 import { toPlainText } from '../../lib/rich-text.js';
 import {
   button,
@@ -799,6 +800,7 @@ function QuestionPicker({
   activeSection,
   onSectionChange,
 }) {
+  const { can } = useAuth();
   const targetLabel = activeSection.title || 'this section';
   const [source, setSource] = useState('private');
   const global = source === 'global';
@@ -905,7 +907,7 @@ function QuestionPicker({
           </label>
           {list.isFetching && <Spinner size={14} />}
         </div>
-        {!isPlatform && (
+        {!isPlatform && can(PERMISSIONS.EXAM_MANAGE) && (
           <div
             className="inline-flex rounded-md bg-surface-muted p-1"
             role="group"
@@ -919,7 +921,7 @@ function QuestionPicker({
                 className={cn(
                   'rounded-sm px-3 py-1 text-sm font-medium',
                   source === bank
-                    ? 'bg-surface text-primary shadow-sm'
+                    ? 'bg-surface text-primary-ink shadow-sm'
                     : 'text-text-muted hover:text-text',
                 )}
                 onClick={() => switchBank(bank)}

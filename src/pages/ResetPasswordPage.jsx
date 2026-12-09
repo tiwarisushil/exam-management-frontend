@@ -6,7 +6,6 @@ import { Link, useNavigate, useSearchParams } from 'react-router';
 import { ApiError } from '../api/client.js';
 import { authApi } from '../api/endpoints.js';
 import { Field } from '../components/Field.jsx';
-import { signInLink } from '../config/organisation.js';
 import { BrandMark } from '../layout/BrandMark.jsx';
 import {
   buttonBase,
@@ -39,10 +38,7 @@ export function ResetPasswordPage() {
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState(null);
 
-  const passwordOk = useMemo(
-    () => PASSWORD_RULES.every((rule) => rule.test(password)),
-    [password],
-  );
+  const passwordOk = useMemo(() => PASSWORD_RULES.every((rule) => rule.test(password)), [password]);
 
   async function handleSubmit(event) {
     event.preventDefault();
@@ -126,7 +122,10 @@ export function ResetPasswordPage() {
                 return (
                   <li
                     key={rule.label}
-                    className={cn('flex items-center gap-1.5', ok ? 'text-success' : 'text-text-subtle')}
+                    className={cn(
+                      'flex items-center gap-1.5',
+                      ok ? 'text-success' : 'text-text-subtle',
+                    )}
                   >
                     <Check size={14} className={ok ? undefined : 'opacity-35'} aria-hidden="true" />
                     {rule.label}
@@ -164,12 +163,6 @@ export function ResetPasswordPage() {
             </button>
           </form>
         )}
-
-        <p className="text-[13.5px] text-text-muted">
-          <Link to={signInLink} className="font-semibold text-accent-text hover:underline">
-            Back to sign in
-          </Link>
-        </p>
       </div>
     </div>
   );

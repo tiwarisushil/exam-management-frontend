@@ -7,7 +7,7 @@ import { api } from '../../api/client.js';
 import { ErrorNotice } from '../../components/ErrorNotice.jsx';
 import { SelectionDialog, SelectionTrigger } from '../../components/SelectionPicker.jsx';
 import { Spinner } from '../../components/Spinner.jsx';
-import { useToast } from '../../components/Toast.jsx';
+import { useToast } from '../../components/useToast.js';
 import { isPlatform } from '../../config/organisation.js';
 import { useClassCatalog } from '../../features/admin/queries.js';
 import { useAssignableBatches } from '../../features/exams/queries.js';
@@ -153,8 +153,11 @@ function PlatformMockMetadataPanel({ mock, save }) {
                 <p className="text-text-muted">
                   Create an Individual plan to include this mock in it.
                 </p>
-                <Link className="w-fit font-semibold text-primary-ink underline" to="/individuals">
-                  Manage Individual plans
+                <Link
+                  className="w-fit font-semibold text-primary-ink underline"
+                  to="/plans?audience=individual"
+                >
+                  Manage individual plans
                 </Link>
               </div>
             ) : (
@@ -199,8 +202,8 @@ function PlatformMockMetadataPanel({ mock, save }) {
                 <GraduationCap size={18} aria-hidden="true" /> Academic eligibility
               </h2>
               <p className="mt-1 text-sm text-text-muted">
-                Learners qualify by matching any selection. Leave both groups empty to allow
-                every Individual academically.
+                Learners qualify by matching any selection. Leave both groups empty to allow every
+                Individual academically.
               </p>
             </div>
             <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,13rem),1fr))] gap-3">

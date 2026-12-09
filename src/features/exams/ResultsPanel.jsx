@@ -1,15 +1,14 @@
-import { useLocalPagination } from '../../lib/pagination.js';
 import { Download, Megaphone, Search } from 'lucide-react';
 import { useMemo, useState } from 'react';
 
-import { PERMISSIONS, useAuth } from '../../auth/AuthContext.jsx';
+import { PERMISSIONS, useAuth } from '../../auth/useAuth.js';
 import { ConfirmDialog } from '../../components/ConfirmDialog.jsx';
 import { EmptyState } from '../../components/EmptyState.jsx';
 import { ErrorNotice } from '../../components/ErrorNotice.jsx';
 import { Pagination } from '../../components/Pagination.jsx';
 import { Spinner } from '../../components/Spinner.jsx';
 import { StatusBadge } from '../../components/StatusBadge.jsx';
-import { useToast } from '../../components/Toast.jsx';
+import { useToast } from '../../components/useToast.js';
 import { formatDateTime, initials, pluralize } from '../../lib/format.js';
 import {
   avatar,
@@ -18,7 +17,6 @@ import {
   cn,
   filterBar,
   muted,
-  num,
   person,
   personName,
   personText,
@@ -30,13 +28,10 @@ import {
   small,
   strong,
   table,
-  tone,
 } from '../../lib/ui.js';
 import { useDebouncedValue } from '../../lib/useDebouncedValue.js';
-import { ParticipationPanel } from './ParticipationPanel.jsx';
 import {
   useAssignableBatches,
-  useExamItemAnalysis,
   useExamResults,
   useExportExamResults,
   usePublishExamResults,
@@ -61,6 +56,7 @@ export function ResultsPanel({ exam }) {
   const query = useMemo(
     () => ({
       page,
+      includeAttempts: true,
       limit: pageSize,
       batch: batch || undefined,
       search: debounced || undefined,
@@ -70,14 +66,9 @@ export function ResultsPanel({ exam }) {
   );
 
   const results = useExamResults(exam.id, query);
-  const itemAnalysis = useExamItemAnalysis(exam.id, {
-    enabled: exam.status !== 'draft',
-  });
   const rows = results.data?.data ?? [];
   const meta = results.data?.meta;
   const analytics = meta?.analytics;
-  const analysisItems = itemAnalysis.data?.items ?? [];
-  const pagination = useLocalPagination(analysisItems, exam.id);
 
   const windowClosed = new Date(exam.scheduleEnd) <= new Date();
   const graded = analytics?.results?.graded ?? 0;
@@ -96,8 +87,10 @@ export function ResultsPanel({ exam }) {
   async function runExport() {
     try {
       const { blob, filename } = await exportCsv.mutateAsync({
-        batch: batch || undefined,
-        publishedOnly: publishedOnly || undefined,
+        includeAttempts: true,
+        batch: query.batch,
+        publishedOnly: query.publishedOnly,
+        search: query.search,
       });
       const url = URL.createObjectURL(blob);
       const anchor = document.createElement('a');
@@ -113,8 +106,6 @@ export function ResultsPanel({ exam }) {
 
   return (
     <div className="flex flex-col gap-4">
-      <ParticipationPanel exam={exam} />
-
       <section className={card}>
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div>
@@ -130,7 +121,7 @@ export function ResultsPanel({ exam }) {
               type="button"
               className={button('secondary')}
               onClick={runExport}
-              disabled={exportCsv.isPending || graded === 0}
+              disabled={exportCsv.isPending || results.isPlaceholderData || rows.length === 0}
             >
               {exportCsv.isPending ? <Spinner size={16} /> : <Download size={16} />}
               Export CSV
@@ -152,59 +143,6 @@ export function ResultsPanel({ exam }) {
         {analytics && <AnalyticsStrip analytics={analytics} />}
       </section>
 
-      {analysisItems.length > 0 && (
-        <section className={card}>
-          <h2 className={sectionTitle}>Item analysis</h2>
-          <p className={cn(muted, small, 'mt-1')}>
-            Facility % is the share of graded attempts that got the question right
-            {itemAnalysis.data?.gradedAttempts
-              ? ` (${itemAnalysis.data.gradedAttempts} graded).`
-              : '.'}
-          </p>
-          <div className="mt-3 overflow-x-auto">
-            <table className={table}>
-              <thead>
-                <tr>
-                  <th scope="col">#</th>
-                  <th scope="col">Question</th>
-                  <th scope="col">Type</th>
-                  <th scope="col" className={num}>
-                    Facility %
-                  </th>
-                  <th scope="col" className={num}>
-                    Correct
-                  </th>
-                  <th scope="col" className={num}>
-                    Wrong
-                  </th>
-                  <th scope="col" className={num}>
-                    Unanswered
-                  </th>
-                </tr>
-              </thead>
-              <tbody>
-                {pagination.rows.map((item) => (
-                  <tr key={item.questionId}>
-                    <td className={num}>{item.order + 1}</td>
-                    <td>
-                      <span className="line-clamp-2 text-[13px]">
-                        {item.stemPreview || 'Image / media question'}
-                      </span>
-                    </td>
-                    <td className={small}>{item.type.replaceAll('_', ' ')}</td>
-                    <td className={num}>{item.facilityPercent}%</td>
-                    <td className={num}>{item.correct}</td>
-                    <td className={num}>{item.wrong}</td>
-                    <td className={num}>{item.unanswered}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-            <Pagination {...pagination.controls} />
-          </div>
-        </section>
-      )}
-
       <section
         className={cn(
           filterBar,
@@ -214,11 +152,11 @@ export function ResultsPanel({ exam }) {
       >
         <label className={cn(searchInput, 'max-sm:col-span-full')}>
           <Search size={16} className={searchIcon} aria-hidden="true" />
-          <span className="sr-only">Search this page</span>
+          <span className="sr-only">Search students</span>
           <input
             type="search"
             className={searchField}
-            placeholder="Filter loaded rows by name or email"
+            placeholder="Search by student name or email"
             value={search}
             maxLength={200}
             onChange={(event) => {
@@ -266,11 +204,11 @@ export function ResultsPanel({ exam }) {
         <div className={card}>
           <EmptyState
             icon={Megaphone}
-            title="No results yet"
+            title={analytics?.attempts?.total ? 'No matching students' : 'No attempts yet'}
             description={
-              graded === 0
-                ? 'Nothing graded for this exam. Results appear after students submit and the grading worker runs.'
-                : 'No rows match these filters.'
+              analytics?.attempts?.total
+                ? 'No rows match these filters.'
+                : 'Students appear here when they start the exam.'
             }
           />
         </div>
@@ -283,24 +221,18 @@ export function ResultsPanel({ exam }) {
               <thead>
                 <tr>
                   <th scope="col">Student</th>
-                  <th scope="col">Batch</th>
-                  <th scope="col" className={num}>
-                    Score
-                  </th>
-                  <th scope="col" className={num}>
-                    %
-                  </th>
-                  <th scope="col" className={num}>
-                    Correct
-                  </th>
-                  <th scope="col">Published</th>
-                  <th scope="col">Graded</th>
+                  <th scope="col">Attempt</th>
+                  <th scope="col">Score</th>
+                  <th scope="col">Answers</th>
+                  <th scope="col">Publication</th>
                 </tr>
               </thead>
               <tbody>
                 {rows.map((row) => {
                   const percent =
-                    row.maxScore > 0 ? Math.round((row.score / row.maxScore) * 1000) / 10 : 0;
+                    row.score != null && row.maxScore > 0
+                      ? Math.round((row.score / row.maxScore) * 1000) / 10
+                      : null;
                   return (
                     <tr key={row.id}>
                       <td>
@@ -311,32 +243,74 @@ export function ResultsPanel({ exam }) {
                           <span className={personText}>
                             <span className={personName}>{row.student?.fullName ?? '—'}</span>
                             <span className={cn(muted, small)}>{row.student?.email}</span>
+                            {row.student?.batch && (
+                              <span className={cn(muted, small)}>{row.student.batch}</span>
+                            )}
                           </span>
                         </span>
                       </td>
                       <td>
-                        <span className={small}>{row.student?.batch ?? '—'}</span>
-                      </td>
-                      <td className={num}>
-                        <span className={strong}>
-                          {row.score}/{row.maxScore}
-                        </span>
-                      </td>
-                      <td className={num}>{percent}%</td>
-                      <td className={num}>
-                        <span className={cn(small, tone.green)}>{row.correctCount}</span>
-                        <span className={cn(muted, small)}> / </span>
-                        <span className={cn(small, tone.red)}>{row.wrongCount}</span>
-                        <span className={cn(muted, small)}> / </span>
-                        <span className={cn(muted, small)}>{row.unansweredCount}</span>
-                      </td>
-                      <td>
-                        <StatusBadge status={row.isPublished ? 'published' : 'draft'} />
+                        <StatusBadge status={row.status} />
+                        <dl className="mt-1.5 space-y-0.5 whitespace-nowrap text-xs text-text-muted">
+                          <div>
+                            <dt className="inline">Started: </dt>
+                            <dd className="inline">
+                              {row.startAt ? formatDateTime(row.startAt) : '—'}
+                            </dd>
+                          </div>
+                          <div>
+                            <dt className="inline">Submitted: </dt>
+                            <dd className="inline">
+                              {row.submittedAt ? formatDateTime(row.submittedAt) : '—'}
+                            </dd>
+                          </div>
+                        </dl>
                       </td>
                       <td>
-                        <span className={cn(muted, small)}>
-                          {row.gradedAt ? formatDateTime(row.gradedAt) : '—'}
-                        </span>
+                        {row.score != null ? (
+                          <>
+                            <span className={cn(strong, 'block whitespace-nowrap tabular-nums')}>
+                              {row.score}/{row.maxScore}
+                            </span>
+                            {percent != null && (
+                              <span className={cn(muted, small)}>{percent}%</span>
+                            )}
+                          </>
+                        ) : (
+                          '—'
+                        )}
+                      </td>
+                      <td>
+                        {row.correctCount == null ? (
+                          '—'
+                        ) : (
+                          <ul className="space-y-0.5 whitespace-nowrap text-xs tabular-nums">
+                            <li>
+                              <span className="font-semibold">{row.correctCount}</span>{' '}
+                              <span className={muted}>right</span>
+                            </li>
+                            <li>
+                              <span className="font-semibold">{row.wrongCount}</span>{' '}
+                              <span className={muted}>wrong</span>
+                            </li>
+                            <li>
+                              <span className="font-semibold">{row.unansweredCount}</span>{' '}
+                              <span className={muted}>unanswered</span>
+                            </li>
+                          </ul>
+                        )}
+                      </td>
+                      <td>
+                        {row.isPublished === null ? (
+                          '—'
+                        ) : (
+                          <StatusBadge status={row.isPublished ? 'published' : 'unpublished'} />
+                        )}
+                        {row.gradedAt && (
+                          <div className={cn(muted, small, 'mt-1.5 whitespace-nowrap')}>
+                            Graded {formatDateTime(row.gradedAt)}
+                          </div>
+                        )}
                       </td>
                     </tr>
                   );

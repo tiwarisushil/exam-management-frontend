@@ -9,7 +9,7 @@ import { ErrorNotice } from '../../components/ErrorNotice.jsx';
 import { FullPageState } from '../../components/FullPageState.jsx';
 import { Pagination } from '../../components/Pagination.jsx';
 import { Tabs } from '../../components/Tabs.jsx';
-import { useToast } from '../../components/Toast.jsx';
+import { useToast } from '../../components/useToast.js';
 import {
   BIN_TABS,
   useBinItems,

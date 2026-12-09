@@ -19,14 +19,16 @@ export function BreadcrumbTitleProvider({ children }) {
 }
 
 export function Breadcrumbs({ area, homePath, workspace = false, interactive = true }) {
-  const { pathname } = useLocation();
+  const { pathname, search } = useLocation();
   const title = useContext(BreadcrumbTitleContext)?.title;
   const crumbs = buildBreadcrumbs({
     area,
     pathname,
+    search,
     homePath,
     individual: isIndividual,
     title: title?.pathname === pathname ? title.label : undefined,
+    parentTitle: title?.pathname === pathname ? title.parentTitle : undefined,
   });
   if (!crumbs.length) return null;
 

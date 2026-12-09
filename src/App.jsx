@@ -1,17 +1,24 @@
 import { SaasLanding } from './pages/SaasLanding.jsx';
+import { DEFAULT_THEME_COLOR, workspaceColor } from './config/brand.js';
 import { AcademicProfilePage, IndividualSignupPage } from './pages/individual/IndividualPages.jsx';
 import { PracticeBuilderPage } from './pages/individual/PracticeBuilderPage.jsx';
-import { PlatformPage } from './pages/PlatformPage.jsx';
-import { OrganisationSettings } from './pages/OrganisationSettings.jsx';
 import { slug, isIndividual, isIndividualLogin, isPlatform } from './config/organisation.js';
 import { INDIVIDUAL_LOGIN_PATH } from './config/individual-navigation.js';
 import { api } from './api/client.js';
 import { useQuery, QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { useEffect, lazy, Suspense } from 'react';
-import { Navigate, Outlet, RouterProvider, createBrowserRouter } from 'react-router';
+import {
+  Navigate,
+  Outlet,
+  RouterProvider,
+  createBrowserRouter,
+  useLocation,
+  useParams,
+} from 'react-router';
 
 import { ApiError } from './api/client.js';
-import { AuthProvider, PERMISSIONS } from './auth/AuthContext.jsx';
+import { AuthProvider } from './auth/AuthContext.jsx';
+import { PERMISSIONS } from './auth/useAuth.js';
 import { RequireAuth } from './auth/RequireAuth.jsx';
 import { RequirePermission } from './auth/RequirePermission.jsx';
 import { RequireStaff, RequireStudent } from './auth/RoleGate.jsx';
@@ -19,37 +26,22 @@ import { FullPageState } from './components/FullPageState.jsx';
 import { ToastProvider } from './components/Toast.jsx';
 import { BreadcrumbTitleProvider } from './layout/Breadcrumbs.jsx';
 import { AppShell } from './layout/AppShell.jsx';
-import { AdminOverviewPage } from './pages/admin/AdminOverviewPage.jsx';
-import { BatchesPage } from './pages/admin/BatchesPage.jsx';
-import { BoardsPage } from './pages/admin/BoardsPage.jsx';
-import { ClassesPage } from './pages/admin/ClassesPage.jsx';
-import { QuestionTypesPage } from './pages/admin/QuestionTypesPage.jsx';
-import { RecycleBinPage } from './pages/admin/RecycleBinPage.jsx';
-import { SubjectDetailPage } from './pages/admin/SubjectDetailPage.jsx';
-import { SubjectsPage } from './pages/admin/SubjectsPage.jsx';
-import { ModeratorDetailPage, StudentDetailPage } from './pages/admin/StaffAccountDetailPage.jsx';
-import { ModeratorsPage } from './pages/admin/ModeratorsPage.jsx';
-import { StudentsPage } from './pages/admin/StudentsPage.jsx';
-import { TeacherDetailPage } from './pages/admin/TeacherDetailPage.jsx';
-import { TeachersPage } from './pages/admin/TeachersPage.jsx';
-import { HomeDashboard } from './pages/HomeDashboard.jsx';
-import { ExamCreatePage } from './pages/exams/ExamCreatePage.jsx';
-import { ExamDetailPage } from './pages/exams/ExamDetailPage.jsx';
-import { ExamsPage } from './pages/exams/ExamsPage.jsx';
 import { ForgotPasswordPage } from './pages/ForgotPasswordPage.jsx';
 import { LandingPage } from './pages/LandingPage.jsx';
 import { IndividualLoginRedirect, LoginPage } from './pages/LoginPage.jsx';
-import { MockExamCreatePage } from './pages/mock-exams/MockExamCreatePage.jsx';
-import { MockExamDetailPage } from './pages/mock-exams/MockExamDetailPage.jsx';
-import { MockExamsPage } from './pages/mock-exams/MockExamsPage.jsx';
 import { NotFoundPage } from './pages/NotFoundPage.jsx';
 import { ProfilePage } from './pages/ProfilePage.jsx';
-import { QuestionBankPage } from './pages/QuestionBankPage.jsx';
 import { ResetPasswordPage } from './pages/ResetPasswordPage.jsx';
-import { TopicsPage } from './pages/TopicsPage.jsx';
+
+// Let the router fetch the matched screen while keeping the shared shell mounted.
+function loadPage(importPage, name) {
+  return async () => ({ Component: (await importPage())[name] });
+}
 
 const QuestionEditorPage = lazy(() =>
-  import('./pages/QuestionEditorPage.jsx').then((module) => ({ default: module.QuestionEditorPage })),
+  import('./pages/QuestionEditorPage.jsx').then((module) => ({
+    default: module.QuestionEditorPage,
+  })),
 );
 
 function QuestionEditorRoute() {
@@ -75,7 +67,9 @@ const ExamGatePage = lazy(() =>
   import('./pages/exam/ExamGatePage.jsx').then((module) => ({ default: module.ExamGatePage })),
 );
 const PracticePaperPage = lazy(() =>
-  import('./pages/individual/PracticePaperPage.jsx').then((module) => ({ default: module.PracticePaperPage })),
+  import('./pages/individual/PracticePaperPage.jsx').then((module) => ({
+    default: module.PracticePaperPage,
+  })),
 );
 const MockExamGatePage = lazy(() =>
   import('./pages/exam/ExamGatePage.jsx').then((module) => ({ default: module.MockExamGatePage })),
@@ -120,6 +114,26 @@ const queryClient = new QueryClient({
   },
 });
 
+function LegacyOrganisationAnalytics() {
+  const { view, id } = useParams();
+  const { search, hash } = useLocation();
+  const pathname =
+    view && view !== 'overview'
+      ? '/admin/overview/' + encodeURIComponent(view) + (id ? '/' + encodeURIComponent(id) : '')
+      : '/admin';
+  return <Navigate replace to={{ pathname, search, hash }} />;
+}
+
+function LegacyOverviewList({ destination }) {
+  const { search, hash } = useLocation();
+  const params = new URLSearchParams(search);
+  const pathname = destination === '/exams' && params.get('source') === 'mock_exam'
+    ? '/mock-exams'
+    : destination;
+  if (destination === '/exams') params.delete('source');
+  return <Navigate replace to={{ pathname, search: params.toString(), hash }} />;
+}
+
 function Root() {
   const branding = useQuery({
     queryKey: ['branding'],
@@ -129,22 +143,20 @@ function Root() {
   useEffect(() => {
     if (!brand) return;
     document.title = brand.name;
+    const color = workspaceColor(brand.themeColor);
+    if (color.toLowerCase() === DEFAULT_THEME_COLOR) return;
     const style = document.documentElement.style;
-    style.setProperty('--color-primary', brand.themeColor);
+    style.setProperty('--color-primary', color);
+    style.setProperty('--color-primary-hover', 'color-mix(in srgb, ' + color + ' 90%, gray)');
+    style.setProperty('--color-accent-text', 'color-mix(in srgb, ' + color + ' 52%, black)');
+    style.setProperty('--color-primary-ink', 'var(--color-accent-text)');
+    style.setProperty('--color-primary-lip', 'color-mix(in srgb, ' + color + ' 65%, black)');
     style.setProperty(
-      '--color-primary-hover',
-      'color-mix(in srgb, ' + brand.themeColor + ' 80%, black)',
+      '--color-primary-soft-border',
+      'color-mix(in srgb, ' + color + ' 35%, white)',
     );
-    style.setProperty(
-      '--color-accent-text',
-      'color-mix(in srgb, ' + brand.themeColor + ' 65%, black)',
-    );
-    style.setProperty('--color-hero', 'color-mix(in srgb, ' + brand.themeColor + ' 35%, #101421)');
-    style.setProperty(
-      '--color-primary-soft',
-      'color-mix(in srgb, ' + brand.themeColor + ' 10%, white)',
-    );
-    const rgb = brand.themeColor
+    style.setProperty('--color-primary-soft', 'color-mix(in srgb, ' + color + ' 10%, white)');
+    const rgb = color
       .slice(1)
       .match(/../g)
       .map((v) => parseInt(v, 16) / 255)
@@ -153,6 +165,20 @@ function Root() {
       '--color-on-primary',
       0.2126 * rgb[0] + 0.7152 * rgb[1] + 0.0722 * rgb[2] > 0.179 ? '#111' : '#fff',
     );
+    return () => {
+      for (const token of [
+        'primary',
+        'primary-hover',
+        'accent-text',
+        'primary-ink',
+        'primary-lip',
+        'primary-soft-border',
+        'primary-soft',
+        'on-primary',
+      ]) {
+        style.removeProperty('--color-' + token);
+      }
+    };
   }, [brand]);
   if (branding.isPending) return <FullPageState loading title="Loading organisation" />;
   if (!brand)
@@ -190,10 +216,14 @@ const tenantRoutes = [
   ...(isIndividual ? [{ path: INDIVIDUAL_LOGIN_PATH, element: <IndividualLoginRedirect /> }] : []),
   {
     element: <Root />,
+    hydrateFallbackElement: <FullPageState loading title="Loading workspace" />,
     children: [
-      { path: '/', element: isIndividual ? <Navigate to='/exam' replace /> : <LandingPage /> },
+      { path: '/', element: isIndividual ? <Navigate to="/exam" replace /> : <LandingPage /> },
       ...(!isIndividual ? [{ path: '/login', element: <LoginPage /> }] : []),
-      { path: '/register', element: isIndividual ? <IndividualSignupPage /> : <Navigate to='/login' replace /> },
+      {
+        path: '/register',
+        element: isIndividual ? <IndividualSignupPage /> : <Navigate to="/login" replace />,
+      },
       { path: '/forgot-password', element: <ForgotPasswordPage /> },
       { path: '/reset-password', element: <ResetPasswordPage /> },
       {
@@ -212,11 +242,13 @@ const tenantRoutes = [
                   { path: '/exam', element: <StudentHomePage /> },
                   { path: '/exam/exams', element: <ExamLobbyPage /> },
                   { path: '/exam/catalog', element: <ExamCatalogPage /> },
-                  ...(isIndividual ? [
-                    { path: '/exam/practice/new', element: <PracticeBuilderPage /> },
-                    { path: '/exam/practice/:id/paper', element: <PracticePaperPage /> },
-                    { path: '/exam/academic-profile', element: <AcademicProfilePage /> },
-                  ] : []),
+                  ...(isIndividual
+                    ? [
+                        { path: '/exam/practice/new', element: <PracticeBuilderPage /> },
+                        { path: '/exam/practice/:id/paper', element: <PracticePaperPage /> },
+                        { path: '/exam/academic-profile', element: <AcademicProfilePage /> },
+                      ]
+                    : []),
                   { path: '/exam/results', element: <StudentResultsPage /> },
                   { path: '/exam/notifications', element: <StudentNotificationsPage /> },
                   { path: '/exam/profile', element: <StudentProfilePage /> },
@@ -234,55 +266,204 @@ const tenantRoutes = [
               {
                 element: <AppShell />,
                 children: [
-                  { path: '/dashboard', element: <HomeDashboard /> },
-                  { path: '/question-bank', element: <QuestionBankPage /> },
+                  {
+                    path: '/dashboard',
+                    lazy: loadPage(() => import('./pages/HomeDashboard.jsx'), 'HomeDashboard'),
+                  },
+                  {
+                    path: '/question-bank',
+                    lazy: loadPage(
+                      () => import('./pages/QuestionBankPage.jsx'),
+                      'QuestionBankPage',
+                    ),
+                  },
                   guarded(PERMISSIONS.QUESTION_WRITE, [
                     { path: '/question-bank/new', element: <QuestionEditorRoute /> },
                   ]),
                   { path: '/question-bank/:id', element: <QuestionEditorRoute /> },
-                  guarded(PERMISSIONS.TOPIC_READ, [{ path: '/topics', element: <TopicsPage /> }]),
+                  guarded(PERMISSIONS.TOPIC_READ, [
+                    {
+                      path: '/topics',
+                      lazy: loadPage(() => import('./pages/TopicsPage.jsx'), 'TopicsPage'),
+                    },
+                  ]),
                   { path: '/profile', element: <ProfilePage /> },
 
                   guarded(PERMISSIONS.EXAM_MANAGE, [
-                    { path: '/exams', element: <ExamsPage /> },
-                    { path: '/exams/new', element: <ExamCreatePage /> },
-                    { path: '/exams/:id', element: <ExamDetailPage /> },
+                    {
+                      path: '/exams',
+                      lazy: loadPage(() => import('./pages/exams/ExamsPage.jsx'), 'ExamsPage'),
+                    },
+                    {
+                      path: '/exams/new',
+                      lazy: loadPage(
+                        () => import('./pages/exams/ExamCreatePage.jsx'),
+                        'ExamCreatePage',
+                      ),
+                    },
+                    {
+                      path: '/exams/:id',
+                      lazy: loadPage(
+                        () => import('./pages/exams/ExamDetailPage.jsx'),
+                        'ExamDetailPage',
+                      ),
+                    },
                   ]),
 
                   guarded(PERMISSIONS.MOCK_EXAM_MANAGE, [
-                    { path: '/mock-exams', element: <MockExamsPage /> },
-                    { path: '/mock-exams/new', element: <MockExamCreatePage /> },
-                    { path: '/mock-exams/:id', element: <MockExamDetailPage /> },
+                    {
+                      path: '/mock-exams',
+                      lazy: loadPage(
+                        () => import('./pages/mock-exams/MockExamsPage.jsx'),
+                        'MockExamsPage',
+                      ),
+                    },
+                    {
+                      path: '/mock-exams/new',
+                      lazy: loadPage(
+                        () => import('./pages/mock-exams/MockExamCreatePage.jsx'),
+                        'MockExamCreatePage',
+                      ),
+                    },
+                    {
+                      path: '/mock-exams/:id',
+                      lazy: loadPage(
+                        () => import('./pages/mock-exams/MockExamDetailPage.jsx'),
+                        'MockExamDetailPage',
+                      ),
+                    },
                   ]),
 
                   guarded(PERMISSIONS.REPORT_VIEW, [
-                    { path: '/admin', element: <AdminOverviewPage /> },
+                    {
+                      path: '/admin',
+                      lazy: loadPage(
+                        () => import('./pages/admin/AnalyticsPage.jsx'),
+                        'AnalyticsPage',
+                      ),
+                    },
+                    {
+                      path: '/admin/overview/reports',
+                      element: <Navigate replace to="/admin" />,
+                    },
+                    ...['students', 'teachers', 'classes', 'batches', 'subjects', 'boards', 'exams'].map(
+                      (section) => ({
+                        path: '/admin/overview/' + section,
+                        element: <LegacyOverviewList destination={section === 'exams' ? '/exams' : '/admin/' + section} />,
+                      }),
+                    ),
+                    {
+                      path: '/admin/overview/:view/:id?',
+                      lazy: loadPage(
+                        () => import('./pages/admin/AnalyticsPage.jsx'),
+                        'AnalyticsPage',
+                      ),
+                    },
+                    {
+                      path: '/admin/analytics/:view?/:id?',
+                      element: <LegacyOrganisationAnalytics />,
+                    },
                   ]),
                   guarded(PERMISSIONS.USER_MANAGE, [
-                    { path: '/admin/organisation', element: <OrganisationSettings /> },
-                    { path: '/admin/teachers', element: <TeachersPage /> },
-                    { path: '/admin/teachers/:id', element: <TeacherDetailPage /> },
-                    { path: '/admin/students', element: <StudentsPage /> },
-                    { path: '/admin/batches', element: <BatchesPage /> },
-                    { path: '/admin/students/:id', element: <StudentDetailPage /> },
-                    { path: '/admin/moderators', element: <ModeratorsPage /> },
-                    { path: '/admin/moderators/:id', element: <ModeratorDetailPage /> },
+                    {
+                      path: '/admin/organisation',
+                      lazy: loadPage(
+                        () => import('./pages/OrganisationSettings.jsx'),
+                        'OrganisationSettings',
+                      ),
+                    },
+                    {
+                      path: '/admin/teachers',
+                      lazy: loadPage(
+                        () => import('./pages/admin/TeachersPage.jsx'),
+                        'TeachersPage',
+                      ),
+                    },
+                    {
+                      path: '/admin/teachers/:id',
+                      lazy: loadPage(
+                        () => import('./pages/admin/TeacherDetailPage.jsx'),
+                        'TeacherDetailPage',
+                      ),
+                    },
+                    {
+                      path: '/admin/students',
+                      lazy: loadPage(
+                        () => import('./pages/admin/StudentsPage.jsx'),
+                        'StudentsPage',
+                      ),
+                    },
+                    {
+                      path: '/admin/batches',
+                      lazy: loadPage(() => import('./pages/admin/BatchesPage.jsx'), 'BatchesPage'),
+                    },
+                    {
+                      path: '/admin/students/:id',
+                      lazy: loadPage(
+                        () => import('./pages/admin/StaffAccountDetailPage.jsx'),
+                        'StudentDetailPage',
+                      ),
+                    },
+                    {
+                      path: '/admin/moderators',
+                      lazy: loadPage(
+                        () => import('./pages/admin/ModeratorsPage.jsx'),
+                        'ModeratorsPage',
+                      ),
+                    },
+                    {
+                      path: '/admin/moderators/:id',
+                      lazy: loadPage(
+                        () => import('./pages/admin/StaffAccountDetailPage.jsx'),
+                        'ModeratorDetailPage',
+                      ),
+                    },
                   ]),
                   guarded(PERMISSIONS.SUBJECT_MANAGE, [
-                    { path: '/admin/subjects', element: <SubjectsPage /> },
-                    { path: '/admin/subjects/:id', element: <SubjectDetailPage /> },
+                    {
+                      path: '/admin/subjects',
+                      lazy: loadPage(
+                        () => import('./pages/admin/SubjectsPage.jsx'),
+                        'SubjectsPage',
+                      ),
+                    },
+                    {
+                      path: '/admin/subjects/:id',
+                      lazy: loadPage(
+                        () => import('./pages/admin/SubjectDetailPage.jsx'),
+                        'SubjectDetailPage',
+                      ),
+                    },
                   ]),
                   guarded(PERMISSIONS.BOARD_MANAGE, [
-                    { path: '/admin/boards', element: <BoardsPage /> },
+                    {
+                      path: '/admin/boards',
+                      lazy: loadPage(() => import('./pages/admin/BoardsPage.jsx'), 'BoardsPage'),
+                    },
                   ]),
                   guarded(PERMISSIONS.CLASS_MANAGE, [
-                    { path: '/admin/classes', element: <ClassesPage /> },
+                    {
+                      path: '/admin/classes',
+                      lazy: loadPage(() => import('./pages/admin/ClassesPage.jsx'), 'ClassesPage'),
+                    },
                   ]),
                   guarded(PERMISSIONS.RECYCLE_BIN_MANAGE, [
-                    { path: '/admin/recycle-bin', element: <RecycleBinPage /> },
+                    {
+                      path: '/admin/recycle-bin',
+                      lazy: loadPage(
+                        () => import('./pages/admin/RecycleBinPage.jsx'),
+                        'RecycleBinPage',
+                      ),
+                    },
                   ]),
                   guarded(PERMISSIONS.SETTINGS_MANAGE, [
-                    { path: '/admin/question-types', element: <QuestionTypesPage /> },
+                    {
+                      path: '/admin/question-types',
+                      lazy: loadPage(
+                        () => import('./pages/admin/QuestionTypesPage.jsx'),
+                        'QuestionTypesPage',
+                      ),
+                    },
                   ]),
                 ],
               },
@@ -297,7 +478,13 @@ const tenantRoutes = [
 ];
 const router = createBrowserRouter(
   isPlatform
-    ? [{ path: '*', element: <PlatformPage /> }]
+    ? [
+        {
+          path: '*',
+          hydrateFallbackElement: <FullPageState loading title="Loading platform" />,
+          lazy: loadPage(() => import('./pages/PlatformPage.jsx'), 'PlatformPage'),
+        },
+      ]
     : isIndividualLogin
       ? [{ element: <Root />, children: [{ path: INDIVIDUAL_LOGIN_PATH, element: <LoginPage /> }] }]
       : slug

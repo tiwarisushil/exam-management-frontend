@@ -72,12 +72,13 @@ export function StudentNotificationsPage() {
                 <div className="min-w-0 flex-1">
                   <p className={cn('font-semibold', unread && 'text-text')}>{item.title}</p>
                   <p className={cn(muted, small, 'mt-1')}>{item.body}</p>
-                  <p className={cn(muted, 'mt-2 text-[12px]')}>
-                    {formatDateTime(item.createdAt)}
-                  </p>
+                  <p className={cn(muted, 'mt-2 text-[12px]')}>{formatDateTime(item.createdAt)}</p>
                 </div>
                 {unread ? (
-                  <span className="mt-1 size-2 shrink-0 rounded-full bg-accent" aria-label="Unread" />
+                  <span
+                    className="mt-1 size-2 shrink-0 rounded-full bg-accent"
+                    aria-label="Unread"
+                  />
                 ) : null}
               </>
             );

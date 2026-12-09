@@ -1,6 +1,7 @@
+import { fileURLToPath } from 'node:url';
 import react from '@vitejs/plugin-react';
 import { defineConfig } from 'vite';
-import tailwindcss from '@tailwindcss/vite'
+import tailwindcss from '@tailwindcss/vite';
 
 /**
  * No dev proxy: the SPA calls the backend directly at VITE_API_BASE_URL.
@@ -10,6 +11,26 @@ import tailwindcss from '@tailwindcss/vite'
  */
 export default defineConfig({
   plugins: [react(), tailwindcss()],
+  resolve: {
+    alias: {
+      'jodit/esm/plugins/all.js': fileURLToPath(
+        new URL('./src/components/editor-plugins.js', import.meta.url),
+      ),
+    },
+  },
+  build: {
+    rollupOptions: {
+      output: {
+        onlyExplicitManualChunks: true,
+        manualChunks(id) {
+          if (id.includes('/node_modules/html2canvas/')) return 'pdf-canvas';
+          if (/\/node_modules\/jodit\/esm\/(core\/|modules\/|styles\/|config\.js$)/.test(id)) {
+            return 'editor-core';
+          }
+        },
+      },
+    },
+  },
   server: { port: 5173, strictPort: true },
   preview: { port: 4173, strictPort: true },
 });

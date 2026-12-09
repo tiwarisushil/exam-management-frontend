@@ -75,7 +75,10 @@ export function useUnpublishMockExam(id) {
 }
 
 export function useSetMockExamLanding(id) {
-  return useMockExamMutation(id, async (payload) => (await mockExamApi.setLanding(id, payload)).data);
+  return useMockExamMutation(
+    id,
+    async (payload) => (await mockExamApi.setLanding(id, payload)).data,
+  );
 }
 
 export function useDeleteMockExam(id) {

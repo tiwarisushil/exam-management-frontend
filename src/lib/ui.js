@@ -97,7 +97,11 @@ export const tone = {
   violet: 'bg-tone-violet-bg text-tone-violet-fg',
   amber: 'bg-tone-amber-bg text-tone-amber-fg',
   green: 'bg-tone-green-bg text-tone-green-fg',
+  peach: 'bg-primary-soft text-primary-ink',
 };
+
+export const activeNavLink =
+  'bg-primary-soft font-semibold text-text shadow-[inset_3px_0_var(--color-primary-lip)]';
 
 /** Solid fills for the same tones (bars and segments). */
 export const toneSolid = {
@@ -149,7 +153,7 @@ export const select = cn(
   'h-10 cursor-pointer appearance-none bg-(image:--image-select-chevron) bg-[position:right_10px_center] bg-no-repeat pr-[34px] pl-3',
 );
 export const textarea = cn(control, 'min-h-24 resize-y px-3 py-2.5 leading-[1.55]');
-export const inputMono = "font-[ui-monospace,'Cascadia_Mono',Consolas,monospace] tracking-[0.02em]";
+export const inputMono = 'font-mono tracking-[0.02em]';
 
 /** Search box: wrap with this, then an absolutely placed icon and the input. */
 export const searchInput = 'relative flex items-center';

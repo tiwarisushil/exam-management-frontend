@@ -1,5 +1,5 @@
 import { Outlet } from 'react-router';
-import { homePathFor, useAuth } from '../auth/AuthContext.jsx';
+import { homePathFor, useAuth } from '../auth/useAuth.js';
 import { Sidebar } from './Sidebar.jsx';
 import { WorkspaceShell } from './WorkspaceShell.jsx';
 

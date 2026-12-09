@@ -1,4 +1,4 @@
-import { useAuth } from '../auth/AuthContext.jsx';
+import { useAuth } from '../auth/useAuth.js';
 import { DashboardPage } from './DashboardPage.jsx';
 import { ModeratorDashboardPage } from './ModeratorDashboardPage.jsx';
 

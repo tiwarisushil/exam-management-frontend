@@ -15,11 +15,13 @@ test('mock forms need only an attempt duration and discard legacy scheduling dat
     ...emptyMockExamForm(),
     title: 'Practice paper',
     subjectIds: ['math'],
+    subjectQuestionCounts: { math: '5' },
     durationMinutes: '150',
   };
   assert.deepEqual(validateExamForm(mock), {});
   const expected = examPayloadFromForm(mock);
   assert.equal(expected.durationMinutes, 150);
+  assert.deepEqual(expected.subjectQuestionTargets, [{ subjectId: 'math', count: 5 }]);
   assert.ok(!('scheduleStart' in expected) && !('scheduleEnd' in expected));
   assert.ok(!('graceSeconds' in expected.settings));
 
@@ -38,7 +40,12 @@ test('mock forms need only an attempt duration and discard legacy scheduling dat
 
 test('scheduled exams still validate and send the window and grace period', () => {
   const now = new Date(2026, 0, 1);
-  const exam = { ...emptyExamForm(now), title: 'Scheduled exam', subjectIds: ['math'] };
+  const exam = {
+    ...emptyExamForm(now),
+    title: 'Scheduled exam',
+    subjectIds: ['math'],
+    subjectQuestionCounts: { math: '5' },
+  };
   assert.deepEqual(validateExamForm(exam, { now }), {});
   assert.equal(exam.durationMinutes, '120');
   assert.ok(validateExamForm({ ...exam, durationMinutes: '150' }, { now }).durationMinutes);
@@ -49,7 +56,12 @@ test('scheduled exams still validate and send the window and grace period', () =
 
 test('scheduled duration follows changes to either end of the exam window', () => {
   const now = new Date(2026, 0, 1);
-  const exam = { ...emptyExamForm(now), title: 'Scheduled exam', subjectIds: ['math'] };
+  const exam = {
+    ...emptyExamForm(now),
+    title: 'Scheduled exam',
+    subjectIds: ['math'],
+    subjectQuestionCounts: { math: '5' },
+  };
   const window = updateExamWindow(exam, {
     scheduleStart: '2026-01-02T23:30',
     scheduleEnd: '2026-01-03T01:15',

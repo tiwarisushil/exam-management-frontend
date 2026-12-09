@@ -8,8 +8,7 @@ const labelMotion =
   'overflow-hidden whitespace-nowrap transition-[max-width,opacity,margin] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none';
 
 export function BrandMark({ role, compact = false, large = false, to = '/' }) {
-  const brand = useQuery({queryKey:['branding'],enabled:false}).data ?? BRAND;
-  const logoSize = large ? 28 : compact ? 26 : 22;
+  const brand = useQuery({ queryKey: ['branding'], enabled: false }).data ?? BRAND;
 
   return (
     <Link
@@ -17,29 +16,24 @@ export function BrandMark({ role, compact = false, large = false, to = '/' }) {
       className="inline-flex items-center justify-center gap-2 text-text"
       aria-label={`${brand.name} home`}
     >
-      <span className="inline-flex shrink-0 text-primary" aria-hidden="true">
-        {brand.logoUrl ? <img src={brand.logoUrl} alt="" style={{height:logoSize,maxWidth:logoSize*3,objectFit:"contain"}} /> : <svg viewBox="0 0 32 32" width={logoSize} height={logoSize}>
-          <rect width="32" height="32" rx="9" fill="currentColor" />
-          <path
-            d="M9.5 16.5l4.2 4.2 8.8-9.4"
-            fill="none"
-            stroke="#fff"
-            strokeWidth="3.2"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-          />
-        </svg>}
-      </span>
-      <span
-        className={cn(
-          labelMotion,
-          'font-bold tracking-[-0.02em]',
-          large ? 'text-lg' : 'text-base',
-          compact ? 'max-w-0 opacity-0' : 'max-w-[10rem] opacity-100',
+      <span className={cn('flex min-w-0 items-center', brand.logoUrl ? 'gap-2' : 'flex-col')}>
+        <img
+          src={brand.logoUrl || (compact ? BRAND.icon : BRAND.wordmark)}
+          alt=""
+          className={cn(
+            'shrink-0 object-contain',
+            compact
+              ? 'size-8'
+              : brand.logoUrl
+                ? 'h-8 max-w-20'
+                : large
+                  ? 'h-14 rounded-md bg-white'
+                  : 'h-11 rounded-md bg-white',
+          )}
+        />
+        {!compact && brand.name !== BRAND.name && (
+          <span className="max-w-36 truncate text-xs font-semibold">{brand.name}</span>
         )}
-        aria-hidden={compact || undefined}
-      >
-        {brand.name}
       </span>
       {role && (
         <span

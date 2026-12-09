@@ -2,7 +2,7 @@ import { ShieldAlert } from 'lucide-react';
 import { Link, Navigate, Outlet } from 'react-router';
 
 import { EmptyState } from '../components/EmptyState.jsx';
-import { homePathFor, useAuth } from './AuthContext.jsx';
+import { homePathFor, useAuth } from './useAuth.js';
 
 /** Route guard for a capability. The server enforces it too; this keeps the UI honest. */
 export function RequirePermission({ permission }) {

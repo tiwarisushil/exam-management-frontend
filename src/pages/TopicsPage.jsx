@@ -4,7 +4,7 @@ import { useMemo, useState } from 'react';
 import { Link } from 'react-router';
 
 import { ApiError } from '../api/client.js';
-import { PERMISSIONS, useAuth } from '../auth/AuthContext.jsx';
+import { PERMISSIONS, useAuth } from '../auth/useAuth.js';
 import { ConfirmDialog } from '../components/ConfirmDialog.jsx';
 import { EmptyState } from '../components/EmptyState.jsx';
 import { ErrorNotice } from '../components/ErrorNotice.jsx';
@@ -12,7 +12,7 @@ import { Field } from '../components/Field.jsx';
 import { FormDialog } from '../components/FormDialog.jsx';
 import { FullPageState } from '../components/FullPageState.jsx';
 import { StatusBadge } from '../components/StatusBadge.jsx';
-import { useToast } from '../components/Toast.jsx';
+import { useToast } from '../components/useToast.js';
 import { useMySubjects } from '../features/questions/queries.js';
 import {
   useDeleteTopic,

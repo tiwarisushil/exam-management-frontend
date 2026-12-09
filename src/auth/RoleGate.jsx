@@ -1,7 +1,7 @@
 import { Navigate, Outlet } from 'react-router';
 
 import { WORKSPACE_ROLES } from '../config/brand.js';
-import { homePathFor, PERMISSIONS, useAuth } from './AuthContext.jsx';
+import { homePathFor, PERMISSIONS, useAuth } from './useAuth.js';
 
 /** Staff AppShell: students are sent to the exam lobby. */
 export function RequireStaff() {

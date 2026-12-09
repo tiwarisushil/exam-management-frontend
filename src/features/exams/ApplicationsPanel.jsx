@@ -1,15 +1,7 @@
 import { Send } from 'lucide-react';
 
-import { useToast } from '../../components/Toast.jsx';
-import {
-  button,
-  card,
-  cn,
-  muted,
-  rowBetween,
-  sectionTitle,
-  small,
-} from '../../lib/ui.js';
+import { useToast } from '../../components/useToast.js';
+import { button, card, cn, muted, rowBetween, sectionTitle, small } from '../../lib/ui.js';
 import { useSetApplicationsOpen } from './queries.js';
 
 /** Toggle catalog self-enrolment. Applying seats the student immediately (no review). */

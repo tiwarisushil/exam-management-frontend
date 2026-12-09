@@ -1,49 +1,50 @@
 @import 'tailwindcss';
 
 /*
- * Theme: "Indigo". Every colour is a Tailwind theme token, so it is usable as
+ * Every colour is a Tailwind theme token, so it is usable as
  * bg-*, text-*, border-*, ring-*, etc. (e.g. bg-surface, text-text-muted).
  */
 @theme {
-  --font-sans: 'Inter Variable', 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-sans: 'Plus Jakarta Sans', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-mono: var(--font-sans);
 
   /* Surfaces */
-  --color-bg: #f6f7fb;
+  --color-bg: #fbfaf7;
   --color-surface: #ffffff;
-  --color-surface-muted: #f1f3f8;
-  --color-border: #e4e7ef;
-  --color-border-strong: #d3d8e4;
-  --color-border-hover: #bfc6d6;
+  --color-surface-muted: #f6f3ee;
+  --color-border: #ded8cf;
+  --color-border-strong: #cbc2b6;
+  --color-border-hover: #afa394;
   --color-scrim: rgba(17, 22, 40, 0.4);
 
   /* Text */
-  --color-text: #161b2e;
-  --color-text-muted: #5d6478;
-  --color-text-subtle: #8a90a2;
+  --color-text: #202839;
+  --color-text-muted: #575e69;
+  --color-text-subtle: #696e77;
 
   /* Brand */
-  --color-primary: #4f5fe8;
-  --color-primary-hover: #4352dc;
-  --color-primary-lip: #3644c4;
-  --color-primary-soft: #eceefe;
-  --color-primary-soft-border: #d7dcfc;
-  --color-primary-ink: #2c3699;
-  --color-on-primary: #ffffff;
-  --color-accent-text: #4453d6;
-  --color-avatar-shadow: #c9d0fb;
+  --color-primary: #ff9b60;
+  --color-primary-hover: #ffad7d;
+  --color-primary-lip: #aa4c21;
+  --color-primary-soft: #fff0e7;
+  --color-primary-soft-border: #efc0a4;
+  --color-primary-ink: #813a19;
+  --color-on-primary: #382319;
+  --color-accent-text: #924019;
+  --color-avatar-shadow: #e3dcef;
 
   /* Hero */
-  --color-hero: #1b2340;
-  --color-hero-raised: #252f55;
-  --color-hero-text: #eef0f8;
-  --color-hero-muted: #aab2cf;
+  --color-hero: #19332f;
+  --color-hero-raised: #264540;
+  --color-hero-text: #fffdf9;
+  --color-hero-muted: #c1d5cc;
   --color-hero-ghost-border: rgba(238, 240, 248, 0.5);
-  --color-hero-tile-bg: #ffe3cf;
-  --color-hero-tile-fg: #9a4a17;
-  --color-hero-tile-shadow: #f5bf98;
+  --color-hero-tile-bg: #d5e9fa;
+  --color-hero-tile-fg: #254969;
+  --color-hero-tile-shadow: #5688a6;
 
   /* Secondary action (teal) */
-  --color-accent: #0f766e;
+  --color-accent: #22614e;
   --color-accent-hover: #0b5f58;
   --color-on-accent: #ffffff;
 
@@ -66,14 +67,14 @@
   --color-info-ink: #1f3a8a;
 
   /* Question type tones */
-  --color-tone-blue-bg: #e5ecfd;
-  --color-tone-blue-fg: #3157c9;
-  --color-tone-violet-bg: #efe8fd;
-  --color-tone-violet-fg: #6a3fc4;
-  --color-tone-amber-bg: #fdf0d9;
-  --color-tone-amber-fg: #95600d;
-  --color-tone-green-bg: #ddf4ee;
-  --color-tone-green-fg: #0f766e;
+  --color-tone-blue-bg: #d8eafb;
+  --color-tone-blue-fg: #244f72;
+  --color-tone-violet-bg: #ebe4f6;
+  --color-tone-violet-fg: #574276;
+  --color-tone-amber-bg: #fff0ca;
+  --color-tone-amber-fg: #795419;
+  --color-tone-green-bg: #d5eee1;
+  --color-tone-green-fg: #22614e;
 
   /* Difficulty */
   --color-level-easy: #14a37f;
@@ -82,26 +83,26 @@
   --color-level-hard: #e0524a;
 
   /* Loading shimmer */
-  --color-skeleton-a: #eceff5;
-  --color-skeleton-b: #f7f8fb;
+  --color-skeleton-a: #ede8df;
+  --color-skeleton-b: #fbf9f5;
 
   /* Toasts */
-  --color-toast-bg: #161b2e;
+  --color-toast-bg: #202839;
   --color-toast-text: #ffffff;
   --color-toast-muted: #c3c8d8;
   --color-toast-success: #7fdcb6;
   --color-toast-error: #f7a59c;
 
-  /* Shape: rounded-sm 8px, rounded-md 10px, rounded-lg 14px, rounded-xl 18px */
+  /* Shape: rounded-sm 8px, rounded-md 10px, rounded-lg 16px, rounded-xl 22px */
   --radius-sm: 8px;
   --radius-md: 10px;
-  --radius-lg: 14px;
-  --radius-xl: 18px;
+  --radius-lg: 16px;
+  --radius-xl: 22px;
 
   --shadow-xs: 0 1px 2px rgba(22, 27, 46, 0.05);
   --shadow-sm: 0 1px 3px rgba(22, 27, 46, 0.07), 0 1px 2px rgba(22, 27, 46, 0.04);
   --shadow-lg: 0 18px 40px -12px rgba(22, 27, 46, 0.28);
-  --shadow-focus: 0 0 0 3px rgba(79, 95, 232, 0.35);
+  --shadow-focus: 0 0 0 3px rgba(148, 65, 25, 0.48);
 
   --spacing-sidebar: 256px;
   --spacing-sidebar-collapsed: 76px;
@@ -162,7 +163,6 @@
 
   body {
     @apply bg-bg font-sans text-sm/normal text-text antialiased;
-    font-feature-settings: 'cv11', 'ss01';
   }
 
   button:not(:disabled) {

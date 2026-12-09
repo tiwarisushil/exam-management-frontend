@@ -1,7 +1,8 @@
-import { ArrowRight, Building2, CheckCircle2, ShieldCheck } from 'lucide-react';
+import { ArrowRight, Building2, CheckCircle2 } from 'lucide-react';
 import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
 
+import { BRAND, DEFAULT_THEME_COLOR } from '../config/brand.js';
 import { saasApi } from '../api/client.js';
 import { INDIVIDUAL_LOGIN_PATH } from '../config/individual-navigation.js';
 import { button, card, cn, notice } from '../lib/ui.js';
@@ -30,7 +31,7 @@ export function SaasLanding() {
         slug,
         tagline: '',
         logoUrl: '',
-        themeColor: '#4f5fe8',
+        themeColor: DEFAULT_THEME_COLOR,
         owner: { fullName, email, password },
       });
       setCreated(data.loginPath);
@@ -44,17 +45,19 @@ export function SaasLanding() {
     <main className="min-h-svh bg-bg">
       <header className="border-b border-border bg-surface">
         <div className="mx-auto flex max-w-6xl items-center justify-between gap-4 px-5 py-4 sm:px-8">
-          <a href="/" className="inline-flex items-center gap-2 font-bold">
-            <ShieldCheck size={22} className="text-primary" />
-            Exam Manager
+          <a href="/" aria-label={BRAND.name + ' home'} className="shrink-0">
+            <img src={BRAND.wordmark} alt="" className="h-12 w-auto sm:h-14" />
           </a>
           <div className="flex flex-wrap items-center gap-4">
-          <a href={INDIVIDUAL_LOGIN_PATH} className="text-sm font-medium text-accent-text hover:underline">
-            Individual sign-in
-          </a>
-          <a href="/platform" className="text-sm font-medium text-accent-text hover:underline">
-            Platform sign-in
-          </a>
+            <a
+              href={INDIVIDUAL_LOGIN_PATH}
+              className="text-sm font-medium text-accent-text hover:underline"
+            >
+              Individual sign-in
+            </a>
+            <a href="/platform" className="text-sm font-medium text-accent-text hover:underline">
+              Platform sign-in
+            </a>
           </div>
         </div>
       </header>
@@ -169,7 +172,7 @@ export function SaasLanding() {
                 const factor = 10 ** formatter.resolvedOptions().maximumFractionDigits;
                 return (
                   <article className={card} key={plan._id}>
-                    <Building2 className="text-primary" aria-hidden="true" />
+                    <Building2 className="text-primary-ink" aria-hidden="true" />
                     <h3 className="text-xl font-semibold">{plan.name}</h3>
                     <ul className="grid gap-2 text-sm text-text-muted">
                       <li>Up to {plan.studentLimit} active students</li>

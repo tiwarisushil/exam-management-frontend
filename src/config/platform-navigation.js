@@ -3,7 +3,7 @@ import {
   BookOpen,
   Building2,
   ClipboardList,
-  Gauge,
+  LayoutDashboard,
   GraduationCap,
   Landmark,
   Layers3,
@@ -13,39 +13,42 @@ import {
 } from 'lucide-react';
 
 export const GLOBAL_CURRICULUM_NAVIGATION = [
-  { to: '/admin/subjects', label: 'Subjects', icon: BookCopy },
-  { to: '/topics', label: 'Topics', icon: Tags },
-  { to: '/admin/boards', label: 'Boards', icon: Landmark },
-  { to: '/admin/classes', label: 'Class/Course', icon: GraduationCap },
-  { to: '/admin/recycle-bin', label: 'Recycle bin', icon: Trash2 },
+  { to: '/admin/subjects', color: 'violet', label: 'Subjects', icon: BookCopy },
+  { to: '/topics', color: 'amber', label: 'Topics', icon: Tags },
+  { to: '/admin/boards', color: 'amber', label: 'Boards', icon: Landmark },
+  { to: '/admin/classes', color: 'violet', label: 'Class/Course', icon: GraduationCap },
 ];
 
 export const PLATFORM_NAVIGATION = [
   {
     to: '/',
     label: 'Overview',
-    icon: Gauge,
-    description: 'Organisation activity and exam usage across the platform.',
+    icon: LayoutDashboard,
+    description: 'Platform totals and growth.',
   },
   {
     to: '/organisations',
+    color: 'green',
     label: 'Organisations',
     icon: Building2,
     description: 'Manage organisation access, branding, and billing.',
   },
+  { to: '/individuals', color: 'green', label: 'Individuals', icon: GraduationCap },
   {
     to: '/curriculum',
+    color: 'violet',
     label: 'Global curriculum',
     icon: LibraryBig,
     children: GLOBAL_CURRICULUM_NAVIGATION,
   },
-  { to: '/question-bank', label: 'Global question bank', icon: BookOpen },
-  { to: '/mock-exams', label: 'Platform mocks', icon: ClipboardList },
-  { to: '/individuals', label: 'Individuals', icon: GraduationCap },
+  { to: '/question-bank', color: 'amber', label: 'Global question bank', icon: BookOpen },
+  { to: '/mock-exams', color: 'blue', label: 'Platform mocks', icon: ClipboardList },
   {
     to: '/plans',
+    color: 'green',
     label: 'Plans',
     icon: Layers3,
-    description: 'Manage subscription limits and usage rates.',
+    description: 'Manage organisation subscriptions and individual mock access.',
   },
+  { to: '/admin/recycle-bin', label: 'Recycle bin', icon: Trash2 },
 ];

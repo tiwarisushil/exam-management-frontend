@@ -95,10 +95,14 @@ export const classApi = {
 export const batchApi = {
   list: () => api.get('/batches'),
   create: (name, classIds = []) => api.post('/batches', { name, classIds }),
-  rename: (currentName, name, classIds) => api.patch('/batches', { name, classIds }, { query: { name: currentName } }),
+  rename: (currentName, name, classIds) =>
+    api.patch('/batches', { name, classIds }, { query: { name: currentName } }),
   remove: (name) => api.delete('/batches', { query: { name } }),
   updateStudents: (name, changes) =>
     api.request('/batches/students', { method: 'PUT', query: { name }, body: changes }),
+  teachers: (name) => api.get('/batches/teachers', { query: { name } }),
+  updateTeachers: (name, changes) =>
+    api.request('/batches/teachers', { method: 'PUT', query: { name }, body: changes }),
 };
 
 export const userApi = {
@@ -163,8 +167,6 @@ export const examApi = {
   remove: (id) => api.delete(`/exams/${id}`),
   results: (id, query) => api.get(`/exams/${id}/results`, { query }),
   publishResults: (id) => api.post(`/exams/${id}/publish-results`),
-  itemAnalysis: (id) => api.get(`/exams/${id}/item-analysis`),
-  participation: (id) => api.get(`/exams/${id}/participation`),
   setApplicationsOpen: (id, applicationsOpen) =>
     api.patch(`/exams/${id}/applications-open`, { applicationsOpen }),
   /** CSV download — bypasses the JSON envelope client. */

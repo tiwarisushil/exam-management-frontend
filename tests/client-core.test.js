@@ -42,7 +42,10 @@ describe('api client', () => {
     const store = createSessionTokenStore({ storage, key: 'platform', now: () => now });
     store.set(token);
 
-    assert.equal(createSessionTokenStore({ storage, key: 'platform', now: () => now }).get(), token);
+    assert.equal(
+      createSessionTokenStore({ storage, key: 'platform', now: () => now }).get(),
+      token,
+    );
     now += 60_001;
     assert.equal(createSessionTokenStore({ storage, key: 'platform', now: () => now }).get(), null);
     assert.equal(storage.getItem('platform'), null);

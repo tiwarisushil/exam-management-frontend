@@ -1,7 +1,7 @@
 import { ArrowRight, ClipboardList, Clock3, PlayCircle } from 'lucide-react';
 import { Link } from 'react-router';
 
-import { useAuth } from '../../auth/AuthContext.jsx';
+import { useAuth } from '../../auth/useAuth.js';
 import { EmptyState } from '../../components/EmptyState.jsx';
 import { ErrorNotice } from '../../components/ErrorNotice.jsx';
 import { Spinner } from '../../components/Spinner.jsx';

@@ -56,6 +56,31 @@ export function ExamDonePage() {
     );
   }
 
+  return (
+    <AttemptResultView status={status} resultQuery={resultQuery}>
+      <div className="flex flex-wrap justify-center gap-2">
+        {status?.sourceType === 'mock_exam' && status?.mockExamId ? (
+          <Link to={`/exam/mock/${status.mockExamId}`} className={button('primary')}>
+            Retake mock
+          </Link>
+        ) : null}
+        <Link
+          to="/exam/results"
+          className={button(
+            status?.sourceType === 'mock_exam' && status?.mockExamId ? 'secondary' : 'primary',
+          )}
+        >
+          My results
+        </Link>
+      </div>
+    </AttemptResultView>
+  );
+}
+
+export function AttemptResultView({ status, resultQuery, learnerName, children }) {
+  const scoreReady = status?.status === 'graded' && status.score != null;
+  const inProgress = status?.status === 'in_progress';
+  const HeaderIcon = inProgress ? Clock3 : CheckCircle2;
   const grading =
     status?.status === 'submitted'
       ? 'Grading in progress…'
@@ -71,10 +96,11 @@ export function ExamDonePage() {
   return (
     <div className={`${page} mx-auto max-w-3xl gap-5`}>
       <div className="flex flex-col items-center gap-3 text-center">
-        <CheckCircle2 className="text-tone-green-fg" size={40} aria-hidden="true" />
-        <h1 className={pageTitle}>Exam submitted</h1>
+        <HeaderIcon className="text-tone-green-fg" size={40} aria-hidden="true" />
+        <h1 className={pageTitle}>{inProgress ? 'Exam in progress' : 'Exam submitted'}</h1>
         <p className={muted}>
           {result?.title ?? status?.examTitle ?? 'Your attempt has been recorded.'}
+          {learnerName && ' · ' + learnerName}
         </p>
       </div>
 
@@ -82,7 +108,8 @@ export function ExamDonePage() {
         <p>
           Status: <span className={strong}>{status?.status?.replaceAll('_', ' ')}</span>
         </p>
-        <p className={muted}>{grading}</p>
+        {!inProgress && <p className={muted}>{grading}</p>}
+        {inProgress && <p className={muted}>Started {formatDateTime(status.startAt)}</p>}
         {status?.submittedAt && (
           <p className={muted}>
             <Clock3 size={14} className="mr-1 inline -mt-0.5" aria-hidden="true" />
@@ -116,7 +143,7 @@ export function ExamDonePage() {
               Question review
             </h2>
             <p className={cn(muted, small, 'mt-1')}>
-              Your answer vs the correct answer for each question.
+              {learnerName ? 'Learner answers' : 'Your answers'} compared with the correct answers.
             </p>
           </div>
 
@@ -137,29 +164,19 @@ export function ExamDonePage() {
           ) : (
             <ol className="flex flex-col gap-3">
               {items.map((item, index) => (
-                <QuestionReviewItem key={item.questionId} item={item} number={index + 1} />
+                <QuestionReviewItem
+                  key={item.questionId}
+                  item={item}
+                  number={index + 1}
+                  answerLabel={learnerName ? 'Learner answer' : 'Your answer'}
+                />
               ))}
             </ol>
           )}
         </section>
       )}
 
-      <div className="flex flex-wrap justify-center gap-2">
-        {status?.sourceType === 'mock_exam' && status?.mockExamId ? (
-          <Link to={`/exam/mock/${status.mockExamId}`} className={button('primary')}>
-            Retake mock
-          </Link>
-        ) : null}
-        <Link to="/exam/results" className={button('secondary')}>
-          My results
-        </Link>
-        <Link
-          to="/exam/exams"
-          className={button(status?.sourceType === 'mock_exam' ? 'secondary' : 'primary')}
-        >
-          Back to your exams
-        </Link>
-      </div>
+      {children}
     </div>
   );
 }
@@ -173,7 +190,7 @@ function Count({ label, value, toneClass }) {
   );
 }
 
-function QuestionReviewItem({ item, number }) {
+function QuestionReviewItem({ item, number, answerLabel }) {
   const meta = STATUS_META[item.status] ?? STATUS_META.unanswered;
 
   return (
@@ -191,10 +208,7 @@ function QuestionReviewItem({ item, number }) {
       </div>
 
       {item.stem ? (
-        <div
-          className="prose-exam text-[14.5px] leading-snug text-text"
-          dangerouslySetInnerHTML={{ __html: sanitizeStem(item.stem) }}
-        />
+        <RichText className="prose-exam text-[14.5px] leading-snug text-text" html={item.stem} />
       ) : (
         <p className={muted}>Image / media question</p>
       )}
@@ -202,7 +216,7 @@ function QuestionReviewItem({ item, number }) {
 
       <dl className="grid gap-2 border-t border-border pt-3 sm:grid-cols-2">
         <div>
-          <dt className={cn(muted, small)}>Your answer</dt>
+          <dt className={cn(muted, small)}>{answerLabel}</dt>
           <dd className="mt-1 text-[14px]">{formatAnswer(item.yourAnswer, item) || '—'}</dd>
         </div>
         <div>
@@ -281,11 +295,4 @@ function typeLabel(type) {
       fill_blank: 'Fill blank',
     }[type] ?? type
   );
-}
-
-function sanitizeStem(html = '') {
-  return String(html)
-    .replace(/<script[\s\S]*?>[\s\S]*?<\/script>/gi, '')
-    .replace(/\son\w+="[^"]*"/gi, '')
-    .replace(/\son\w+='[^']*'/gi, '');
 }

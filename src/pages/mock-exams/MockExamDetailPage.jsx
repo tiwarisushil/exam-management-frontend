@@ -16,14 +16,14 @@ import { useNavigate, useParams, useSearchParams } from 'react-router';
 import { useBreadcrumbTitle } from '../../layout/breadcrumb-title.js';
 import { MockMetadataPanel } from './MockMetadataPanel.jsx';
 import { isPlatform } from '../../config/organisation.js';
-import { PERMISSIONS, useAuth } from '../../auth/AuthContext.jsx';
+import { PERMISSIONS, useAuth } from '../../auth/useAuth.js';
 import { ConfirmDialog } from '../../components/ConfirmDialog.jsx';
 import { DetailEditToggle } from '../../components/DetailEditToggle.jsx';
 import { EmptyState } from '../../components/EmptyState.jsx';
 import { FullPageState } from '../../components/FullPageState.jsx';
 import { StatusBadge } from '../../components/StatusBadge.jsx';
 import { Tabs } from '../../components/Tabs.jsx';
-import { useToast } from '../../components/Toast.jsx';
+import { useToast } from '../../components/useToast.js';
 import { useClassCatalog, useSubjectCatalog } from '../../features/admin/queries.js';
 import { ExamDetailsForm } from '../../features/exams/ExamDetailsForm.jsx';
 import {
@@ -94,7 +94,9 @@ export function MockExamDetailPage() {
 function MockExamWorkspace({ mockExam }) {
   const [params, setParams] = useSearchParams();
   const [paperPanel, setPaperPanel] = useState(null);
-  const tab = TAB_VALUES.includes(params.get('tab')) ? params.get('tab') : 'details';
+  const { user } = useAuth();
+  const allowedTabs = user.role === 'teacher' ? ['details', 'paper'] : TAB_VALUES;
+  const tab = allowedTabs.includes(params.get('tab')) ? params.get('tab') : 'details';
   const isDraft = mockExam.status === 'draft';
   const failing = mockExam.readiness.checks.filter((check) => !check.passed).length;
   const savePaper = useSetMockExamPaper(mockExam.id);
@@ -115,7 +117,7 @@ function MockExamWorkspace({ mockExam }) {
     },
     { value: 'access', label: isPlatform ? 'Plans & access' : 'Audience', icon: Settings2 },
     ...(!isPlatform ? [{ value: 'landing', label: 'Landing', icon: LayoutTemplate }] : []),
-  ];
+  ].filter((item) => allowedTabs.includes(item.value));
 
   return (
     <div className={page}>
@@ -183,14 +185,16 @@ function MockExamWorkspace({ mockExam }) {
           savePaper={savePaper}
         />
       </div>
-      <div hidden={tab !== 'publish'}>
-        <PublishPanel
-          mockExam={mockExam}
-          goTo={(value) => setParams({ tab: value }, { replace: true })}
-        />
-      </div>
+      {allowedTabs.includes('publish') && (
+        <div hidden={tab !== 'publish'}>
+          <PublishPanel
+            mockExam={mockExam}
+            goTo={(value) => setParams({ tab: value }, { replace: true })}
+          />
+        </div>
+      )}
       {tab === 'access' && <MockMetadataPanel mock={mockExam} />}
-      {!isPlatform && (
+      {!isPlatform && allowedTabs.includes('landing') && (
         <div hidden={tab !== 'landing'}>
           <LandingPanel mockExam={mockExam} />
         </div>
@@ -201,7 +205,8 @@ function MockExamWorkspace({ mockExam }) {
 
 function DetailsPanel({ mockExam, canEdit }) {
   const toast = useToast();
-  const subjects = useSubjectCatalog();
+  const { user: author } = useAuth();
+  const subjects = useSubjectCatalog({ assignedOnly: author.role === 'teacher' });
   const classes = useClassCatalog();
   const update = useUpdateMockExam(mockExam.id);
   const [editing, setEditing] = useState(false);

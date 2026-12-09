@@ -78,8 +78,8 @@ function TrueFalse({ value, onChange, disabled, name }) {
             key={String(option.key)}
             className={cn(
               checkLine,
-              'rounded-md border px-3 py-2.5',
-              on ? 'border-primary bg-primary-soft' : 'border-border bg-surface',
+              'cursor-pointer rounded-sm px-2 py-2.5',
+              on ? 'bg-primary-soft' : 'hover:bg-surface-muted',
               disabled && 'opacity-60',
             )}
           >
@@ -119,10 +119,8 @@ function OptionList({ options, value, onChange, disabled, multiple, name }) {
           <li key={option.key}>
             <label
               className={cn(
-                'flex cursor-pointer items-start gap-3 rounded-md border px-3 py-2.5',
-                on
-                  ? 'border-primary bg-primary-soft'
-                  : 'border-border bg-surface hover:bg-surface-muted',
+                'flex cursor-pointer items-start gap-3 rounded-sm px-2 py-2.5',
+                on ? 'bg-primary-soft' : 'hover:bg-surface-muted',
                 disabled && 'pointer-events-none opacity-60',
               )}
             >

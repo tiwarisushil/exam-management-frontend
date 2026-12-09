@@ -14,12 +14,12 @@ npm run dev                   # http://localhost:5173
 
 Open `/platform` to sign in with the seeded super-admin and provision an organisation. Organisation accounts use `/<slug>/login`. Student registration, password recovery and all workspace routes share that organisation prefix.
 
-| Script | Purpose |
-| --- | --- |
-| `npm run dev` | Dev server on port 5173 |
+| Script                      | Purpose                                                |
+| --------------------------- | ------------------------------------------------------ |
+| `npm run dev`               | Dev server on port 5173                                |
 | `npm run build` / `preview` | Production bundle in `dist/` and a local preview of it |
-| `npm test` | Unit tests (Node test runner, no browser needed) |
-| `npm run lint` / `format` | ESLint and Prettier, same style as the backend |
+| `npm test`                  | Unit tests (Node test runner, no browser needed)       |
+| `npm run lint` / `format`   | ESLint and Prettier, same style as the backend         |
 
 ## How it talks to the API
 
@@ -31,7 +31,7 @@ The browser calls the backend directly at `VITE_API_BASE_URL` (full URL includin
   credentials.
 - Every request uses `credentials: 'include'`, so the httpOnly refresh cookie (scoped to
   `/api/v1/auth`, `SameSite=Strict`) travels cross-origin. This works because
-  `localhost:5173` and `localhost:4100` are the same *site*; ports do not count. In
+  `localhost:5173` and `localhost:4100` are the same _site_; ports do not count. In
   production the SPA and API must likewise share a registrable domain (e.g.
   `app.example.com` and `api.example.com`), and the cookie is `Secure`, so HTTPS is required.
 
@@ -58,31 +58,31 @@ rules.
 
 ### Admin and moderator
 
-| Route | Screen | Backend calls |
-| --- | --- | --- |
-| `/admin` | Overview: KPIs, "needs attention" gaps, 8-week authoring trend, bank composition, most active teachers, upcoming exams | `GET /admin/overview` |
-| `/admin/teachers` | Teacher metrics table (search, subject, status, sort) and **Add teacher** dialog with a generated temporary password | `GET /admin/teachers`, `POST /users` |
-| `/admin/teachers/:id` | Edit name and subjects, reset password, disable or enable, view and end sessions | `/users/{id}`, `/users/{id}/sessions`, `/users/{id}/revoke-sessions` |
-| `/admin/subjects` | Subject cards with teacher and question counts; **Add subject** | `GET /admin/subjects`, `POST /subjects` |
-| `/admin/subjects/:id` | Edit, archive or restore, and **assign teachers** | `/subjects/{id}`, `PUT /subjects/{id}/teachers` |
-| `/admin/question-types` | Turn question types on or off for new questions | `/settings/question-types` |
-| `/exams` | Exams by status, search and subject | `GET /exams` |
-| `/exams/new` | Step 1: details, window, duration and rules | `POST /exams` |
-| `/exams/:id` | Tabs: **Details**, **Paper** (pick questions, order, per-exam marks), **Students** (batches and individual students), **Publish** (readiness checklist, publish or unpublish) | `/exams/{id}`, `/questions`, `/exams/{id}/assignments`, `/exams/batches`, `/exams/{id}/publish` |
+| Route                   | Screen                                                                                                                                                                        | Backend calls                                                                                   |
+| ----------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------- |
+| `/admin`                | Overview: KPIs, "needs attention" gaps, 8-week authoring trend, bank composition, most active teachers, upcoming exams                                                        | `GET /admin/overview`                                                                           |
+| `/admin/teachers`       | Teacher metrics table (search, subject, status, sort) and **Add teacher** dialog with a generated temporary password                                                          | `GET /admin/teachers`, `POST /users`                                                            |
+| `/admin/teachers/:id`   | Edit name and subjects, reset password, disable or enable, view and end sessions                                                                                              | `/users/{id}`, `/users/{id}/sessions`, `/users/{id}/revoke-sessions`                            |
+| `/admin/subjects`       | Subject cards with teacher and question counts; **Add subject**                                                                                                               | `GET /admin/subjects`, `POST /subjects`                                                         |
+| `/admin/subjects/:id`   | Edit, archive or restore, and **assign teachers**                                                                                                                             | `/subjects/{id}`, `PUT /subjects/{id}/teachers`                                                 |
+| `/admin/question-types` | Turn question types on or off for new questions                                                                                                                               | `/settings/question-types`                                                                      |
+| `/exams`                | Exams by status, search and subject                                                                                                                                           | `GET /exams`                                                                                    |
+| `/exams/new`            | Step 1: details, window, duration and rules                                                                                                                                   | `POST /exams`                                                                                   |
+| `/exams/:id`            | Tabs: **Details**, **Paper** (pick questions, order, per-exam marks), **Students** (batches and individual students), **Publish** (readiness checklist, publish or unpublish) | `/exams/{id}`, `/questions`, `/exams/{id}/assignments`, `/exams/batches`, `/exams/{id}/publish` |
 
 Moderators get the exam screens and a read-only question bank. Individual student
 assignment needs `user:manage`, so moderators assign by batch.
 
 ### Teacher
 
-| Route | Screen | Backend calls |
-| --- | --- | --- |
-| `/login` | Email and password login | `POST /auth/login` |
-| `/dashboard` | Greeting, last-edited question, teaching scope, counts by type, subject and difficulty | `/questions/stats`, `/questions`, `/profile/subjects` |
-| `/question-bank` | Search and filter by subject, type, difficulty, author, status; paginated | `GET /questions` |
-| `/question-bank/new` | Create any of the four question types | `POST /questions` |
-| `/question-bank/:id` | Edit, deactivate or reactivate; read-only for moderators | `GET`, `PATCH`, `DELETE /questions/{id}` |
-| `/profile` | Name, teaching scope, permissions, password change, active sessions | `/profile`, `/auth/change-password`, `/auth/sessions`, `/auth/logout-all` |
+| Route                | Screen                                                                                 | Backend calls                                                             |
+| -------------------- | -------------------------------------------------------------------------------------- | ------------------------------------------------------------------------- |
+| `/login`             | Email and password login                                                               | `POST /auth/login`                                                        |
+| `/dashboard`         | Greeting, last-edited question, teaching scope, counts by type, subject and difficulty | `/questions/stats`, `/questions`, `/profile/subjects`                     |
+| `/question-bank`     | Search and filter by subject, type, difficulty, author, status; paginated              | `GET /questions`                                                          |
+| `/question-bank/new` | Create any of the four question types                                                  | `POST /questions`                                                         |
+| `/question-bank/:id` | Edit, deactivate or reactivate; read-only for moderators                               | `GET`, `PATCH`, `DELETE /questions/{id}`                                  |
+| `/profile`           | Name, teaching scope, permissions, password change, active sessions                    | `/profile`, `/auth/change-password`, `/auth/sessions`, `/auth/logout-all` |
 
 Behaviour worth knowing:
 

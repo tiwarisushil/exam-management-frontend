@@ -11,7 +11,7 @@ import {
   individualLoginHref,
 } from '../config/individual-navigation.js';
 import { ApiError } from '../api/client.js';
-import { homePathFor, useAuth } from '../auth/AuthContext.jsx';
+import { homePathFor, useAuth } from '../auth/useAuth.js';
 import { Field } from '../components/Field.jsx';
 import { FullPageState } from '../components/FullPageState.jsx';
 import { BRAND } from '../config/brand.js';
@@ -93,18 +93,7 @@ export function LoginPage() {
             className="organisation-login__identity"
             aria-label={brand.name + ' home'}
           >
-            {brand.logoUrl ? (
-              <img src={brand.logoUrl} alt="" />
-            ) : (
-              <span aria-hidden="true">
-                {brand.name
-                  .trim()
-                  .split(/\s+/)
-                  .slice(0, 2)
-                  .map((word) => word[0])
-                  .join('')}
-              </span>
-            )}
+            <img src={brand.logoUrl || BRAND.wordmark} alt="" />
           </Link>
           <div className="organisation-login__heading">
             <p>{brand.name}</p>

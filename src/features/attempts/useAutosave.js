@@ -173,7 +173,9 @@ export function useAutosave(
         return;
       }
       if (!ok) {
-        throw error ?? new Error('Your latest answers could not be saved. Reconnect and try again.');
+        throw (
+          error ?? new Error('Your latest answers could not be saved. Reconnect and try again.')
+        );
       }
     }
   }, [flush]);

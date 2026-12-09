@@ -74,7 +74,10 @@ export function QuestionView({
                 <span className={cn(muted, small)}>Boards</span>
                 <ul className="flex flex-wrap gap-1.5">
                   {boardLabels.map((item) => (
-                    <li key={item.id ?? item.label} className={cn(codeChip, 'bg-surface-muted text-text-muted')}>
+                    <li
+                      key={item.id ?? item.label}
+                      className={cn(codeChip, 'bg-surface-muted text-text-muted')}
+                    >
                       {item.label}
                     </li>
                   ))}
@@ -232,7 +235,10 @@ function StemMedia({ media = [] }) {
 
 function ChoicePreview({ options, optionsInImage, multiple, showKey }) {
   return (
-    <ul className="flex flex-col gap-2" aria-label={multiple ? 'Options (multi correct)' : 'Options'}>
+    <ul
+      className="flex flex-col gap-2"
+      aria-label={multiple ? 'Options (multi correct)' : 'Options'}
+    >
       {options.map((option, index) => {
         const key = String.fromCharCode(97 + index);
         const correct = showKey && option.correct;
@@ -242,24 +248,22 @@ function ChoicePreview({ options, optionsInImage, multiple, showKey }) {
             key={option.uid ?? key}
             className={cn(
               'flex items-start gap-3 rounded-md border px-3 py-2.5',
-              correct
-                ? 'border-tone-green-fg/35 bg-tone-green-bg'
-                : 'border-border bg-surface',
+              correct ? 'border-tone-green-fg/35 bg-tone-green-bg' : 'border-border bg-surface',
             )}
           >
             <span
               className={cn(
                 'mt-0.5 inline-flex size-6 shrink-0 items-center justify-center rounded-full text-[11px] font-bold',
-                correct
-                  ? 'bg-tone-green-fg text-on-primary'
-                  : 'bg-surface-muted text-text-muted',
+                correct ? 'bg-tone-green-fg text-on-primary' : 'bg-surface-muted text-text-muted',
               )}
               aria-hidden="true"
             >
               {correct ? <Check size={14} strokeWidth={3} /> : key.toUpperCase()}
             </span>
             <div className="flex min-w-0 flex-1 flex-col gap-2">
-              {hasText && <RichText inline html={option.text} className="text-[14.5px] leading-snug" />}
+              {hasText && (
+                <RichText inline html={option.text} className="text-[14.5px] leading-snug" />
+              )}
               {option.image?.url && (
                 <img
                   src={imageUrl(option.image.url, 360)}
@@ -268,7 +272,9 @@ function ChoicePreview({ options, optionsInImage, multiple, showKey }) {
                 />
               )}
               {!hasText && !option.image?.url && (
-                <span className={muted}>{optionsInImage ? 'Option ' + key.toUpperCase() : 'Empty option'}</span>
+                <span className={muted}>
+                  {optionsInImage ? 'Option ' + key.toUpperCase() : 'Empty option'}
+                </span>
               )}
             </div>
             {correct && (
@@ -295,9 +301,7 @@ function TrueFalsePreview({ answer, showKey }) {
             key={String(option.key)}
             className={cn(
               'flex items-center gap-3 rounded-md border px-3 py-2.5',
-              correct
-                ? 'border-tone-green-fg/35 bg-tone-green-bg'
-                : 'border-border bg-surface',
+              correct ? 'border-tone-green-fg/35 bg-tone-green-bg' : 'border-border bg-surface',
             )}
           >
             <span
@@ -320,7 +324,9 @@ function TrueFalsePreview({ answer, showKey }) {
 function BlankPreview({ blanks, showKey }) {
   if (!showKey) {
     return (
-      <p className={cn(muted, 'rounded-md border border-dashed border-border px-3 py-3 text-[14px]')}>
+      <p
+        className={cn(muted, 'rounded-md border border-dashed border-border px-3 py-3 text-[14px]')}
+      >
         Students type their answer into a blank field. Accepted answers are hidden from you.
       </p>
     );

@@ -1,5 +1,6 @@
 import { Breadcrumbs } from '../layout/Breadcrumbs.jsx';
-import { ArrowLeft, ArrowRight, Eye, EyeOff, ShieldCheck } from 'lucide-react';
+import { ArrowRight, Eye, EyeOff } from 'lucide-react';
+import { BRAND } from '../config/brand.js';
 import { useState } from 'react';
 
 import { Field } from '../components/Field.jsx';
@@ -10,20 +11,18 @@ export function PlatformLogin({ onSubmit, busy, message }) {
   const input = cn(control, 'h-12 rounded-xl px-4 text-base');
 
   return (
-    <main className="relative isolate grid min-h-svh place-items-center overflow-hidden bg-[#101524] px-5 py-10 text-white sm:px-10">
+    <main className="relative isolate grid min-h-svh place-items-center overflow-hidden bg-hero px-5 py-10 text-white sm:px-10">
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute inset-0 -z-10 bg-[radial-gradient(ellipse_at_18%_22%,#303b72_0%,transparent_54%),radial-gradient(ellipse_at_85%_90%,#19394a_0%,transparent_52%)]"
+        className="pointer-events-none absolute inset-0 -z-10 bg-[radial-gradient(ellipse_at_18%_22%,var(--color-hero-raised),transparent_60%)]"
       />
       <div className="grid w-full max-w-[27rem] grid-cols-[minmax(0,1fr)] items-center gap-8 lg:max-w-5xl lg:grid-cols-[minmax(0,1fr)_27rem] lg:gap-16">
         <section className="grid justify-items-start gap-4 lg:gap-6">
-          <div className="grid size-12 place-items-center rounded-2xl border border-white/20 bg-white/10 text-[#d7deff]">
-            <ShieldCheck size={24} aria-hidden="true" />
-          </div>
+          <img src={BRAND.wordmark} alt={BRAND.name} className="h-16 rounded-md bg-white px-2" />
           <h1 className="max-w-[12ch] text-4xl leading-[1.05] font-semibold tracking-[-0.055em] [overflow-wrap:anywhere] sm:text-5xl lg:text-6xl">
             Platform administration
           </h1>
-          <p className="max-w-[34ch] text-sm leading-relaxed text-[#c7d0e5] sm:text-base">
+          <p className="max-w-[34ch] text-sm leading-relaxed text-hero-muted sm:text-base">
             Manage organisations, pricing, and billing with your Super-admin account.
           </p>
         </section>
@@ -83,15 +82,6 @@ export function PlatformLogin({ onSubmit, busy, message }) {
               <ArrowRight size={17} aria-hidden="true" />
             </button>
           </form>
-          <div className="mt-6 border-t border-border pt-5">
-            <a
-              className="inline-flex items-center gap-2 text-sm font-semibold text-accent-text hover:underline"
-              href="/"
-            >
-              <ArrowLeft size={16} aria-hidden="true" />
-              Go to organisation sign-in
-            </a>
-          </div>
         </section>
       </div>
     </main>

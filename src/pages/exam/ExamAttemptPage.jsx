@@ -1,15 +1,16 @@
+import { ExamCameraPreview } from '../../features/attempts/ExamCameraPreview.jsx';
 import { RichText } from '../../components/RichText.jsx';
 import { AlertTriangle, Flag, X } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useBlocker, useNavigate, useParams } from 'react-router';
 
 import { useBreadcrumbTitle } from '../../layout/breadcrumb-title.js';
-import { EXAM_LOCKDOWN_ENABLED } from '../../config/feature-flags.js';
+import { EXAM_CAMERA_PREVIEW_ENABLED, EXAM_LOCKDOWN_ENABLED } from '../../config/feature-flags.js';
 import { ApiError } from '../../api/client.js';
 import { ConfirmDialog } from '../../components/ConfirmDialog.jsx';
 import { ErrorNotice } from '../../components/ErrorNotice.jsx';
 import { Spinner } from '../../components/Spinner.jsx';
-import { useToast } from '../../components/Toast.jsx';
+import { useToast } from '../../components/useToast.js';
 import { AnswerWidget, QuestionMedia } from '../../features/attempts/AnswerWidgets.jsx';
 import {
   useAttemptPaper,
@@ -20,7 +21,7 @@ import { useAttemptHeartbeat } from '../../features/attempts/useAttemptHeartbeat
 import { useAutosave } from '../../features/attempts/useAutosave.js';
 import { useExamLockdown } from '../../features/attempts/useExamLockdown.js';
 import { useExamTimer } from '../../features/attempts/useExamTimer.js';
-import { badge, badgeMuted, button, card, cn, muted, page, strong } from '../../lib/ui.js';
+import { badge, button, card, cn, muted } from '../../lib/ui.js';
 import './exam-attempt.css';
 
 const DEFAULT_WARNING_LIMIT = 3;
@@ -53,7 +54,7 @@ export function ExamAttemptPage() {
   const questions = paper?.questions ?? [];
   const sections = paper?.sections ?? [];
   const [index, setIndex] = useState(0);
-  const [showInstructions, setShowInstructions] = useState(true);
+  const [showInstructions, setShowInstructions] = useState(false);
   const questionPanel = useRef(null);
   const current = questions[index];
 
@@ -93,7 +94,7 @@ export function ExamAttemptPage() {
       }
 
       try {
-        // Best-effort flush — never block auto-submit if saves already timed out.
+        // Best-effort flush â€” never block auto-submit if saves already timed out.
         try {
           await flushNow();
         } catch (error) {
@@ -125,10 +126,10 @@ export function ExamAttemptPage() {
         toast.error(
           auto
             ? reason === 'integrity_warnings'
-              ? 'Third warning — submit failed'
+              ? 'Third warning â€” submit failed'
               : reason === 'fullscreen_exit'
-                ? 'Left fullscreen — submit failed'
-                : 'Time is up — submit failed'
+                ? 'Left fullscreen â€” submit failed'
+                : 'Time is up â€” submit failed'
             : 'Could not submit',
           message,
         );
@@ -311,8 +312,11 @@ export function ExamAttemptPage() {
   const paperInstructions = String(paper.instructions ?? '').trim();
 
   return (
-    <div className={cn(page, 'live-exam gap-4')}>
-      {lockedOut || (EXAM_LOCKDOWN_ENABLED && exitWarningOpen) || autoSubmitting ? (
+    <div className="live-exam flex w-full flex-col gap-4" data-fullscreen={lockdown.isFullscreen}>
+      {lockedOut ||
+      lockdown.needsFullscreen ||
+      (EXAM_LOCKDOWN_ENABLED && exitWarningOpen) ||
+      autoSubmitting ? (
         <ExamLockdownOverlay
           needFullscreen={lockdown.needsFullscreen && !lockedOut}
           submitting={autoSubmitting && !lockedOut}
@@ -335,22 +339,10 @@ export function ExamAttemptPage() {
         />
       ) : null}
 
-      <header
-        className={`${card} live-exam__toolbar sticky top-14 z-30 gap-3 py-3 sm:flex-row sm:items-center sm:justify-between`}
-      >
+      <header className="live-exam__toolbar sticky top-14 z-30 flex flex-wrap items-center justify-between gap-x-6 gap-y-3 border-b border-border bg-surface px-4 py-3 text-text sm:px-6">
         <div className="min-w-0">
-          <h1 className="truncate text-[16px] font-[650]">{paper.title}</h1>
-          <p className={`${muted} text-[12.5px]`}>
-            Question {index + 1} of {questions.length}
-            <span className="mx-1.5">·</span>
-            {answeredCount} answered
-            {flaggedCount > 0 ? (
-              <>
-                <span className="mx-1.5">·</span>
-                {flaggedCount} flagged
-              </>
-            ) : null}
-            <span className="mx-1.5">·</span>
+          <h1 className="truncate text-xl font-semibold tracking-tight">{paper.title}</h1>
+          <p className="mt-1 text-xs text-text-muted">
             <SaveLabel state={saveState} lastSavedAt={lastSavedAt} online={heartbeat.online} />
           </p>
         </div>
@@ -371,21 +363,33 @@ export function ExamAttemptPage() {
           <span
             className={cn(
               badge,
-              'live-exam__timer font-mono text-[13px] tabular-nums',
-              timer.urgent ? 'border-danger-border bg-danger-soft text-danger-ink' : badgeMuted,
+              'live-exam__timer lg:hidden font-mono text-[13px] tabular-nums',
+              timer.urgent
+                ? 'border-danger-border bg-danger-soft text-danger-ink'
+                : 'border-border bg-surface-muted text-text',
             )}
             aria-live="polite"
           >
             <span className="live-exam__timer-label">Time left</span>
             {timer.label}
           </span>
+          {paperInstructions && (
+            <button
+              type="button"
+              className={button('secondary', 'sm')}
+              aria-expanded={showInstructions}
+              onClick={() => setShowInstructions((open) => !open)}
+            >
+              Instructions
+            </button>
+          )}
           <button
             type="button"
             className={button('primary', 'sm')}
             onClick={() => setConfirmSubmit(true)}
             disabled={!inProgress || submit.isPending}
           >
-            Submit
+            Review and submit
           </button>
         </div>
       </header>
@@ -415,35 +419,70 @@ export function ExamAttemptPage() {
         </section>
       ) : null}
 
-      {!showInstructions && paperInstructions ? (
-        <button
-          type="button"
-          className="shrink-0 self-start text-[13px] font-semibold text-accent-text hover:underline"
-          onClick={() => setShowInstructions(true)}
-        >
-          Show instructions
-        </button>
-      ) : null}
-
       <div className="live-exam__layout grid grid-cols-[minmax(0,1fr)] gap-4">
+        <aside
+          className={cn(
+            'live-exam__overview order-last min-w-0 flex-col gap-5 overflow-y-auto bg-surface p-4 lg:order-none lg:flex',
+            EXAM_CAMERA_PREVIEW_ENABLED && inProgress && !lockedOut && !autoSubmitting
+              ? 'flex'
+              : 'hidden',
+          )}
+          aria-label="Exam overview"
+        >
+          <div className="hidden border-b border-border pb-4 lg:block">
+            <p className="text-xs font-medium text-text-muted">Time remaining</p>
+            <p
+              className={cn(
+                'mt-1 font-mono text-2xl font-semibold tabular-nums',
+                timer.urgent && 'text-danger-ink',
+              )}
+            >
+              {timer.label}
+            </p>
+          </div>
+          <dl className="hidden space-y-2.5 text-sm lg:block">
+            {Object.entries({
+              'Total questions': questions.length,
+              Answered: answeredCount,
+              Unanswered: unansweredCount,
+              Flagged: flaggedCount,
+            }).map(([label, count]) => (
+              <div key={label} className="flex justify-between gap-2">
+                <dt className="text-text-muted">{label}</dt>
+                <dd className="font-medium tabular-nums">{count}</dd>
+              </div>
+            ))}
+          </dl>
+          {EXAM_CAMERA_PREVIEW_ENABLED && inProgress && !lockedOut && !autoSubmitting && (
+            <ExamCameraPreview key={attemptId} />
+          )}
+        </aside>
         <QuestionNavigator
           questions={questions}
           sections={sections}
           index={index}
           answers={answers}
+          answeredCount={answeredCount}
           flaggedIds={flaggedIds}
           onSelect={setIndex}
         />
 
-        <article ref={questionPanel} className={`${card} live-exam__question min-w-0 gap-4`}>
-          <div className="flex items-start justify-between gap-3">
-            <p className={`${muted} text-[12.5px]`}>
-              <span className={strong}>Q{index + 1}</span>
-              <span className="mx-1.5">·</span>
-              {labelForType(current.type)}
-              <span className="mx-1.5">·</span>
-              {current.marks} mark{current.marks === 1 ? '' : 's'}
-            </p>
+        <article
+          ref={questionPanel}
+          className="live-exam__question flex min-w-0 flex-col gap-4 px-1 py-2 sm:px-2"
+        >
+          <div className="flex items-center justify-between gap-3 border-b border-border pb-3">
+            <div>
+              <h2 className="text-base font-semibold tracking-tight sm:text-lg">
+                Question {index + 1}
+                <span className="ml-1.5 text-sm font-normal text-text-muted">
+                  of {questions.length}
+                </span>
+              </h2>
+              <p className="mt-1 text-xs text-text-muted">
+                {labelForType(current.type)} · {current.marks} mark{current.marks === 1 ? '' : 's'}
+              </p>
+            </div>
             <button
               type="button"
               className={cn(
@@ -466,7 +505,7 @@ export function ExamAttemptPage() {
           ) : null}
 
           <div
-            className="prose-exam text-[15px] leading-relaxed text-text"
+            className="prose-exam rounded-md border border-border bg-surface px-4 py-4 text-base leading-relaxed text-text sm:px-5"
             dangerouslySetInnerHTML={{ __html: sanitizeStem(current.stem) }}
           />
           <div className="live-exam__response flex min-w-0 flex-col gap-4">
@@ -607,7 +646,7 @@ function ExamLockdownOverlay({
             </button>
           ) : (
             <p className="text-[13px] text-red-100/80" aria-live="polite">
-              Saving and submitting…
+              Saving and submittingâ€¦
             </p>
           )}
         </div>
@@ -616,7 +655,7 @@ function ExamLockdownOverlay({
   }
 
   const title = submitting
-    ? 'Submitting…'
+    ? 'Submittingâ€¦'
     : exitWarning
       ? `Warning ${warningCount} of ${warningLimit}`
       : needFullscreen
@@ -630,7 +669,7 @@ function ExamLockdownOverlay({
         ? `You switched away from the exam tab. This is warning ${warningCount} of ${warningLimit}. ${remaining} warning${remaining === 1 ? '' : 's'} left before the exam is locked and submitted.${needFullscreen ? ' Click anywhere to return to fullscreen.' : ' Stay on this tab until you submit.'}`
         : `You left fullscreen. This is warning ${warningCount} of ${warningLimit}. ${remaining} warning${remaining === 1 ? '' : 's'} left before the exam is locked and submitted. Click anywhere to return to fullscreen.`
       : needFullscreen
-        ? 'This exam only runs in browser fullscreen. Click anywhere (or press a key) to return — then stay in fullscreen until you submit.'
+        ? 'This exam only runs in browser fullscreen. Click anywhere (or press a key) to return â€” then stay in fullscreen until you submit.'
         : 'Developer tools appear to be open. Close them to continue the exam.';
 
   return (
@@ -688,7 +727,7 @@ function ExamLockdownOverlay({
             onClick={() => onDismissWarning?.()}
             onPointerDown={(event) => event.stopPropagation()}
           >
-            I understand — continue exam
+            I understand â€” continue exam
           </button>
         ) : null}
       </div>
@@ -697,19 +736,27 @@ function ExamLockdownOverlay({
 }
 
 const navigatorColors = {
-  answered: 'border-tone-green-fg/30 bg-tone-green-bg text-tone-green-fg',
-  unanswered: 'border-border bg-surface-muted text-text',
-  flagged: 'border-tone-amber-fg/40 bg-tone-amber-bg text-tone-amber-fg',
+  answered: 'bg-tone-green-bg text-tone-green-fg',
+  unanswered: 'text-text-muted',
+  flagged: 'bg-tone-amber-bg text-tone-amber-fg',
 };
-const currentRing = 'ring-2 ring-primary ring-offset-1 ring-offset-surface';
+const currentRing = 'ring-2 ring-primary ring-offset-1';
 const navigatorKey = {
-  Current: cn('border-transparent', currentRing),
+  Current: currentRing,
   Answered: navigatorColors.answered,
-  Unanswered: navigatorColors.unanswered,
+  Unanswered: 'ring-1 ring-inset ring-border',
   Flagged: navigatorColors.flagged,
 };
 
-function QuestionNavigator({ questions, sections, index, answers, flaggedIds, onSelect }) {
+function QuestionNavigator({
+  questions,
+  sections,
+  index,
+  answers,
+  answeredCount,
+  flaggedIds,
+  onSelect,
+}) {
   const scroller = useRef(null);
   useEffect(() => {
     const panel = scroller.current;
@@ -742,13 +789,26 @@ function QuestionNavigator({ questions, sections, index, answers, flaggedIds, on
 
   return (
     <nav
-      className={cn(card, 'live-exam__navigator min-w-0 gap-3 p-3')}
+      className="live-exam__navigator flex min-w-0 flex-col gap-3 bg-surface px-4 py-4"
       aria-label="Question navigator"
     >
-      <h2 className="shrink-0 px-1 text-sm font-semibold">Questions</h2>
+      <div className="shrink-0 space-y-2 px-1">
+        <div className="flex items-baseline justify-between gap-2">
+          <h2 className="text-sm font-semibold">Questions</h2>
+          <span className="text-xs tabular-nums text-text-muted">
+            {answeredCount}/{questions.length} answered
+          </span>
+        </div>
+        <progress
+          aria-label="Questions answered"
+          className="live-exam__progress"
+          value={answeredCount}
+          max={questions.length}
+        />
+      </div>
       <div
         ref={scroller}
-        className="live-exam__navigator-groups grid max-h-[min(36dvh,17rem)] content-start gap-2 overflow-y-auto p-1"
+        className="live-exam__navigator-groups grid max-h-[min(36dvh,17rem)] content-start gap-4 overflow-y-auto p-1"
       >
         {visible.map(({ title, items }) => {
           const active = items.some(({ position }) => position === index);
@@ -756,14 +816,7 @@ function QuestionNavigator({ questions, sections, index, answers, flaggedIds, on
             <section
               key={items[0].questionId}
               aria-label={showSections ? title : undefined}
-              className={
-                showSections
-                  ? cn(
-                      'min-w-0 rounded-md border p-2',
-                      active ? 'border-primary-soft-border bg-primary-soft/35' : 'border-border',
-                    )
-                  : 'min-w-0'
-              }
+              className={showSections ? 'min-w-0 border-t border-border pt-3' : 'min-w-0'}
             >
               {showSections && (
                 <div className="mb-2 flex items-start justify-between gap-2">
@@ -781,7 +834,7 @@ function QuestionNavigator({ questions, sections, index, answers, flaggedIds, on
                   </span>
                 </div>
               )}
-              <div className="flex flex-wrap gap-1.5">
+              <div className="live-exam__question-numbers grid grid-cols-[repeat(auto-fill,2.75rem)] gap-1.5 sm:grid-cols-[repeat(auto-fill,2.25rem)] lg:grid-cols-[repeat(auto-fill,2rem)]">
                 {items.map(({ questionId, position, answered, flagged }) => (
                   <NavDot
                     key={questionId}
@@ -803,7 +856,7 @@ function QuestionNavigator({ questions, sections, index, answers, flaggedIds, on
       >
         {Object.entries(navigatorKey).map(([status, color]) => (
           <li key={status} className="flex items-center gap-1.5">
-            <span className={cn('size-3 shrink-0 rounded-sm border', color)} aria-hidden="true" />
+            <span className={cn('size-3 shrink-0 rounded-full', color)} aria-hidden="true" />
             {status}
           </li>
         ))}
@@ -818,7 +871,7 @@ function NavDot({ index, current, answered, flagged, onClick }) {
       type="button"
       onClick={onClick}
       className={cn(
-        'inline-flex size-11 shrink-0 items-center justify-center rounded-md border text-xs font-semibold tabular-nums hover:brightness-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary sm:size-9 lg:size-8',
+        'inline-flex size-11 shrink-0 items-center justify-center rounded-full text-xs font-semibold tabular-nums hover:bg-primary-soft focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary sm:size-9 lg:size-8',
         navigatorColors[flagged ? 'flagged' : answered ? 'answered' : 'unanswered'],
         current && currentRing,
       )}
@@ -831,9 +884,9 @@ function NavDot({ index, current, answered, flagged, onClick }) {
 }
 
 function SaveLabel({ state, lastSavedAt, online }) {
-  if (!online || state === 'offline') return <span>Offline — draft on this device</span>;
-  if (state === 'saving') return <span>Saving…</span>;
-  if (state === 'error') return <span>Save failed — retrying</span>;
+  if (!online || state === 'offline') return <span>Offline â€” draft on this device</span>;
+  if (state === 'saving') return <span>Savingâ€¦</span>;
+  if (state === 'error') return <span>Save failed â€” retrying</span>;
   if (state === 'saved' && lastSavedAt) return <span>Saved</span>;
   return <span>Ready</span>;
 }

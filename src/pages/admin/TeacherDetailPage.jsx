@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { useNavigate, useParams } from 'react-router';
 
 import { useBreadcrumbTitle } from '../../layout/breadcrumb-title.js';
-import { useAuth } from '../../auth/AuthContext.jsx';
+import { useAuth } from '../../auth/useAuth.js';
 import { ChipSelect } from '../../components/ChipSelect.jsx';
 import { ConfirmDialog } from '../../components/ConfirmDialog.jsx';
 import { DetailEditToggle } from '../../components/DetailEditToggle.jsx';
@@ -12,7 +12,7 @@ import { ErrorNotice } from '../../components/ErrorNotice.jsx';
 import { Field } from '../../components/Field.jsx';
 import { FullPageState } from '../../components/FullPageState.jsx';
 import { StatusBadge } from '../../components/StatusBadge.jsx';
-import { useToast } from '../../components/Toast.jsx';
+import { useToast } from '../../components/useToast.js';
 import { ROLE_LABELS } from '../../config/brand.js';
 import {
   useClassCatalog,
@@ -202,7 +202,6 @@ function TeacherDetail({ account }) {
 
   return (
     <div className={page}>
-
       <section className="flex flex-row items-center gap-[18px] rounded-lg border border-border bg-surface p-5">
         <span className={avatar.xl} aria-hidden="true">
           {initials(account.fullName)}
@@ -403,7 +402,7 @@ function NewPasswordNotice({ password, onDismiss }) {
         <p className={noticeTitle}>New temporary password</p>
         <p className="flex-1">
           Share it securely. It is shown only once:{' '}
-          <code className="rounded-[6px] border border-info-border bg-surface px-1.5 py-0.5 font-[ui-monospace,'Cascadia_Mono',Consolas,monospace] select-all">
+          <code className="rounded-[6px] border border-info-border bg-surface px-1.5 py-0.5 select-all">
             {password}
           </code>
         </p>
@@ -538,4 +537,3 @@ function SessionsCard({ userId }) {
     </section>
   );
 }
-

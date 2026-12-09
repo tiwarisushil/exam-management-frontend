@@ -4,7 +4,7 @@ import { useState } from 'react';
 import { ErrorNotice } from '../../components/ErrorNotice.jsx';
 import { FullPageState } from '../../components/FullPageState.jsx';
 import { Switch } from '../../components/Switch.jsx';
-import { useToast } from '../../components/Toast.jsx';
+import { useToast } from '../../components/useToast.js';
 import { useQuestionTypeSettings, useUpdateQuestionTypes } from '../../features/admin/queries.js';
 import { useQuestionStats } from '../../features/questions/queries.js';
 import { TypeIcon } from '../../features/questions/TypeIcon.jsx';

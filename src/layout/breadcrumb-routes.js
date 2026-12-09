@@ -1,4 +1,4 @@
-import { matchPath } from 'react-router';
+import { generatePath, matchPath } from 'react-router';
 import { INDIVIDUAL_LOGIN_PATH } from '../config/individual-navigation.js';
 
 import {
@@ -11,6 +11,10 @@ const curriculumGroup = { label: 'Global curriculum' };
 const platformRoutes = [
   ...PLATFORM_NAVIGATION.map(({ to, label }) => [to, label]),
   ...GLOBAL_CURRICULUM_NAVIGATION.map(({ to, label }) => [to, label, curriculumGroup]),
+  ['/analytics/mocks/:id/results', 'Mock results'],
+  ['/organisations/:id', 'Organisation analytics', '/organisations'],
+  ['/individuals/:id', 'Individual analytics', '/individuals'],
+  ['/individuals/:id/mocks/:mockExamId', 'Mock activity', '/individuals/:id'],
   ['/admin/subjects/:id', 'Subject details', '/admin/subjects'],
   ['/question-bank/new', 'New question', '/question-bank'],
   ['/question-bank/:id', 'Question details', '/question-bank'],
@@ -21,6 +25,17 @@ const platformRoutes = [
 const staffRoutes = [
   ['/dashboard', 'Overview'],
   ['/admin', 'Overview'],
+  ['/admin/overview/curriculum', 'Curriculum', '/admin'],
+  ['/admin/overview/classes', 'Classes/Courses', '/admin'],
+  ['/admin/overview/batches', 'Batches', '/admin'],
+  ['/admin/overview/subjects', 'Subjects', '/admin'],
+  ['/admin/overview/boards', 'Boards', '/admin'],
+  ['/admin/overview/exams', 'Exams and mocks', '/admin'],
+  ['/admin/overview/exams/:id', 'Paper analytics', '/admin/overview/exams'],
+  ['/admin/overview/students', 'Students', '/admin'],
+  ['/admin/overview/students/:id', 'Student analytics', '/admin/overview/students'],
+  ['/admin/overview/teachers', 'Teachers', '/admin'],
+  ['/admin/overview/teachers/:id', 'Teacher analytics', '/admin/overview/teachers'],
   ['/admin/organisation', 'Organisation settings'],
   ['/admin/teachers', 'Teachers'],
   ['/admin/teachers/:id', 'Teacher details', '/admin/teachers'],
@@ -59,7 +74,7 @@ function learnerRoutes(individual) {
     ['/exam/results', 'Results'],
     ['/exam/notifications', 'Notifications'],
     ['/exam/profile', 'Profile'],
-    ['/exam/attempts/:attemptId/done', 'Attempt result', '/exam/results'],
+    ['/exam/attempts/:attemptId/done', 'Attempt result', '/exam/exams'],
     ['/exam/attempts/:attemptId', 'Exam attempt', '/exam/exams'],
     ['/exam/mock/:mockExamId', 'Mock exam', '/exam/exams'],
     ['/exam/:examId', 'Exam', '/exam/exams'],
@@ -74,7 +89,15 @@ const authRoutes = [
   ['/reset-password', 'Set a new password', '/login'],
 ];
 
-export function buildBreadcrumbs({ area, pathname, homePath, title, individual = false }) {
+export function buildBreadcrumbs({
+  area,
+  pathname,
+  search,
+  homePath,
+  title,
+  parentTitle,
+  individual = false,
+}) {
   if (area === 'platform-auth') {
     return [{ label: 'Home', href: '/' }, { label: 'Super Admin sign-in' }];
   }
@@ -96,12 +119,16 @@ export function buildBreadcrumbs({ area, pathname, homePath, title, individual =
       ancestors.unshift(parent);
       break;
     }
-    const [to, label, next] = routes.find(([pattern]) => pattern === parent);
+    const [pattern, defaultLabel, next] = routes.find(([pattern]) => pattern === parent);
+    const to = generatePath(pattern, matchPath(route[0], pathname).params);
+    const label = parent === route[2] && parentTitle ? parentTitle : defaultLabel;
+    const source = to.startsWith('/admin/overview/') && new URLSearchParams(search).get('source');
+    const includeSource = source === 'mock_exam' || source === 'exam';
     if (to !== home) {
       ancestors.unshift(
         area === 'auth' && individual && to === '/login'
           ? { href: INDIVIDUAL_LOGIN_PATH, label }
-          : { to, label },
+          : { to: includeSource ? to + '?source=' + source : to, label },
       );
     }
     parent = next;
@@ -112,5 +139,12 @@ export function buildBreadcrumbs({ area, pathname, homePath, title, individual =
     ...(area === 'auth' && individual ? { href: '/' } : { to: home }),
   };
 
+  if (
+    area === 'platform' &&
+    route?.[0] === '/analytics/mocks/:id/results' &&
+    new URLSearchParams(search).get('days') === '30'
+  ) {
+    root.to = home + '?days=30';
+  }
   return [root, ...ancestors, { label: title || route?.[1] || 'Page not found' }];
 }

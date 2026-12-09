@@ -1,7 +1,7 @@
 import { useLocalPagination } from '../../lib/pagination.js';
 import { Pagination } from '../../components/Pagination.jsx';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Layers3, Pencil, Plus, Trash2, Users } from 'lucide-react';
+import { GraduationCap, Layers3, Pencil, Plus, Trash2, Users } from 'lucide-react';
 import { useRef, useState } from 'react';
 import { Link } from 'react-router';
 
@@ -13,8 +13,9 @@ import { ErrorNotice } from '../../components/ErrorNotice.jsx';
 import { Field } from '../../components/Field.jsx';
 import { FormDialog } from '../../components/FormDialog.jsx';
 import { FullPageState } from '../../components/FullPageState.jsx';
-import { useToast } from '../../components/Toast.jsx';
+import { useToast } from '../../components/useToast.js';
 import { BatchStudentsDialog } from '../../features/admin/BatchStudentsDialog.jsx';
+import { BatchTeachersDialog } from '../../features/admin/BatchTeachersDialog.jsx';
 import { useClassCatalog } from '../../features/admin/queries.js';
 import {
   button,
@@ -50,6 +51,7 @@ export function BatchesPage() {
     edit: ({ batch, name, classIds }) => batchApi.rename(batch.name, name, classIds),
     remove: ({ batch }) => batchApi.remove(batch.name),
     assign: ({ batch, changes }) => batchApi.updateStudents(batch.name, changes),
+    teachers: ({ batch, changes }) => batchApi.updateTeachers(batch.name, changes),
   };
   const save = useMutation({
     mutationFn: (input) => operations[input.kind](input),
@@ -63,11 +65,16 @@ export function BatchesPage() {
         toast.success('Batch updated', messages.join(' ') || 'No membership changes were needed.');
       } else {
         toast.success(
-          { create: 'Batch created', edit: 'Batch updated', remove: 'Batch deleted' }[kind],
+          {
+            create: 'Batch created',
+            edit: 'Batch updated',
+            remove: 'Batch deleted',
+            teachers: 'Teacher assignments saved',
+          }[kind],
         );
       }
       return Promise.all(
-        [batchKey, ['users'], ['exams'], ['mock-exams']].map((queryKey) =>
+        [batchKey, ['overview-people'], ['users'], ['exams'], ['mock-exams']].map((queryKey) =>
           client.invalidateQueries({ queryKey }),
         ),
       );
@@ -187,6 +194,15 @@ export function BatchesPage() {
                             </button>
                             <button
                               type="button"
+                              className={button('secondary', 'sm')}
+                              aria-label={'Assign teachers to ' + batch.name}
+                              onClick={() => open('teachers', batch)}
+                            >
+                              <GraduationCap size={15} aria-hidden="true" />
+                              Assign teachers
+                            </button>
+                            <button
+                              type="button"
                               className={iconButton}
                               title="Edit batch"
                               aria-label={'Edit ' + batch.name}
@@ -228,6 +244,15 @@ export function BatchesPage() {
           batchName={dialog.batch.name}
           allowedClassIds={dialog.batch.classIds}
           customBatches={batches.data ?? []}
+          busy={save.isPending}
+          error={save.error?.message}
+          onSave={(changes) => save.mutate({ ...dialog, changes })}
+          onClose={() => setDialog(null)}
+        />
+      )}
+      {dialog?.kind === 'teachers' && (
+        <BatchTeachersDialog
+          batchName={dialog.batch.name}
           busy={save.isPending}
           error={save.error?.message}
           onSave={(changes) => save.mutate({ ...dialog, changes })}

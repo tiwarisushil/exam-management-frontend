@@ -7,7 +7,7 @@ import { ApiError } from '../../api/client.js';
 import { EmptyState } from '../../components/EmptyState.jsx';
 import { ErrorNotice } from '../../components/ErrorNotice.jsx';
 import { Spinner } from '../../components/Spinner.jsx';
-import { useToast } from '../../components/Toast.jsx';
+import { useToast } from '../../components/useToast.js';
 import {
   useApplyToExam,
   useEnrolMockExam,

@@ -1,3 +1,5 @@
+import { ExamCameraPreview } from '../../features/attempts/ExamCameraPreview.jsx';
+import { requestExamFullscreen } from '../../features/attempts/useExamLockdown.js';
 import { RichText } from '../../components/RichText.jsx';
 import { isIndividual } from '../../config/organisation.js';
 import { Clock3 } from 'lucide-react';
@@ -9,13 +11,13 @@ import { ApiError } from '../../api/client.js';
 import { EmptyState } from '../../components/EmptyState.jsx';
 import { ErrorNotice } from '../../components/ErrorNotice.jsx';
 import { Spinner } from '../../components/Spinner.jsx';
-import { useToast } from '../../components/Toast.jsx';
+import { useToast } from '../../components/useToast.js';
 import {
   useMyExams,
   useStartAttempt,
   useStartMockAttempt,
 } from '../../features/attempts/queries.js';
-import { EXAM_LOCKDOWN_ENABLED } from '../../config/feature-flags.js';
+import { EXAM_CAMERA_PREVIEW_ENABLED, EXAM_LOCKDOWN_ENABLED } from '../../config/feature-flags.js';
 import { useCountdownTo } from '../../features/attempts/useExamTimer.js';
 import { formatDateTime, formatDuration } from '../../lib/format.js';
 import { button, card, muted, page, pageTitle, strong } from '../../lib/ui.js';
@@ -73,18 +75,16 @@ export function ExamGatePage({ kind = 'exam' }) {
     navigate(`/exam/attempts/${attemptId}`, {
       replace: true,
     });
-    return true;
   }
 
   async function handleStart() {
+    const enteredFullscreen = EXAM_LOCKDOWN_ENABLED && (await requestExamFullscreen());
     try {
       const result = await start.mutateAsync(paperId);
       const attemptId = result.id ?? result.attemptId;
-      navigate(`/exam/attempts/${attemptId}`, {
-        replace: true,
-        ...(EXAM_LOCKDOWN_ENABLED && { state: { examFullscreen: true } }),
-      });
+      enterAttempt(attemptId);
     } catch (caught) {
+      if (enteredFullscreen) await document.exitFullscreen?.().catch(() => {});
       const message =
         caught instanceof ApiError ? caught.message : `Could not start the ${label}. Try again.`;
       toast.error('Could not start', message);
@@ -93,7 +93,8 @@ export function ExamGatePage({ kind = 'exam' }) {
 
   async function handleResume() {
     if (!attempt?.attemptId) return;
-    await enterAttempt(attempt.attemptId);
+    if (EXAM_LOCKDOWN_ENABLED) await requestExamFullscreen();
+    enterAttempt(attempt.attemptId);
   }
 
   if (isPending) {
@@ -129,6 +130,12 @@ export function ExamGatePage({ kind = 'exam' }) {
     );
   }
 
+  const cameraPreview = EXAM_CAMERA_PREVIEW_ENABLED && (
+    <div className={`${card} w-full max-w-sm`}>
+      <ExamCameraPreview autoStart={false} />
+    </div>
+  );
+
   if (attempt?.status === 'in_progress') {
     return (
       <div className={`${page} gap-5`}>
@@ -143,6 +150,7 @@ export function ExamGatePage({ kind = 'exam' }) {
             Resume exam
           </button>
         </div>
+        {cameraPreview}
       </div>
     );
   }
@@ -260,6 +268,7 @@ export function ExamGatePage({ kind = 'exam' }) {
           </Link>
         ) : null}
       </div>
+      {windowOpen && !exam.locked && cameraPreview}
     </div>
   );
 }

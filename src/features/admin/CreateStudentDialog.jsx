@@ -1,11 +1,10 @@
-import { Copy, RefreshCw } from 'lucide-react';
+import { ChevronDown, Copy, RefreshCw } from 'lucide-react';
 import { useState } from 'react';
 
 import { ApiError } from '../../api/client.js';
-import { ChipSelect } from '../../components/ChipSelect.jsx';
 import { Field } from '../../components/Field.jsx';
 import { FormDialog } from '../../components/FormDialog.jsx';
-import { useToast } from '../../components/Toast.jsx';
+import { useToast } from '../../components/useToast.js';
 import { generateTemporaryPassword, meetsPasswordPolicy } from '../../lib/password.js';
 import {
   cn,
@@ -17,13 +16,14 @@ import {
   inputMono,
   select,
 } from '../../lib/ui.js';
-import { useClassCatalog, useCreateUser, useOrgBatches } from './queries.js';
+import { useBoardCatalog, useClassCatalog, useCreateUser, useOrgBatches } from './queries.js';
 
 const blank = () => ({
   fullName: '',
   email: '',
   password: generateTemporaryPassword(),
   batch: '',
+  boardId: '',
   classes: [],
   newBatch: '',
 });
@@ -32,6 +32,7 @@ export function CreateStudentDialog({ open, onClose, onCreated }) {
   const toast = useToast();
   const batches = useOrgBatches({ enabled: open });
   const classes = useClassCatalog();
+  const boards = useBoardCatalog({ enabled: open });
   const create = useCreateUser();
   const [values, setValues] = useState(blank);
   const [errors, setErrors] = useState({});
@@ -74,6 +75,7 @@ export function CreateStudentDialog({ open, onClose, onCreated }) {
         password: values.password,
         batch,
         classes: values.classes,
+        ...(values.boardId && { boardId: values.boardId }),
       });
       toast.success('Student account created', 'Share the temporary password securely.');
       setValues(blank());
@@ -103,6 +105,7 @@ export function CreateStudentDialog({ open, onClose, onCreated }) {
     <FormDialog
       open={open}
       title="Add a student"
+      size="wide"
       description="They take exams in the student app. Batch membership controls which exams they can be assigned."
       submitLabel="Create student"
       busy={create.isPending}
@@ -173,6 +176,75 @@ export function CreateStudentDialog({ open, onClose, onCreated }) {
         )}
       </Field>
 
+      <Field label="Board" optional error={errors.boardId || boards.error?.message}>
+        {(props) => (
+          <select
+            {...props}
+            className={select}
+            value={values.boardId}
+            disabled={boards.isPending || boards.isError}
+            onChange={(event) => set('boardId', event.target.value)}
+          >
+            <option value="">{boards.isPending ? 'Loading boards…' : 'Unassigned'}</option>
+            {(boards.data ?? []).map((board) => (
+              <option key={board.id} value={board.id}>
+                {board.name}
+              </option>
+            ))}
+          </select>
+        )}
+      </Field>
+
+      <div>
+        <p className={fieldLabel}>Classes</p>
+        <details className="relative">
+          <summary
+            aria-label="Classes"
+            className={cn(
+              input,
+              'flex cursor-pointer list-none items-center justify-between gap-2',
+            )}
+          >
+            <span className="truncate">
+              {(classes.data ?? [])
+                .filter((item) => values.classes.includes(item.id))
+                .map((item) => item.name)
+                .join(', ') || 'Select classes'}
+            </span>
+            <ChevronDown size={16} className="shrink-0" aria-hidden="true" />
+          </summary>
+          <div className="mt-1 grid max-h-40 gap-2 overflow-y-auto rounded-md border border-border bg-surface p-3">
+            {(classes.data ?? []).map((item) => (
+              <label key={item.id} className="flex items-center gap-2">
+                <input
+                  type="checkbox"
+                  checked={values.classes.includes(item.id)}
+                  onChange={(event) =>
+                    set(
+                      'classes',
+                      event.target.checked
+                        ? [...values.classes, item.id]
+                        : values.classes.filter((id) => id !== item.id),
+                    )
+                  }
+                />
+                {item.name}
+              </label>
+            ))}
+            {!classes.data?.length && (
+              <p className="text-sm text-text-muted">
+                {classes.isPending
+                  ? 'Loading classes…'
+                  : classes.isError
+                    ? 'Could not load classes.'
+                    : 'No active classes.'}
+              </p>
+            )}
+          </div>
+        </details>
+        {errors.classes && <p className={fieldError}>{errors.classes}</p>}
+      </div>
+
       <Field
         label="Batch"
         optional
@@ -218,18 +290,6 @@ export function CreateStudentDialog({ open, onClose, onCreated }) {
           )}
         </Field>
       )}
-
-      <div>
-        <p className={fieldLabel}>Classes</p>
-        <ChipSelect
-          label="Classes"
-          options={(classes.data ?? []).map((item) => ({ value: item.id, label: item.name }))}
-          value={values.classes}
-          onChange={(ids) => set('classes', ids)}
-          emptyText="No active classes."
-        />
-        {errors.classes && <p className={fieldError}>{errors.classes}</p>}
-      </div>
     </FormDialog>
   );
 }
