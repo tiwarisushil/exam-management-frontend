@@ -75,10 +75,7 @@ export function StudentNotificationsPage() {
                   <p className={cn(muted, 'mt-2 text-[12px]')}>{formatDateTime(item.createdAt)}</p>
                 </div>
                 {unread ? (
-                  <span
-                    className="mt-1 size-2 shrink-0 rounded-full bg-accent"
-                    aria-label="Unread"
-                  />
+                  <span className="mt-1 size-2 shrink-0 bg-accent" aria-label="Unread" />
                 ) : null}
               </>
             );

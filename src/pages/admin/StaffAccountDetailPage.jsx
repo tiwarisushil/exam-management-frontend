@@ -201,7 +201,7 @@ function AccountDetail({ account, listPath, role }) {
 
   return (
     <div className={page}>
-      <section className="flex flex-row items-center gap-[18px] rounded-lg border border-border bg-surface p-5">
+      <section className="flex flex-row items-center gap-[18px] border border-border bg-surface p-5">
         <span className={avatar.xl} aria-hidden="true">
           {initials(account.fullName)}
         </span>
@@ -209,7 +209,7 @@ function AccountDetail({ account, listPath, role }) {
           <p className="text-lg font-[650]">{account.fullName}</p>
           <p className={muted}>{account.email}</p>
           <p className="mt-1.5 flex flex-wrap items-center gap-x-3.5 gap-y-1.5">
-            <span className="inline-flex items-center rounded-full bg-hero px-[9px] py-0.5 text-[11px] font-semibold whitespace-nowrap text-hero-text">
+            <span className="inline-flex items-center bg-hero px-[9px] py-0.5 text-[11px] font-semibold whitespace-nowrap text-hero-text">
               {ROLE_LABELS[account.role] ?? account.role}
             </span>
             <StatusBadge status={account.status} />
@@ -327,6 +327,8 @@ function AccountDetail({ account, listPath, role }) {
         )}
       </section>
 
+      {role === 'student' && <StudentAttemptHistory studentId={account.id} />}
+
       <section className={card} aria-labelledby="security-heading">
         <h2 id="security-heading" className={sectionTitle}>
           <KeyRound size={18} aria-hidden="true" />
@@ -377,8 +379,6 @@ function AccountDetail({ account, listPath, role }) {
         )}
       </section>
 
-      {role === 'student' && <StudentAttemptHistory studentId={account.id} />}
-
       <SessionsCard userId={account.id} label={ROLE_LABELS[role] ?? role} />
 
       <ConfirmDialog
@@ -405,7 +405,7 @@ function NewPasswordNotice({ password, onDismiss }) {
         <p className={noticeTitle}>New temporary password</p>
         <p className="flex-1">
           Share it securely. It is shown only once:{' '}
-          <code className="rounded-[6px] border border-info-border bg-surface px-1.5 py-0.5 select-all">
+          <code className="border border-info-border bg-surface px-1.5 py-0.5 select-all">
             {password}
           </code>
         </p>

@@ -31,7 +31,7 @@ export function ChipSelect({
             key={option.value}
             type="button"
             className={cn(
-              'inline-flex h-8 items-center gap-1.5 rounded-full border px-3 text-[13px] font-semibold hover:not-disabled:border-primary disabled:opacity-50',
+              'inline-flex h-8 items-center gap-1.5 border px-3 text-[13px] font-semibold hover:not-disabled:border-primary disabled:opacity-50',
               on
                 ? 'border-primary bg-primary-soft text-primary-ink'
                 : 'border-border-strong bg-surface text-text',
@@ -44,7 +44,7 @@ export function ChipSelect({
             {on && <Check size={14} aria-hidden="true" />}
             {option.label}
             {option.meta !== undefined && (
-              <span className="rounded-full bg-surface-muted px-1.5 text-[11.5px] font-medium text-text-muted">
+              <span className="bg-surface-muted px-1.5 text-[11.5px] font-medium text-text-muted">
                 {option.meta}
               </span>
             )}

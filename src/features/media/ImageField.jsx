@@ -1,6 +1,7 @@
-import { ImagePlus, LoaderCircle, Trash2 } from 'lucide-react';
+import { ImagePlus, Trash2 } from 'lucide-react';
 import { useRef, useState } from 'react';
 
+import { Spinner } from '../../components/Spinner.jsx';
 import { button, cn, fieldError, iconButtonSm, inputSm, muted, small } from '../../lib/ui.js';
 import { toMediaState } from '../questions/question-model.js';
 import { imageUrl, uploadQuestionImage } from './upload.js';
@@ -8,7 +9,7 @@ import { imageUrl, uploadQuestionImage } from './upload.js';
 const ACCEPT = 'image/png,image/jpeg,image/webp,image/gif,image/svg+xml';
 
 const IMAGE_THUMB =
-  'flex aspect-[4/3] items-center justify-center overflow-hidden rounded-[6px] bg-surface-muted bg-[image:repeating-conic-gradient(var(--color-border)_0%_25%,transparent_0%_50%)] bg-size-[16px_16px] bg-center';
+  'flex aspect-[4/3] items-center justify-center overflow-hidden bg-surface-muted bg-[image:repeating-conic-gradient(var(--color-border)_0%_25%,transparent_0%_50%)] bg-size-[16px_16px] bg-center';
 
 /**
  * Upload control plus thumbnails. `multiple` is for the question body (several
@@ -34,8 +35,7 @@ export function ImageField({
   const [error, setError] = useState(null);
 
   const room = max - images.length - uploads.length;
-  const itemClass =
-    'flex min-w-0 flex-col gap-1.5 rounded-md border border-border bg-surface p-1.5';
+  const itemClass = 'flex min-w-0 flex-col gap-1.5 border border-border bg-surface p-1.5';
 
   async function handleFiles(fileList) {
     setError(null);
@@ -82,7 +82,7 @@ export function ImageField({
             className={cn(
               required
                 ? button('secondary', 'sm')
-                : 'inline-flex min-h-9 items-center gap-1.5 rounded-sm px-2 text-[13px] font-medium text-text-muted hover:bg-surface-muted hover:text-text',
+                : 'inline-flex min-h-9 items-center gap-1.5 px-2 text-[13px] font-medium text-text-muted hover:bg-surface-muted hover:text-text',
               'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary',
             )}
             onClick={() => inputRef.current?.click()}
@@ -176,7 +176,7 @@ export function ImageField({
               aria-live="polite"
             >
               <span className={IMAGE_THUMB}>
-                <LoaderCircle size={20} className="animate-spin-slow" aria-hidden="true" />
+                <Spinner size={20} label={null} />
               </span>
               <span className={cn(muted, small)}>
                 Uploading {entry.name}… {entry.progress}%

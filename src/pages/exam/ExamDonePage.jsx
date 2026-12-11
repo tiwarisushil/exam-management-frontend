@@ -1,6 +1,6 @@
-import { CheckCircle2, CircleDashed, Clock3, XCircle } from 'lucide-react';
 import { Link, useParams } from 'react-router';
 
+import { SquareClock } from '../../components/SquareIcons.jsx';
 import { useBreadcrumbTitle } from '../../layout/breadcrumb-title.js';
 import { ErrorNotice } from '../../components/ErrorNotice.jsx';
 import { RichText } from '../../components/RichText.jsx';
@@ -12,7 +12,6 @@ import { formatDateTime } from '../../lib/format.js';
 import {
   badge,
   button,
-  card,
   cn,
   muted,
   num,
@@ -22,6 +21,7 @@ import {
   strong,
   tone,
 } from '../../lib/ui.js';
+import './attempt-result.css';
 
 export function ExamDonePage() {
   const { attemptId } = useParams();
@@ -80,112 +80,159 @@ export function ExamDonePage() {
 export function AttemptResultView({ status, resultQuery, learnerName, children }) {
   const scoreReady = status?.status === 'graded' && status.score != null;
   const inProgress = status?.status === 'in_progress';
-  const HeaderIcon = inProgress ? Clock3 : CheckCircle2;
-  const grading =
-    status?.status === 'submitted'
-      ? 'Grading in progress…'
-      : status?.status === 'graded'
-        ? status.score != null
-          ? 'Results are available'
-          : 'Graded — waiting for results to be published'
-        : (status?.status ?? 'Unknown');
-
   const result = resultQuery.data;
   const items = result?.items ?? [];
 
   return (
-    <div className={`${page} mx-auto max-w-3xl gap-5`}>
-      <div className="flex flex-col items-center gap-3 text-center">
-        <HeaderIcon className="text-tone-green-fg" size={40} aria-hidden="true" />
-        <h1 className={pageTitle}>{inProgress ? 'Exam in progress' : 'Exam submitted'}</h1>
-        <p className={muted}>
-          {result?.title ?? status?.examTitle ?? 'Your attempt has been recorded.'}
-          {learnerName && ' · ' + learnerName}
-        </p>
-      </div>
-
-      <div className={`${card} gap-3`}>
-        <p>
-          Status: <span className={strong}>{status?.status?.replaceAll('_', ' ')}</span>
-        </p>
-        {!inProgress && <p className={muted}>{grading}</p>}
-        {inProgress && <p className={muted}>Started {formatDateTime(status.startAt)}</p>}
-        {status?.submittedAt && (
-          <p className={muted}>
-            <Clock3 size={14} className="mr-1 inline -mt-0.5" aria-hidden="true" />
-            Submitted {formatDateTime(status.submittedAt)}
-          </p>
-        )}
-        {status?.submitReason ? (
-          <p className="text-[13.5px] font-medium text-danger">{status.submitReason}</p>
-        ) : null}
-        {status?.score != null && (
-          <p className="text-lg font-[650]">
-            Score: {status.score}
-            {status.maxScore != null ? ` / ${status.maxScore}` : ''}
-          </p>
-        )}
-        {result && (
-          <dl className="mt-1 grid grid-cols-3 gap-3 border-t border-border pt-3">
-            <Count label="Correct" value={result.correctCount} toneClass={tone.green} />
-            <Count label="Wrong" value={result.wrongCount} toneClass="bg-danger-soft text-danger" />
-            <Count label="Unanswered" value={result.unansweredCount} toneClass={tone.amber} />
-          </dl>
-        )}
-      </div>
-
-      {scoreReady ? <SubjectPerformancePanel subjects={result?.subjectPerformance} /> : null}
-
-      {scoreReady && (
-        <section className="flex flex-col gap-3" aria-labelledby="review-heading">
-          <div>
-            <h2 id="review-heading" className="text-base font-[650]">
-              Question review
-            </h2>
-            <p className={cn(muted, small, 'mt-1')}>
-              {learnerName ? 'Learner answers' : 'Your answers'} compared with the correct answers.
-            </p>
-          </div>
-
-          {resultQuery.isPending ? (
-            <div className="flex justify-center py-10">
-              <Spinner size={24} label="Loading review" />
-            </div>
-          ) : resultQuery.error ? (
-            <ErrorNotice
-              error={resultQuery.error}
-              title="Couldn't load question review"
-              onRetry={resultQuery.refetch}
-            />
-          ) : items.length === 0 ? (
-            <div className={card}>
-              <p className={muted}>No question details available for this attempt.</p>
-            </div>
-          ) : (
-            <ol className="flex flex-col gap-3">
-              {items.map((item, index) => (
-                <QuestionReviewItem
-                  key={item.questionId}
-                  item={item}
-                  number={index + 1}
-                  answerLabel={learnerName ? 'Learner answer' : 'Your answer'}
-                />
-              ))}
-            </ol>
-          )}
-        </section>
+    <div
+      className={cn(
+        page,
+        'mx-auto gap-4 pt-4 pb-6',
+        scoreReady ? 'attempt-result--review max-w-screen-2xl' : 'max-w-3xl',
       )}
+    >
+      <header className="flex flex-wrap items-center justify-between gap-3 border-b border-border pb-3">
+        <div className="min-w-0">
+          <h1 className={cn(pageTitle, 'wrap-anywhere')}>
+            {result?.title ??
+              status?.examTitle ??
+              (inProgress ? 'Exam in progress' : 'Exam submitted')}
+          </h1>
+          {learnerName && <p className={cn(muted, small, 'mt-1')}>{learnerName}</p>}
+        </div>
+        {children}
+      </header>
 
-      {children}
+      <div
+        className={cn(
+          'grid items-start gap-4',
+          scoreReady && 'attempt-result__layout xl:grid-cols-[minmax(0,1fr)_minmax(19rem,22rem)]',
+        )}
+      >
+        <aside
+          aria-label="Attempt summary"
+          tabIndex={scoreReady ? 0 : undefined}
+          className={cn(
+            'flex min-w-0 flex-col gap-3',
+            scoreReady &&
+              'xl:sticky xl:top-0 xl:col-start-2 xl:row-start-1 xl:max-h-full xl:overflow-y-auto xl:[scrollbar-width:thin]',
+          )}
+        >
+          <AttemptSummary status={status} result={result} />
+          {scoreReady && <SubjectPerformancePanel subjects={result?.subjectPerformance} compact />}
+        </aside>
+
+        {scoreReady && (
+          <section
+            className="attempt-result__review flex min-w-0 flex-col border border-border bg-surface xl:col-start-1 xl:row-start-1"
+            aria-labelledby="review-heading"
+          >
+            <div className="sticky top-0 z-10 flex shrink-0 flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5 border-b border-border bg-surface px-3 py-2.5 max-[860px]:top-14 sm:px-4 xl:static [.student-exam-shell_&]:top-14">
+              <h2 id="review-heading" className="font-semibold">
+                Question review
+              </h2>
+              {items.length > 0 && (
+                <p className={cn(muted, small)}>
+                  {items.length} {items.length === 1 ? 'question' : 'questions'}
+                </p>
+              )}
+            </div>
+
+            {resultQuery.isPending ? (
+              <div className="flex justify-center py-10">
+                <Spinner size={24} label="Loading review" />
+              </div>
+            ) : resultQuery.error ? (
+              <div className="p-3">
+                <ErrorNotice
+                  error={resultQuery.error}
+                  title="Couldn't load question review"
+                  onRetry={resultQuery.refetch}
+                />
+              </div>
+            ) : items.length === 0 ? (
+              <p className={cn(muted, 'p-3')}>No question details available for this attempt.</p>
+            ) : (
+              <div
+                className="min-h-0 xl:overflow-y-auto xl:[scrollbar-width:thin]"
+                role="region"
+                aria-label="Review questions"
+                tabIndex={0}
+              >
+                <ol className="divide-y divide-border">
+                  {items.map((item, index) => (
+                    <QuestionReviewItem
+                      key={item.questionId}
+                      item={item}
+                      number={index + 1}
+                      answerLabel={learnerName ? 'Learner answer' : 'Your answer'}
+                    />
+                  ))}
+                </ol>
+              </div>
+            )}
+          </section>
+        )}
+      </div>
     </div>
+  );
+}
+
+function AttemptSummary({ status, result }) {
+  const inProgress = status?.status === 'in_progress';
+  const statusLabel = status?.status?.replaceAll('_', ' ') ?? 'Unknown';
+
+  return (
+    <section className="flex min-w-0 flex-col gap-2.5 border border-border bg-surface p-3">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h2 className="font-semibold">Attempt summary</h2>
+        <span
+          className={cn(
+            badge,
+            'capitalize',
+            status?.status === 'graded' ? tone.green : 'bg-surface-muted text-text-muted',
+          )}
+        >
+          {statusLabel}
+        </span>
+      </div>
+      {status?.score != null && (
+        <p className="text-xl font-semibold tabular-nums">
+          <span className={cn(muted, small, 'mr-2 font-medium')}>Score</span>
+          {status.score}
+          {status.maxScore != null && (
+            <span className="text-sm font-medium text-text-muted"> / {status.maxScore}</span>
+          )}
+        </p>
+      )}
+      {result && (
+        <dl className="grid grid-cols-3 divide-x divide-border border border-border bg-surface-muted">
+          <Count label="Correct" value={result.correctCount} toneClass="text-success" />
+          <Count label="Wrong" value={result.wrongCount} toneClass="text-danger" />
+          <Count label="Unanswered" value={result.unansweredCount} toneClass="text-warning" />
+        </dl>
+      )}
+      {status?.status === 'submitted' && <p className={cn(muted, small)}>Grading in progress…</p>}
+      {status?.status === 'graded' && status.score == null && (
+        <p className={cn(muted, small)}>Waiting for results to be published.</p>
+      )}
+      {inProgress && <p className={cn(muted, small)}>Started {formatDateTime(status.startAt)}</p>}
+      {status?.submittedAt && (
+        <p className={cn(muted, small, 'flex items-center gap-1.5')}>
+          <SquareClock size={14} className="shrink-0" aria-hidden="true" />
+          Submitted {formatDateTime(status.submittedAt)}
+        </p>
+      )}
+      {status?.submitReason && <p className="text-xs text-danger">{status.submitReason}</p>}
+    </section>
   );
 }
 
 function Count({ label, value, toneClass }) {
   return (
-    <div>
-      <dt className={cn(muted, small)}>{label}</dt>
-      <dd className={cn('mt-1 inline-flex', badge, toneClass)}>{value ?? 0}</dd>
+    <div className="grid gap-0.5 px-1 py-1.5 text-center">
+      <dt className="text-[11px] text-text-muted">{label}</dt>
+      <dd className={cn('text-sm font-semibold tabular-nums', toneClass)}>{value ?? 0}</dd>
     </div>
   );
 }
@@ -194,34 +241,33 @@ function QuestionReviewItem({ item, number, answerLabel }) {
   const meta = STATUS_META[item.status] ?? STATUS_META.unanswered;
 
   return (
-    <li className={cn(card, 'gap-3')}>
-      <div className="flex flex-wrap items-start justify-between gap-2">
-        <div className="flex min-w-0 items-center gap-2">
-          <meta.Icon size={18} className={meta.iconClass} aria-hidden="true" />
-          <span className={strong}>Q{number}</span>
+    <li className="flex min-w-0 flex-col gap-2 px-3 py-3 sm:px-4">
+      <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
+        <div className="flex min-w-0 flex-wrap items-center gap-2">
+          <span className="font-semibold tabular-nums">Q{number}</span>
           <span className={cn(badge, meta.badgeClass)}>{meta.label}</span>
           <span className={cn(muted, small)}>{typeLabel(item.type)}</span>
         </div>
         <span className={cn(num, small, strong)}>
-          {item.awardedMarks}/{item.marks}
+          {item.awardedMarks} / {item.marks}
         </span>
       </div>
 
       {item.stem ? (
-        <RichText className="prose-exam text-[14.5px] leading-snug text-text" html={item.stem} />
-      ) : (
-        <p className={muted}>Image / media question</p>
-      )}
-      <QuestionMedia media={item.media} optionsInImage={item.optionsInImage} />
+        <RichText className="text-sm leading-snug wrap-anywhere text-text" html={item.stem} />
+      ) : !item.media?.some((image) => image?.url) ? (
+        <p className={cn(muted, small)}>Image / media question</p>
+      ) : null}
+      <QuestionMedia media={item.media} optionsInImage={item.optionsInImage} compact />
 
-      <dl className="grid gap-2 border-t border-border pt-3 sm:grid-cols-2">
-        <div>
+      <dl className="grid grid-cols-2 divide-x divide-border border border-border bg-surface-muted">
+        <div className="min-w-0 px-2.5 py-1.5">
           <dt className={cn(muted, small)}>{answerLabel}</dt>
-          <dd className="mt-1 text-[14px]">{formatAnswer(item.yourAnswer, item) || '—'}</dd>
+          <dd className="text-sm wrap-anywhere">{formatAnswer(item.yourAnswer, item) || '—'}</dd>
         </div>
-        <div>
+        <div className="min-w-0 px-2.5 py-1.5">
           <dt className={cn(muted, small)}>Correct answer</dt>
-          <dd className={cn('mt-1 text-[14px]', strong)}>
+          <dd className={cn('text-sm wrap-anywhere', strong)}>
             {formatAnswer(item.correctAnswer, item) || '—'}
           </dd>
         </div>
@@ -229,14 +275,14 @@ function QuestionReviewItem({ item, number, answerLabel }) {
       {(item.explanation?.html ||
         item.explanation?.text ||
         item.explanation?.media?.length > 0) && (
-        <div className="flex flex-col gap-2 border-t border-border pt-3">
+        <div className="flex flex-col gap-1.5">
           <h3 className={strong}>Answer explanation</h3>
           {item.explanation.html ? (
             <RichText html={item.explanation.html} />
           ) : item.explanation.text ? (
             <p className="whitespace-pre-wrap">{item.explanation.text}</p>
           ) : null}
-          <QuestionMedia media={item.explanation.media} />
+          <QuestionMedia media={item.explanation.media} compact />
         </div>
       )}
     </li>
@@ -246,20 +292,14 @@ function QuestionReviewItem({ item, number, answerLabel }) {
 const STATUS_META = {
   correct: {
     label: 'Correct',
-    Icon: CheckCircle2,
-    iconClass: 'text-tone-green-fg',
     badgeClass: tone.green,
   },
   wrong: {
     label: 'Wrong',
-    Icon: XCircle,
-    iconClass: 'text-danger',
     badgeClass: 'bg-danger-soft text-danger',
   },
   unanswered: {
     label: 'Unanswered',
-    Icon: CircleDashed,
-    iconClass: 'text-tone-amber-fg',
     badgeClass: tone.amber,
   },
 };

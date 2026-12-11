@@ -74,7 +74,7 @@ export function ExamCameraPreview({ autoStart = true } = {}) {
       <video
         ref={video}
         hidden={!active}
-        className="aspect-3/4 w-full max-w-40 rounded-md bg-surface-muted object-cover"
+        className="aspect-3/4 w-full max-w-40 bg-surface-muted object-cover"
         autoPlay
         playsInline
         muted

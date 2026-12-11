@@ -1,13 +1,15 @@
 import { useLocalPagination } from '../../lib/pagination.js';
 import { Pagination } from '../../components/Pagination.jsx';
 import { ClipboardList } from 'lucide-react';
-import { Link } from 'react-router';
+import { Link, useSearchParams } from 'react-router';
 
 import { EmptyState } from '../../components/EmptyState.jsx';
+import { DateRangeFilter } from '../../components/DateRangeFilter.jsx';
 import { ErrorNotice } from '../../components/ErrorNotice.jsx';
 import { Spinner } from '../../components/Spinner.jsx';
 import { StatusBadge } from '../../components/StatusBadge.jsx';
 import { formatDateTime } from '../../lib/format.js';
+import { applyDateRange, DATE_OPTIONS, readDateRange } from '../../lib/date-range.js';
 import { badge, card, cn, muted, num, sectionTitle, small, table, tone } from '../../lib/ui.js';
 import { useStudentAttemptHistory } from './queries.js';
 import {
@@ -16,58 +18,67 @@ import {
 } from '../attempts/SubjectPerformance.jsx';
 
 export function StudentAttemptHistory({ studentId }) {
-  const history = useStudentAttemptHistory(studentId);
+  const [params, setParams] = useSearchParams();
+  const dates = readDateRange(params);
+  const filtered = Boolean(dates.dateFrom || dates.dateTo);
+  const history = useStudentAttemptHistory(studentId, { dateRange: dates });
   const items = history.data?.items ?? [];
   const summary = history.data?.summary;
 
-  const pagination = useLocalPagination(items, studentId);
+  const pagination = useLocalPagination(
+    items,
+    `${studentId}:${dates.dateFrom ?? ''}:${dates.dateTo ?? ''}`,
+  );
 
   return (
     <section className="flex flex-col gap-3" aria-labelledby="attempt-history-heading">
       <div className={card}>
-        <h2 id="attempt-history-heading" className={sectionTitle}>
-          <ClipboardList size={18} aria-hidden="true" />
-          Attempt history
-        </h2>
-        <p className={cn(muted, small, 'mt-1')}>
-          Every scheduled exam and mock this student has started, with scores when graded.
+        <DateRangeFilter
+          label="Filter attempt history"
+          className="border-0! p-0!"
+          options={DATE_OPTIONS.attempts}
+          applied={dates}
+          onChange={(changes) => setParams(applyDateRange(params, changes))}
+          heading={
+            <h2 id="attempt-history-heading" className={sectionTitle}>
+              <ClipboardList size={18} aria-hidden="true" />
+              Attempt history
+            </h2>
+          }
+        />
+        <p className={cn(muted, small)}>
+          Exams and mocks this student has started, with scores when graded.
         </p>
 
         {summary && summary.total > 0 && (
-          <dl className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-4">
+          <dl className="grid grid-cols-2 gap-3 sm:grid-cols-4">
             <Stat label="Attempts" value={summary.total} />
             <Stat label="Graded" value={summary.graded} />
             <Stat label="Average %" value={`${summary.averagePercent}%`} />
             <Stat label="Best %" value={`${summary.bestPercent}%`} />
           </dl>
         )}
-      </div>
+        <ErrorNotice
+          error={history.error}
+          title="Couldn't load attempt history"
+          onRetry={history.refetch}
+        />
 
-      <SubjectPerformancePanel
-        subjects={summary?.subjectPerformance}
-        title="Student subject performance"
-      />
-
-      <ErrorNotice
-        error={history.error}
-        title="Couldn't load attempt history"
-        onRetry={history.refetch}
-      />
-
-      {history.isPending ? (
-        <div className="flex justify-center py-10">
-          <Spinner size={24} label="Loading history" />
-        </div>
-      ) : items.length === 0 ? (
-        <div className={card}>
+        {history.isError ? null : history.isPending ? (
+          <div className="flex justify-center py-10">
+            <Spinner size={24} label="Loading history" />
+          </div>
+        ) : items.length === 0 ? (
           <EmptyState
             icon={ClipboardList}
-            title="No attempts yet"
-            description="When this student starts an exam or mock, it will appear here."
+            title={filtered ? 'No attempts in this date range' : 'No attempts yet'}
+            description={
+              filtered
+                ? 'Choose different dates or clear the filter.'
+                : 'When this student starts an exam or mock, it will appear here.'
+            }
           />
-        </div>
-      ) : (
-        <div className={card}>
+        ) : (
           <div className="overflow-x-auto">
             <table className={table}>
               <thead>
@@ -151,15 +162,20 @@ export function StudentAttemptHistory({ studentId }) {
             </table>
             <Pagination {...pagination.controls} />
           </div>
-        </div>
-      )}
+        )}
+      </div>
+
+      <SubjectPerformancePanel
+        subjects={summary?.subjectPerformance}
+        title={filtered ? 'Lifetime student performance' : 'Student performance'}
+      />
     </section>
   );
 }
 
 function Stat({ label, value }) {
   return (
-    <div className="rounded-md border border-border px-3 py-2.5">
+    <div className="border border-border px-3 py-2.5">
       <dt className={cn(muted, small)}>{label}</dt>
       <dd className="mt-0.5 text-lg font-[650] tabular-nums">{value}</dd>
     </div>

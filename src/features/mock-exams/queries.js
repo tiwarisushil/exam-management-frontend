@@ -67,7 +67,18 @@ export function useSetMockExamPaper(id) {
 }
 
 export function usePublishMockExam(id) {
-  return useMockExamMutation(id, async () => (await mockExamApi.publish(id)).data);
+  return useMockExamMutation(
+    id,
+    async (publication) => (await mockExamApi.publish(id, publication)).data,
+  );
+}
+
+export function useReplaceMockExamThumbnail(id) {
+  return useMockExamMutation(
+    id,
+    async (thumbnail) => (await mockExamApi.replaceThumbnail(id, thumbnail)).data,
+    { detailFromResult: false },
+  );
 }
 
 export function useUnpublishMockExam(id) {

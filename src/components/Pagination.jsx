@@ -3,15 +3,25 @@ import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { button, select } from '../lib/ui.js';
 import { PAGE_SIZES } from '../lib/pagination.js';
 
-export function Pagination({ page, totalPages, onChange, pageSize, onPageSizeChange }) {
+export function Pagination({
+  page,
+  totalPages,
+  onChange,
+  pageSize,
+  onPageSizeChange,
+  pageSizeLabel = 'Rows per page',
+}) {
   if (!onPageSizeChange && (!totalPages || totalPages <= 1)) return null;
   const lastPage = Math.max(1, totalPages ?? 1);
 
   return (
-    <nav className="flex flex-wrap items-center justify-between gap-3 p-2" aria-label="Pagination">
+    <nav
+      className="flex flex-wrap items-center justify-between gap-3 p-2 max-sm:px-0"
+      aria-label="Pagination"
+    >
       {onPageSizeChange && (
         <label className="inline-flex shrink-0 items-center gap-2 whitespace-nowrap text-sm text-text-muted">
-          Rows per page
+          {pageSizeLabel}
           <select
             className={`${select} w-auto!`}
             value={pageSize}
@@ -25,7 +35,7 @@ export function Pagination({ page, totalPages, onChange, pageSize, onPageSizeCha
           </select>
         </label>
       )}
-      <div className="ml-auto flex items-center gap-2">
+      <div className="ml-auto flex min-w-0 flex-wrap items-center justify-end gap-2">
         <button
           type="button"
           className={button('secondary', 'sm')}

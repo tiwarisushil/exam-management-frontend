@@ -1,3 +1,5 @@
+import { DateRangeFilter } from '../../components/DateRangeFilter.jsx';
+import { DATE_OPTIONS, readDateRange } from '../../lib/date-range.js';
 import { examBoards } from '../../features/exams/exam-form.js';
 import { usePaperPdfActions } from '../../features/exams/usePaperPdfActions.jsx';
 import { readPageSize } from '../../lib/pagination.js';
@@ -12,6 +14,7 @@ import { Pagination } from '../../components/Pagination.jsx';
 import { Spinner } from '../../components/Spinner.jsx';
 import { StatusBadge } from '../../components/StatusBadge.jsx';
 import { Tabs } from '../../components/Tabs.jsx';
+import { MobileTableLabel } from '../../features/admin/MobileTableLabel.jsx';
 import {
   useBoardCatalog,
   useClassCatalog,
@@ -25,7 +28,6 @@ import {
   cardFlush,
   cn,
   codeChip,
-  filterBar,
   muted,
   num,
   page as pageLayout,
@@ -51,6 +53,10 @@ const STATUS_TABS = [
   { value: 'published', label: 'Published' },
   { value: 'archived', label: 'Archived' },
 ];
+const examFilter = cn(
+  select,
+  'min-w-0 truncate max-sm:h-11 max-sm:bg-[position:right_6px_center] max-sm:pr-6 max-sm:pl-2',
+);
 
 export function ExamsPage() {
   const navigate = useNavigate();
@@ -95,6 +101,7 @@ export function ExamsPage() {
     () => ({
       page,
       limit: pageSize,
+      ...readDateRange(params),
       sort: status === 'published' ? 'scheduleStart' : '-updatedAt',
       status: status || undefined,
       subjectId: subjectId || undefined,
@@ -108,17 +115,25 @@ export function ExamsPage() {
   const exams = useExams(query);
   const rows = exams.data?.data ?? [];
   const meta = exams.data?.meta;
-  const filtered = Boolean(status || subjectId || classId || boardId || params.get('q'));
+  const filtered = Boolean(
+    status ||
+    subjectId ||
+    classId ||
+    boardId ||
+    params.get('q') ||
+    params.get('dateFrom') ||
+    params.get('dateTo'),
+  );
 
   return (
-    <div className={pageLayout}>
+    <div className={cn(pageLayout, 'min-w-0 max-sm:gap-4')}>
       <header className={pageHead}>
         <div>
           <h1 className={pageTitle}>Exams</h1>
           <p className={pageSubtitle}>Schedule exams, build their papers and assign students.</p>
         </div>
         {can(PERMISSIONS.EXAM_MANAGE) && (
-          <Link to="/exams/new" className={button('primary')}>
+          <Link to="/exams/new" className={cn(button('primary'), 'max-sm:h-11 max-sm:w-full')}>
             <Plus size={18} aria-hidden="true" />
             Create exam
           </Link>
@@ -130,20 +145,20 @@ export function ExamsPage() {
         value={status}
         onChange={(value) => update({ status: value })}
         label="Exam status"
+        wrapOnMobile
       />
 
-      <section
-        className={cn(
-          filterBar,
-          'grid-cols-[minmax(220px,2fr)_repeat(2,minmax(0,1fr))] max-sm:grid-cols-1',
-        )}
-        aria-label="Filter exams"
+      <DateRangeFilter
+        label="Filter exams"
+        applied={readDateRange(params)}
+        onChange={update}
+        options={DATE_OPTIONS.exams}
       >
-        <label className={cn(searchInput, 'max-[1100px]:col-span-full')}>
+        <label className={searchInput}>
           <Search size={16} className={searchIcon} aria-hidden="true" />
           <span className="sr-only">Search exams</span>
           <input
-            className={searchField}
+            className={cn(searchField, 'min-w-0 max-sm:h-11')}
             type="search"
             placeholder="Search exam title"
             value={search}
@@ -151,7 +166,7 @@ export function ExamsPage() {
           />
         </label>
         <select
-          className={select}
+          className={examFilter}
           value={subjectId}
           onChange={(event) => update({ subjectId: event.target.value })}
           aria-label="Subject"
@@ -164,7 +179,7 @@ export function ExamsPage() {
           ))}
         </select>
         <select
-          className={select}
+          className={examFilter}
           value={boardId}
           onChange={(event) => update({ boardId: event.target.value })}
           aria-label="Filter by board"
@@ -177,7 +192,7 @@ export function ExamsPage() {
           ))}
         </select>
         <select
-          className={select}
+          className={examFilter}
           value={classId}
           onChange={(event) => update({ classId: event.target.value })}
           aria-label="Class"
@@ -189,7 +204,7 @@ export function ExamsPage() {
             </option>
           ))}
         </select>
-      </section>
+      </DateRangeFilter>
 
       <div className="flex min-h-5 items-center gap-3">
         <p className={cn(muted, small)}>
@@ -207,7 +222,7 @@ export function ExamsPage() {
             title={filtered ? 'No exams match' : 'No exams yet'}
             description={
               filtered
-                ? 'Try another status or search.'
+                ? 'Adjust the filters or try another search.'
                 : 'Create an exam, pick its questions, assign students and publish it.'
             }
             action={
@@ -224,28 +239,50 @@ export function ExamsPage() {
 
       {rows.length > 0 && (
         <section className={cardFlush}>
-          <div className="overflow-x-auto">
-            <table className={table}>
-              <thead>
-                <tr>
-                  <th scope="col">Exam</th>
-                  <th scope="col">Window</th>
-                  <th scope="col">Duration</th>
-                  <th scope="col" className={num}>
+          <div className="min-w-0 md:overflow-x-auto">
+            <table
+              role="table"
+              className={cn(
+                table,
+                'max-md:block max-md:min-w-0! max-md:[&_td]:border-0! max-md:[&_td]:p-0!',
+              )}
+            >
+              <thead role="rowgroup" className="max-md:sr-only">
+                <tr role="row">
+                  <th scope="col" role="columnheader">
+                    Exam
+                  </th>
+                  <th scope="col" role="columnheader">
+                    Window
+                  </th>
+                  <th scope="col" role="columnheader">
+                    Duration
+                  </th>
+                  <th scope="col" role="columnheader" className={num}>
                     Questions
                   </th>
-                  <th scope="col" className={num}>
+                  <th scope="col" role="columnheader" className={num}>
                     Marks
                   </th>
-                  <th scope="col">Status</th>
-                  {canViewPaper && <th scope="col">Paper PDF</th>}
+                  <th scope="col" role="columnheader">
+                    Status
+                  </th>
+                  {canViewPaper && (
+                    <th scope="col" role="columnheader">
+                      Paper PDF
+                    </th>
+                  )}
                 </tr>
               </thead>
-              <tbody>
+              <tbody role="rowgroup" className="max-md:block max-md:divide-y max-md:divide-border">
                 {rows.map((exam) => (
                   <tr
                     key={exam.id}
-                    className={rowLink}
+                    role="row"
+                    className={cn(
+                      rowLink,
+                      'max-md:grid max-md:grid-cols-3 max-md:gap-3 max-md:p-3',
+                    )}
                     tabIndex={0}
                     onClick={() => navigate(`/exams/${exam.id}`)}
                     onKeyDown={(event) => {
@@ -253,42 +290,73 @@ export function ExamsPage() {
                         navigate(`/exams/${exam.id}`);
                     }}
                   >
-                    <td>
+                    <td role="cell" className="max-md:col-span-3">
                       <span className={personText}>
-                        <span className={personName}>{exam.title}</span>
+                        <span
+                          className={cn(
+                            personName,
+                            'max-md:whitespace-normal max-md:wrap-anywhere',
+                          )}
+                        >
+                          {exam.title}
+                        </span>
                         <span className="flex flex-wrap gap-1">
                           {exam.subjectIds.map((subject) => (
-                            <span key={subject.id} className={cn(codeChip, tone.blue)}>
+                            <span
+                              key={subject.id}
+                              className={cn(codeChip, tone.blue, 'max-w-full wrap-anywhere')}
+                            >
                               {subject.code}
                             </span>
                           ))}
                           {examBoards(exam).map((board) => (
-                            <span key={board.id} className="text-xs text-text-muted">
+                            <span
+                              key={board.id}
+                              className="max-w-full text-xs wrap-anywhere text-text-muted"
+                            >
                               {board.name}
                             </span>
                           ))}
                           {(exam.classIds ?? []).map((item) => (
-                            <span key={item.id} className={cn(codeChip, tone.violet)}>
+                            <span
+                              key={item.id}
+                              className={cn(codeChip, tone.violet, 'max-w-full wrap-anywhere')}
+                            >
                               {item.code}
                             </span>
                           ))}
                         </span>
                       </span>
                     </td>
-                    <td className={small}>
+                    <td role="cell" className={cn(small, 'max-md:col-span-3')}>
+                      <MobileTableLabel>Window</MobileTableLabel>
                       {formatDateTime(exam.scheduleStart)}
                       <span className={muted}> → {formatDateTime(exam.scheduleEnd)}</span>
                     </td>
-                    <td className={small}>{formatDuration(exam.durationMinutes)}</td>
-                    <td className={num}>{exam.questionCount}</td>
-                    <td className={num}>{exam.totalMarks}</td>
-                    <td>
+                    <td role="cell" className={small}>
+                      <MobileTableLabel>Duration</MobileTableLabel>
+                      {formatDuration(exam.durationMinutes)}
+                    </td>
+                    <td role="cell" className={cn(num, 'max-md:text-left')}>
+                      <MobileTableLabel>Questions</MobileTableLabel>
+                      {exam.questionCount}
+                    </td>
+                    <td role="cell" className={cn(num, 'max-md:text-left')}>
+                      <MobileTableLabel>Marks</MobileTableLabel>
+                      {exam.totalMarks}
+                    </td>
+                    <td role="cell" className="max-md:col-span-3">
+                      <MobileTableLabel>Status</MobileTableLabel>
                       <StatusBadge status={exam.status} />
                       {exam.status === 'draft' && exam.assignmentCount === 0 && (
                         <span className={cn(muted, small, 'block')}>No students yet</span>
                       )}
                     </td>
-                    {canViewPaper && <td>{paperPdf.buttons(exam)}</td>}
+                    {canViewPaper && (
+                      <td role="cell" className="max-md:col-span-3">
+                        {paperPdf.buttons(exam, { fillOnMobile: true })}
+                      </td>
+                    )}
                   </tr>
                 ))}
               </tbody>

@@ -133,10 +133,10 @@ export function useUserSessions(id) {
   });
 }
 
-export function useStudentAttemptHistory(id, { enabled = true } = {}) {
+export function useStudentAttemptHistory(id, { dateRange, enabled = true } = {}) {
   return useQuery({
-    queryKey: userKeys.attemptHistory(id),
-    queryFn: async () => (await userApi.attemptHistory(id)).data,
+    queryKey: [...userKeys.attemptHistory(id), dateRange],
+    queryFn: async () => (await userApi.attemptHistory(id, dateRange)).data,
     enabled: Boolean(id) && enabled,
   });
 }

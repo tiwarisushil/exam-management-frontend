@@ -3,6 +3,7 @@ import { lazy, Suspense, useState } from 'react';
 import { Link, Navigate, useParams, useSearchParams } from 'react-router';
 
 import { api } from '../../api/client.js';
+import { DateRangeFilter } from '../../components/DateRangeFilter.jsx';
 import { ErrorNotice } from '../../components/ErrorNotice.jsx';
 import { FullPageState } from '../../components/FullPageState.jsx';
 import { Pagination } from '../../components/Pagination.jsx';
@@ -10,6 +11,7 @@ import { useToast } from '../../components/useToast.js';
 import { cardFlush, cardTitle, cn, input, page, pageTitle, select, table } from '../../lib/ui.js';
 import { formatDate, pluralize } from '../../lib/format.js';
 import { useDebouncedValue } from '../../lib/useDebouncedValue.js';
+import { applyDateRange, DATE_OPTIONS, readDateRange } from '../../lib/date-range.js';
 
 import { individualPlansQuery } from './individual-plans-query.js';
 
@@ -24,7 +26,8 @@ const accountsKey = ['individual-accounts'];
 export function IndividualsAdminPage() {
   const client = useQueryClient();
   const toast = useToast();
-  const [params] = useSearchParams();
+  const [params, setParams] = useSearchParams();
+  const dates = readDateRange(params);
   const { id: analyticsId } = useParams();
   const previousAnalyticsId = params.get('analytics');
   const [currentPage, setCurrentPage] = useState(1);
@@ -32,8 +35,9 @@ export function IndividualsAdminPage() {
   const [filter, setFilter] = useState('');
   const search = useDebouncedValue(filter.trim(), 300);
   const accounts = useQuery({
-    queryKey: [...accountsKey, currentPage, pageSize, search],
-    queryFn: () => api.get('/accounts', { query: { page: currentPage, limit: pageSize, search } }),
+    queryKey: [...accountsKey, currentPage, pageSize, search, dates],
+    queryFn: () =>
+      api.get('/accounts', { query: { page: currentPage, limit: pageSize, search, ...dates } }),
     enabled: !analyticsId && !previousAnalyticsId,
   });
   const plans = useQuery({
@@ -76,18 +80,28 @@ export function IndividualsAdminPage() {
           </h2>
           {meta && <p className="text-sm text-text-muted">{pluralize(meta.total, 'account')}</p>}
         </div>
-        <input
-          type="search"
-          aria-label="Search individual names"
-          placeholder="Find an individual"
-          className={cn(input, 'max-w-xs')}
-          maxLength={120}
-          value={filter}
-          onChange={(event) => {
-            setFilter(event.target.value);
+        <DateRangeFilter
+          label="Filter individuals"
+          applied={dates}
+          options={DATE_OPTIONS.accounts}
+          onChange={(range) => {
             setCurrentPage(1);
+            setParams((current) => applyDateRange(current, range), { replace: true });
           }}
-        />
+        >
+          <input
+            type="search"
+            aria-label="Search individual names"
+            placeholder="Find an individual"
+            className={cn(input, 'max-w-xs')}
+            maxLength={120}
+            value={filter}
+            onChange={(event) => {
+              setFilter(event.target.value);
+              setCurrentPage(1);
+            }}
+          />
+        </DateRangeFilter>
         <ErrorNotice
           error={accounts.error}
           title="Could not load accounts"

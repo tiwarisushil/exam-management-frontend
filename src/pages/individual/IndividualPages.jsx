@@ -1,17 +1,24 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { GraduationCap } from 'lucide-react';
+import { ArrowRight, GraduationCap } from 'lucide-react';
 import { useState } from 'react';
-import { Link, Navigate, useNavigate } from 'react-router';
+import { Link, Navigate, useLocation } from 'react-router';
 
 import { api } from '../../api/client.js';
+import { authApi } from '../../api/endpoints.js';
 import { PROFILE_KEY, useAuth } from '../../auth/useAuth.js';
 import { ErrorNotice } from '../../components/ErrorNotice.jsx';
 import { Field } from '../../components/Field.jsx';
 import { FullPageState } from '../../components/FullPageState.jsx';
 import { signInLink } from '../../config/organisation.js';
+import {
+  individualLoginDestination,
+  individualReturnSearch,
+} from '../../config/individual-navigation.js';
 import { attemptKeys } from '../../features/attempts/queries.js';
 import { Breadcrumbs } from '../../layout/Breadcrumbs.jsx';
-import { button, card, cn, control, page, pageSubtitle, pageTitle, select } from '../../lib/ui.js';
+import { button, cn, page, pageSubtitle, pageTitle, select } from '../../lib/ui.js';
+import { AuthLayout } from '../AuthLayout.jsx';
+import { IndividualOtpForm } from './IndividualOtpForm.jsx';
 
 const dimensions = [
   ['classId', 'Class/Course', 'classes'],
@@ -25,7 +32,7 @@ function useCurriculum() {
   });
 }
 
-function AcademicFields({ curriculum, values, onChange, errors }) {
+function AcademicFields({ curriculum, values, onChange, errors, emptyLabel }) {
   return dimensions.map(([field, label, key]) => {
     const options = curriculum[key] ?? [];
     const value = values?.[field] ?? '';
@@ -47,7 +54,9 @@ function AcademicFields({ curriculum, values, onChange, errors }) {
             disabled={!hasChoices}
           >
             <option value="">
-              {hasChoices ? `No ${label.toLowerCase()} selected` : `No ${key} available`}
+              {hasChoices
+                ? (emptyLabel ?? `No ${label.toLowerCase()} selected`)
+                : `No ${key} available`}
             </option>
             {unavailable && (
               <option value={value} disabled>
@@ -71,76 +80,137 @@ function profileFrom(form) {
 }
 
 export function IndividualSignupPage() {
-  const { register, status } = useAuth();
+  const { login, status } = useAuth();
   const curriculum = useCurriculum();
   const [academic, setAcademic] = useState({});
-  const navigate = useNavigate();
+  const [fields, setFields] = useState(null);
+  const [challenge, setChallenge] = useState(null);
+  const { search } = useLocation();
+  const destination = individualLoginDestination(search);
+  const footer = (
+    <p>
+      Already have an account?{' '}
+      <Link to={signInLink + individualReturnSearch(search)} reloadDocument>
+        Sign in
+      </Link>
+    </p>
+  );
   const submission = useMutation({
-    mutationFn: (form) =>
-      register({
-        fullName: form.get('fullName'),
-        email: form.get('email'),
-        password: form.get('password'),
-        academicProfile: profileFrom(form),
-      }),
-    onSuccess: () => navigate('/exam', { replace: true }),
+    mutationFn: authApi.registerIndividual,
+    onSuccess: ({ data }) => setChallenge(data),
+  });
+  const verify = useMutation({
+    mutationFn: (code) => login({ challengeId: challenge.challengeId, code }),
+    onSuccess: () => window.location.replace(destination),
   });
 
-  if (status === 'authenticated') return <Navigate to="/exam" replace />;
+  if (status === 'authenticated' && !challenge) return <Navigate to="/exam" replace />;
+  if (challenge) {
+    return (
+      <AuthLayout title="Verify your email" footer={footer}>
+        <IndividualOtpForm
+          key={challenge.challengeId}
+          email={fields.email}
+          error={verify.error || submission.error}
+          busy={verify.isPending || submission.isPending}
+          onVerify={verify.mutate}
+          onResend={() => {
+            verify.reset();
+            submission.mutate(fields);
+          }}
+          onEdit={() => {
+            setChallenge(null);
+            verify.reset();
+            submission.reset();
+          }}
+          submitLabel="Create account"
+        />
+      </AuthLayout>
+    );
+  }
   return (
-    <main className={page}>
+    <AuthLayout
+      title="Create an Individual account"
+      description="We’ll email you a code to verify your address."
+      footer={footer}
+    >
       <form
-        className={card + ' mx-auto grid w-full max-w-xl gap-4'}
+        className="auth-page__fields"
         onSubmit={(event) => {
           event.preventDefault();
-          submission.mutate(new FormData(event.currentTarget));
+          if (submission.isPending) return;
+          const form = new FormData(event.currentTarget);
+          const payload = {
+            fullName: form.get('fullName'),
+            email: String(form.get('email')).trim(),
+            academicProfile: profileFrom(form),
+          };
+          setFields(payload);
+          submission.mutate(payload);
         }}
       >
-        <Breadcrumbs area="auth" />
-        <h1 className={pageTitle}>Create an Individual account</h1>
-        <label className="grid gap-1">
-          Full name
-          <input name="fullName" className={control} required autoComplete="name" />
-        </label>
-        <label className="grid gap-1">
-          Email
-          <input name="email" className={control} type="email" required autoComplete="email" />
-        </label>
-        <label className="grid gap-1">
-          Password
-          <input
-            name="password"
-            className={control}
-            type="password"
-            required
-            minLength={10}
-            autoComplete="new-password"
-          />
-        </label>
+        <Field label="Full name">
+          {(props) => (
+            <input
+              {...props}
+              name="fullName"
+              className="auth-page__control"
+              required
+              minLength={2}
+              maxLength={120}
+              autoComplete="name"
+              placeholder="Your name"
+              defaultValue={fields?.fullName}
+            />
+          )}
+        </Field>
+        <Field label="Email address">
+          {(props) => (
+            <input
+              {...props}
+              name="email"
+              className="auth-page__control"
+              type="email"
+              required
+              autoComplete="email"
+              placeholder="you@example.com"
+              defaultValue={fields?.email}
+            />
+          )}
+        </Field>
         <ErrorNotice
           error={curriculum.error}
           title="Could not load academic options"
           onRetry={curriculum.refetch}
         />
         {curriculum.data && (
-          <AcademicFields
-            curriculum={curriculum.data}
-            values={academic}
-            onChange={(name, value) => setAcademic((current) => ({ ...current, [name]: value }))}
-          />
+          <fieldset className="auth-page__academic">
+            <legend>
+              Academic details <span>Optional</span>
+            </legend>
+            <div>
+              <AcademicFields
+                curriculum={curriculum.data}
+                values={academic}
+                emptyLabel="Not selected"
+                onChange={(name, value) =>
+                  setAcademic((current) => ({ ...current, [name]: value }))
+                }
+              />
+            </div>
+          </fieldset>
         )}
         <ErrorNotice error={submission.error} title="Could not create account" />
         <button
-          className={button('primary')}
+          type="submit"
+          className="auth-page__primary"
           disabled={submission.isPending || curriculum.isPending}
         >
-          Create account
+          {submission.isPending ? 'Requesting code…' : 'Send verification code'}
+          {!submission.isPending && <ArrowRight size={18} aria-hidden="true" />}
         </button>
-        <Link to={signInLink} className="text-accent-text">
-          Already registered? Sign in
-        </Link>
       </form>
-    </main>
+    </AuthLayout>
   );
 }
 
@@ -201,14 +271,14 @@ export function AcademicProfilePage() {
       {curriculum.data && (
         <form
           aria-labelledby="academic-details-title"
-          className="w-full max-w-3xl rounded-xl border border-border bg-surface shadow-xs"
+          className="w-full max-w-3xl border border-border bg-surface shadow-xs"
           onSubmit={(event) => {
             event.preventDefault();
             if (dirty && !save.isPending) save.mutate(changes);
           }}
         >
           <div className="flex items-center gap-3 border-b border-border p-4 sm:px-5">
-            <span className="grid size-9 shrink-0 place-items-center rounded-md bg-primary-soft text-primary-ink">
+            <span className="grid size-9 shrink-0 place-items-center bg-primary-soft text-primary-ink">
               <GraduationCap size={19} aria-hidden="true" />
             </span>
             <div>
@@ -233,7 +303,7 @@ export function AcademicProfilePage() {
             </fieldset>
             <ErrorNotice error={save.error} title="Could not save academic profile" />
           </div>
-          <div className="flex flex-wrap items-center justify-between gap-3 rounded-b-xl border-t border-border bg-surface-muted/55 p-4 sm:px-5">
+          <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border bg-surface-muted/55 p-4 sm:px-5">
             <p
               className={cn(
                 'text-sm',

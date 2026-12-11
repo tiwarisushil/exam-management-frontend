@@ -149,7 +149,7 @@ export function CreateStudentDialog({ open, onClose, onCreated }) {
           <div className="flex items-center gap-1">
             <input
               {...props}
-              className={cn(input, inputMono)}
+              className={cn(input, inputMono, 'min-w-0')}
               value={values.password}
               onChange={(event) => set('password', event.target.value)}
               autoComplete="new-password"
@@ -213,11 +213,12 @@ export function CreateStudentDialog({ open, onClose, onCreated }) {
             </span>
             <ChevronDown size={16} className="shrink-0" aria-hidden="true" />
           </summary>
-          <div className="mt-1 grid max-h-40 gap-2 overflow-y-auto rounded-md border border-border bg-surface p-3">
+          <div className="mt-1 grid max-h-40 gap-2 overflow-y-auto border border-border bg-surface p-3">
             {(classes.data ?? []).map((item) => (
-              <label key={item.id} className="flex items-center gap-2">
+              <label key={item.id} className="flex min-w-0 items-start gap-2 wrap-anywhere">
                 <input
                   type="checkbox"
+                  className="mt-0.5 shrink-0"
                   checked={values.classes.includes(item.id)}
                   onChange={(event) =>
                     set(

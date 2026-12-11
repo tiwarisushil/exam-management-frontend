@@ -13,19 +13,22 @@
   appearance: none;
   overflow: hidden;
   border: 0;
-  border-radius: 999px;
+  border-radius: 0;
   background: var(--color-surface-muted);
 }
 
 .live-exam__progress::-webkit-progress-bar {
+  border-radius: 0;
   background: var(--color-surface-muted);
 }
 
 .live-exam__progress::-webkit-progress-value {
+  border-radius: 0;
   background: var(--color-primary);
 }
 
 .live-exam__progress::-moz-progress-bar {
+  border-radius: 0;
   background: var(--color-primary);
 }
 

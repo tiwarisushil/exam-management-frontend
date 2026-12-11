@@ -1,24 +1,15 @@
-import { Breadcrumbs } from '../layout/Breadcrumbs.jsx';
+import { ArrowRight, Info, Mail } from 'lucide-react';
 import { useState } from 'react';
 import { Link } from 'react-router';
 
 import { ApiError } from '../api/client.js';
 import { authApi } from '../api/endpoints.js';
+import { useOrganisationAuthBrand } from '../auth/useOrganisationAuthBrand.js';
 import { Field } from '../components/Field.jsx';
-import { BrandMark } from '../layout/BrandMark.jsx';
-import {
-  buttonBase,
-  buttonVariants,
-  cn,
-  control,
-  eyebrowBase,
-  fieldError,
-  notice as noticeStyle,
-} from '../lib/ui.js';
-
-const authInput = cn(control, 'h-11 px-3');
+import { AuthLayout } from './AuthLayout.jsx';
 
 export function ForgotPasswordPage() {
+  const brand = useOrganisationAuthBrand();
   const [email, setEmail] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState(null);
@@ -26,11 +17,14 @@ export function ForgotPasswordPage() {
 
   async function handleSubmit(event) {
     event.preventDefault();
+    if (submitting) return;
+    const address = String(new FormData(event.currentTarget).get('email') ?? '').trim();
+    if (!address) return;
+
     setSubmitting(true);
     setError(null);
-    setResult(null);
     try {
-      const { data } = await authApi.forgotPassword({ email: email.trim() });
+      const { data } = await authApi.forgotPassword({ email: address });
       setResult(data);
     } catch (caught) {
       setError(caught instanceof ApiError ? caught.message : 'Could not start a reset. Try again.');
@@ -40,67 +34,69 @@ export function ForgotPasswordPage() {
   }
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-bg px-5 py-12">
-      <div className="flex w-[min(420px,100%)] flex-col gap-6">
-        <Breadcrumbs area="auth" />
-        <BrandMark to="/" large />
-        <div>
-          <p className={cn(eyebrowBase, 'tracking-[0.1em] text-text')}>Account recovery</p>
-          <h1 className="mt-2 text-[28px] font-bold tracking-[-0.03em]">Forgot password</h1>
-          <p className="mt-2 text-[14.5px] text-text-muted">
-            Enter your email. If an account exists, we prepare a reset link (shown here in
-            development when email is not configured).
+    <AuthLayout
+      title={
+        result ? (result.resetToken ? 'Reset link ready' : 'Check your email') : 'Forgot password'
+      }
+      description={
+        result ? undefined : 'Enter your organisation email to request a password reset link.'
+      }
+      brand={brand}
+      footer={<Link to="/login">Back to sign in</Link>}
+    >
+      {result ? (
+        <div className="auth-page__fields">
+          <p className="auth-page__notice" role="status">
+            <Info size={17} aria-hidden="true" />
+            {result.message}
           </p>
+          {result.resetToken && (
+            <Link
+              to={{
+                pathname: '/reset-password',
+                search: '?' + new URLSearchParams({ token: result.resetToken }),
+              }}
+              className="auth-page__primary"
+            >
+              Open development reset link <ArrowRight size={17} aria-hidden="true" />
+            </Link>
+          )}
         </div>
-
-        {result ? (
-          <div className="flex flex-col gap-4">
-            <div className={noticeStyle.info} role="status">
-              <p className="flex-1">{result.message}</p>
-            </div>
-            {result.resetToken ? (
-              <div className="rounded-md border border-border bg-surface-muted p-3 text-[13px]">
-                <p className="font-semibold">Development reset link</p>
-                <Link
-                  to={`/reset-password?token=${result.resetToken}`}
-                  className="mt-2 inline-block font-semibold text-accent-text hover:underline"
-                >
-                  Continue to set a new password
-                </Link>
-              </div>
-            ) : null}
-          </div>
-        ) : (
-          <form className="flex flex-col gap-4" onSubmit={handleSubmit} noValidate>
-            <Field label="Email">
-              {(props) => (
+      ) : (
+        <form className="auth-page__fields" onSubmit={handleSubmit} noValidate>
+          <Field label="Email address">
+            {(props) => (
+              <div className="auth-page__input-icon">
+                <Mail size={18} aria-hidden="true" />
                 <input
                   {...props}
-                  className={authInput}
+                  className="auth-page__control"
+                  name="email"
                   type="email"
                   autoComplete="email"
+                  placeholder="you@example.com"
                   value={email}
                   onChange={(event) => setEmail(event.target.value)}
                   required
-                  autoFocus
                 />
-              )}
-            </Field>
-            {error ? (
-              <p className={fieldError} role="alert">
-                {error}
-              </p>
-            ) : null}
-            <button
-              type="submit"
-              className={cn(buttonBase, buttonVariants.primary, 'h-11')}
-              disabled={submitting || !email.trim()}
-            >
-              {submitting ? 'Sending…' : 'Send reset link'}
-            </button>
-          </form>
-        )}
-      </div>
-    </div>
+              </div>
+            )}
+          </Field>
+          {error && (
+            <p className="auth-page__error" role="alert">
+              {error}
+            </p>
+          )}
+          <button
+            type="submit"
+            className="auth-page__primary"
+            disabled={submitting || !email.trim()}
+          >
+            {submitting ? 'Sending…' : 'Send reset link'}
+            {!submitting && <ArrowRight size={17} aria-hidden="true" />}
+          </button>
+        </form>
+      )}
+    </AuthLayout>
   );
 }

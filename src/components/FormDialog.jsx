@@ -62,7 +62,7 @@ export function FormDialog({
         noValidate
       >
         <div className="flex items-start justify-between gap-3">
-          <div>
+          <div className="min-w-0">
             <h2 id="form-dialog-title" className={dialogTitle}>
               {title}
             </h2>

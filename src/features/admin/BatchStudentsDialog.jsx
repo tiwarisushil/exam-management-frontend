@@ -31,6 +31,10 @@ const SELECTION_LIMIT = 500;
 const OUTSIDE_BATCH = 'outside';
 const NO_BATCH = 'unassigned';
 const BATCH_OPTION_PREFIX = 'batch:';
+const rosterSelect = cn(
+  select,
+  'min-w-0 truncate max-sm:pr-6 max-sm:pl-2 max-sm:bg-[position:right_6px_center]',
+);
 
 export function BatchStudentsDialog({
   batchName,
@@ -131,7 +135,7 @@ export function BatchStudentsDialog({
             <span className="sr-only">Search students</span>
             <input
               type="search"
-              className={searchField}
+              className={cn(searchField, 'min-w-0')}
               placeholder="Search name or email"
               maxLength={120}
               value={filters.search}
@@ -143,7 +147,7 @@ export function BatchStudentsDialog({
             />
           </label>
           <select
-            className={select}
+            className={rosterSelect}
             aria-label="Current batch"
             value={filters.batch}
             disabled={busy}
@@ -160,7 +164,7 @@ export function BatchStudentsDialog({
             ))}
           </select>
           <select
-            className={select}
+            className={rosterSelect}
             aria-label="Class"
             value={filters.classId}
             disabled={busy}
@@ -174,7 +178,7 @@ export function BatchStudentsDialog({
             ))}
           </select>
           <select
-            className={select}
+            className={rosterSelect}
             aria-label="Account status"
             value={filters.status}
             disabled={busy}
@@ -188,7 +192,11 @@ export function BatchStudentsDialog({
       )}
 
       <div className={rowBetween}>
-        <div className={segmented} role="group" aria-label="Student selection view">
+        <div
+          className={cn(segmented, 'max-sm:flex-wrap')}
+          role="group"
+          aria-label="Student selection view"
+        >
           <button
             type="button"
             className={segment(!showChanges)}
@@ -262,7 +270,7 @@ export function BatchStudentsDialog({
 
       <div
         key={showChanges ? 'changes' : JSON.stringify([page, filters])}
-        className="h-[clamp(155px,43dvh,390px)] overflow-auto rounded-md border border-border"
+        className="h-[clamp(155px,43dvh,390px)] overflow-auto border border-border"
         aria-busy={!showChanges && loading}
       >
         {rows.length > 0 ? (
@@ -331,20 +339,25 @@ function PageChangeButton({ rows, changes, busy, applyLabel, undoLabel, onChange
 
 function StudentSelectionTable({ rows, batchName, canAssign, changes, busy, setPending }) {
   return (
-    <table className={table}>
+    <table
+      className={cn(
+        table,
+        'max-md:table-fixed max-md:min-w-0! max-md:[&_td]:px-2! max-md:[&_th]:px-2!',
+      )}
+    >
       <thead className="sticky top-0 z-10">
         <tr>
           <th scope="col" className="w-10">
             <span className="sr-only">Select</span>
           </th>
           <th scope="col">Student</th>
-          <th scope="col" className="max-sm:hidden">
+          <th scope="col" className="max-md:hidden">
             Current batch
           </th>
-          <th scope="col" className="max-sm:hidden">
+          <th scope="col" className="max-md:hidden">
             Class
           </th>
-          <th scope="col" className="max-sm:hidden">
+          <th scope="col" className="max-md:hidden">
             Status
           </th>
         </tr>
@@ -367,30 +380,43 @@ function StudentSelectionTable({ rows, batchName, canAssign, changes, busy, setP
                 <input
                   id={checkboxId}
                   type="checkbox"
-                  className="block size-4 accent-primary"
+                  className="block size-4"
                   aria-label={student.fullName + ' batch membership'}
                   checked={alreadyAssigned !== pending}
                   disabled={disabled}
                   onChange={() => setPending([student], !pending)}
                 />
               </td>
-              <td className="w-1/2 max-sm:w-auto">
+              <td className="w-1/2 max-md:w-auto">
                 <label htmlFor={checkboxId} className={cn('block', !disabled && 'cursor-pointer')}>
-                  <span className="block font-semibold break-words">{student.fullName}</span>
-                  <span className={cn('block break-all', muted, small)}>{student.email}</span>
+                  <span className="block font-semibold wrap-anywhere">{student.fullName}</span>
+                  <span className={cn('block wrap-anywhere', muted, small)}>{student.email}</span>
                   {membershipLabel && (
-                    <span className={cn(badge, badgeMuted, 'mt-1')}>{membershipLabel}</span>
+                    <span
+                      className={cn(
+                        badge,
+                        badgeMuted,
+                        'mt-1 max-md:h-auto max-md:whitespace-normal',
+                      )}
+                    >
+                      {membershipLabel}
+                    </span>
                   )}
                 </label>
-                <div className={cn('mt-1 flex flex-wrap items-center gap-2 sm:hidden', small)}>
-                  <span>{student.batch || 'Unassigned'}</span>
-                  {classNames && <span>{classNames}</span>}
+                <div
+                  className={cn(
+                    'mt-1 flex flex-wrap items-center gap-2 wrap-anywhere md:hidden',
+                    small,
+                  )}
+                >
+                  <span className="min-w-0">{student.batch || 'Unassigned'}</span>
+                  {classNames && <span className="min-w-0">{classNames}</span>}
                   <StatusBadge status={student.status} />
                 </div>
               </td>
-              <td className="max-sm:hidden">{student.batch || 'Unassigned'}</td>
-              <td className="max-sm:hidden">{classNames || '—'}</td>
-              <td className="max-sm:hidden">
+              <td className="max-md:hidden">{student.batch || 'Unassigned'}</td>
+              <td className="max-md:hidden">{classNames || '—'}</td>
+              <td className="max-md:hidden">
                 <StatusBadge status={student.status} />
               </td>
             </tr>

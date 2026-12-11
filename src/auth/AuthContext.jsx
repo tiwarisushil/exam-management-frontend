@@ -79,14 +79,6 @@ export function AuthProvider({ children }) {
     [applySession],
   );
 
-  const register = useCallback(
-    async (payload) => {
-      const { data } = await api.post('/auth/register', payload, { auth: false });
-      return applySession(data);
-    },
-    [applySession],
-  );
-
   const logout = useCallback(async () => {
     try {
       await authApi.logout();
@@ -106,12 +98,11 @@ export function AuthProvider({ children }) {
       profileError: profile.error,
       notice,
       login,
-      register,
       logout,
       endSession,
       can: (permission) => permissions.has(permission),
     };
-  }, [status, user, profile.status, profile.error, notice, login, register, logout, endSession]);
+  }, [status, user, profile.status, profile.error, notice, login, logout, endSession]);
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }

@@ -1,14 +1,18 @@
 import { toPlainText } from '../lib/rich-text.js';
-import { ArrowRight, Clock3, ShieldCheck, Timer, Wifi } from 'lucide-react';
+import { ArrowRight, Hourglass, ShieldCheck, Wifi } from 'lucide-react';
 import { Link } from 'react-router';
 
 import { homePathFor, useAuth } from '../auth/useAuth.js';
 import { FullPageState } from '../components/FullPageState.jsx';
+import { SquareClock } from '../components/SquareIcons.jsx';
 import { BRAND } from '../config/brand.js';
+import { PaperThumbnail } from '../features/exams/PaperThumbnail.jsx';
 import { useLandingMockExams } from '../features/mock-exams/queries.js';
 import { BrandMark } from '../layout/BrandMark.jsx';
 import { formatDuration } from '../lib/format.js';
-import { button, buttonBase, buttonVariants, cn, codeChip, muted, small, tone } from '../lib/ui.js';
+import {
+  button, buttonBase, buttonVariants, card, cn, codeChip, muted, paperGrid, small, tone,
+} from '../lib/ui.js';
 
 export function LandingPage() {
   const { status, user } = useAuth();
@@ -22,7 +26,7 @@ export function LandingPage() {
 
   return (
     <div className="min-h-screen bg-bg text-text">
-      <header className="absolute inset-x-0 top-0 z-20">
+      <header className="absolute inset-x-0 top-0 z-20 border-b border-white/15 text-hero-text">
         <div className="mx-auto flex h-16 w-full max-w-6xl items-center justify-between px-5 sm:px-8">
           <BrandMark to="/" large />
           <nav className="flex items-center gap-2">
@@ -67,7 +71,7 @@ export function LandingPage() {
                 className={cn(
                   buttonBase,
                   buttonVariants.accent,
-                  'h-12 rounded-md px-5 text-[15px] shadow-[0_2px_0_#0a4f49]',
+                  'h-12 px-5 text-[15px] shadow-[0_2px_0_#0a4f49]',
                 )}
               >
                 Open workspace
@@ -79,7 +83,7 @@ export function LandingPage() {
                 className={cn(
                   buttonBase,
                   buttonVariants.accent,
-                  'h-12 rounded-md px-5 text-[15px] shadow-[0_2px_0_#0a4f49]',
+                  'h-12 px-5 text-[15px] shadow-[0_2px_0_#0a4f49]',
                 )}
               >
                 Sign in
@@ -102,14 +106,17 @@ export function LandingPage() {
                 ? ' Enrol and start them any time from your workspace.'
                 : ' Sign in with the account provided by your organisation.'}
             </p>
-            <ul className="mt-10 flex flex-col divide-y divide-border border-y border-border">
+            <ul className={cn(paperGrid, 'mt-10')}>
               {mocks.map((mock) => (
                 <li
                   key={mock.id}
-                  className="flex flex-col gap-3 py-5 sm:flex-row sm:items-center sm:justify-between sm:gap-8"
+                  className={cn(card, 'min-w-0 gap-3')}
                 >
-                  <div className="min-w-0">
-                    <h3 className="text-[16px] font-semibold tracking-[-0.02em]">{mock.title}</h3>
+                  <PaperThumbnail url={mock.thumbnailUrl} />
+                  <div className="min-w-0 flex-1">
+                    <h3 className="text-[16px] font-semibold tracking-[-0.02em] wrap-anywhere">
+                      {mock.title}
+                    </h3>
                     {mock.description ? (
                       <p className={cn(muted, small, 'mt-1 line-clamp-2')}>
                         {toPlainText(mock.description)}
@@ -123,9 +130,9 @@ export function LandingPage() {
                       ))}
                     </div>
                   </div>
-                  <div className="flex shrink-0 flex-col gap-1 text-[13px] text-text-muted sm:items-end">
+                  <div className="flex flex-col gap-1 text-[13px] text-text-muted">
                     <span className="inline-flex items-center gap-1.5">
-                      <Clock3 size={14} aria-hidden="true" />
+                      <SquareClock size={14} aria-hidden="true" />
                       Start any time
                     </span>
                     <span>
@@ -159,7 +166,7 @@ export function LandingPage() {
         <ul className="grid gap-6 sm:grid-cols-3">
           {[
             {
-              icon: Timer,
+              icon: Hourglass,
               title: 'Server timer',
               text: 'Your clock follows the server deadline, not the browser.',
             },

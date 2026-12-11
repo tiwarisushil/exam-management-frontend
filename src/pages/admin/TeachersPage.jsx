@@ -1,3 +1,5 @@
+import { DateRangeFilter } from '../../components/DateRangeFilter.jsx';
+import { DATE_OPTIONS, readDateRange } from '../../lib/date-range.js';
 import { readPageSize } from '../../lib/pagination.js';
 import { Plus, Search } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
@@ -17,7 +19,6 @@ import {
   button,
   cardFlush,
   cn,
-  filterBar,
   muted,
   page as pageLayout,
   pageHead,
@@ -38,6 +39,10 @@ const SORTS = [
   { value: 'lastLogin', label: 'Recent login' },
   { value: 'newest', label: 'Newest accounts' },
 ];
+const teacherFilter = cn(
+  select,
+  'min-w-0 truncate max-sm:h-11 max-sm:bg-[position:right_6px_center] max-sm:pr-6 max-sm:pl-2',
+);
 
 export function TeachersPage() {
   const navigate = useNavigate();
@@ -80,6 +85,7 @@ export function TeachersPage() {
     () => ({
       page,
       limit: pageSize,
+      ...readDateRange(params),
       sort,
       search: params.get('q') || undefined,
       status: status || undefined,
@@ -94,38 +100,41 @@ export function TeachersPage() {
   const meta = metrics.data?.meta;
 
   return (
-    <div className={pageLayout}>
+    <div className={cn(pageLayout, 'min-w-0 max-sm:gap-4')}>
       <header className={pageHead}>
         <div>
           <h1 className={pageTitle}>Teachers</h1>
           <p className={pageSubtitle}>Accounts, subject assignments and authoring activity.</p>
         </div>
-        <button type="button" className={button('primary')} onClick={() => update({ create: 1 })}>
+        <button
+          type="button"
+          className={cn(button('primary'), 'max-sm:h-11 max-sm:w-full')}
+          onClick={() => update({ create: 1 })}
+        >
           <Plus size={18} aria-hidden="true" />
           Add teacher
         </button>
       </header>
 
-      <section
-        className={cn(
-          filterBar,
-          'grid-cols-[minmax(220px,2fr)_repeat(4,minmax(0,1fr))] max-[1100px]:grid-cols-3 max-sm:grid-cols-1',
-        )}
-        aria-label="Filter teachers"
+      <DateRangeFilter
+        label="Filter teachers"
+        applied={readDateRange(params)}
+        onChange={update}
+        options={DATE_OPTIONS.accounts}
       >
-        <label className={cn(searchInput, 'max-[1100px]:col-span-full')}>
+        <label className={searchInput}>
           <Search size={16} className={searchIcon} aria-hidden="true" />
           <span className="sr-only">Search teachers</span>
           <input
             type="search"
-            className={searchField}
+            className={cn(searchField, 'min-w-0 max-sm:h-11')}
             placeholder="Search name or email"
             value={search}
             onChange={(event) => setSearch(event.target.value)}
           />
         </label>
         <select
-          className={select}
+          className={teacherFilter}
           value={subjectId}
           onChange={(event) => update({ subjectId: event.target.value })}
           aria-label="Subject"
@@ -138,7 +147,7 @@ export function TeachersPage() {
           ))}
         </select>
         <select
-          className={select}
+          className={teacherFilter}
           value={classId}
           onChange={(event) => update({ classId: event.target.value })}
           aria-label="Class"
@@ -151,7 +160,7 @@ export function TeachersPage() {
           ))}
         </select>
         <select
-          className={select}
+          className={teacherFilter}
           value={status}
           onChange={(event) => update({ status: event.target.value })}
           aria-label="Status"
@@ -161,7 +170,7 @@ export function TeachersPage() {
           <option value="disabled">Disabled</option>
         </select>
         <select
-          className={select}
+          className={teacherFilter}
           value={sort}
           onChange={(event) => update({ sort: event.target.value })}
           aria-label="Sort"
@@ -172,7 +181,7 @@ export function TeachersPage() {
             </option>
           ))}
         </select>
-      </section>
+      </DateRangeFilter>
 
       <div className="flex min-h-5 items-center gap-3">
         <p className={cn(muted, small)}>

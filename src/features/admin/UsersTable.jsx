@@ -20,6 +20,7 @@ import {
   table,
 } from '../../lib/ui.js';
 import { useDeleteUser } from './queries.js';
+import { MobileTableLabel } from './MobileTableLabel.jsx';
 
 /**
  * Simple account table for students / moderators.
@@ -30,6 +31,7 @@ export function UsersTable({
   detailBase,
   emptyLabel = 'No accounts match.',
   showBatch = false,
+  mobileCards = false,
 }) {
   const navigate = useNavigate();
   const toast = useToast();
@@ -50,44 +52,82 @@ export function UsersTable({
   }
 
   return (
-    <div className="overflow-x-auto">
-      <table className={table}>
-        <thead>
-          <tr>
-            <th scope="col">Account</th>
-            {showBatch && <th scope="col">Batch</th>}
-            {showBatch && <th scope="col">Classes</th>}
-            <th scope="col">Status</th>
-            <th scope="col">Last login</th>
-            <th scope="col">
+    <div className={mobileCards ? 'min-w-0 md:overflow-x-auto' : 'overflow-x-auto'}>
+      <table
+        role="table"
+        className={cn(
+          table,
+          mobileCards && 'max-md:block max-md:min-w-0! max-md:[&_td]:border-0! max-md:[&_td]:p-0!',
+        )}
+      >
+        <thead role="rowgroup" className={mobileCards ? 'max-md:sr-only' : undefined}>
+          <tr role="row">
+            <th scope="col" role="columnheader">
+              Account
+            </th>
+            {showBatch && (
+              <th scope="col" role="columnheader">
+                Batch
+              </th>
+            )}
+            {showBatch && (
+              <th scope="col" role="columnheader">
+                Classes
+              </th>
+            )}
+            <th scope="col" role="columnheader">
+              Status
+            </th>
+            <th scope="col" role="columnheader">
+              Last login
+            </th>
+            <th scope="col" role="columnheader">
               <span className="sr-only">Actions</span>
             </th>
           </tr>
         </thead>
-        <tbody>
+        <tbody
+          role="rowgroup"
+          className={mobileCards ? 'max-md:block max-md:divide-y max-md:divide-border' : undefined}
+        >
           {rows.map((row) => (
             <tr
               key={row.id}
-              className={rowLink}
+              role="row"
+              className={cn(
+                rowLink,
+                mobileCards &&
+                  'max-md:relative max-md:grid max-md:grid-cols-2 max-md:gap-3 max-md:p-3',
+              )}
               onClick={() => navigate(`${detailBase}/${row.id}`)}
               onKeyDown={(event) => {
                 if (event.key === 'Enter') navigate(`${detailBase}/${row.id}`);
               }}
               tabIndex={0}
             >
-              <td>
-                <span className={person}>
+              <td role="cell" className={mobileCards ? 'max-md:col-span-2' : undefined}>
+                <span className={cn(person, mobileCards && 'max-md:pr-11')}>
                   <span className={avatar.sm} aria-hidden="true">
                     {initials(row.fullName)}
                   </span>
                   <span className={personText}>
-                    <span className={personName}>{row.fullName}</span>
-                    <span className={cn(muted, small)}>{row.email}</span>
+                    <span
+                      className={cn(
+                        personName,
+                        mobileCards && 'max-md:whitespace-normal max-md:wrap-anywhere',
+                      )}
+                    >
+                      {row.fullName}
+                    </span>
+                    <span className={cn(muted, small, mobileCards && 'max-md:wrap-anywhere')}>
+                      {row.email}
+                    </span>
                   </span>
                 </span>
               </td>
               {showBatch && (
-                <td>
+                <td role="cell" className={mobileCards ? 'max-md:wrap-anywhere' : undefined}>
+                  {mobileCards && <MobileTableLabel>Batch</MobileTableLabel>}
                   {row.batch ? (
                     <span className={small}>{row.batch}</span>
                   ) : (
@@ -95,22 +135,31 @@ export function UsersTable({
                   )}
                 </td>
               )}
-              {showBatch && <td>{row.classes?.map(({ name }) => name).join(', ') || '—'}</td>}
-              <td>
+              {showBatch && (
+                <td role="cell" className={mobileCards ? 'max-md:wrap-anywhere' : undefined}>
+                  {mobileCards && <MobileTableLabel>Classes</MobileTableLabel>}
+                  {row.classes?.map(({ name }) => name).join(', ') || '—'}
+                </td>
+              )}
+              <td role="cell">
+                {mobileCards && <MobileTableLabel>Status</MobileTableLabel>}
                 <StatusBadge status={row.status} />
               </td>
-              <td>
+              <td role="cell">
+                {mobileCards && <MobileTableLabel>Last login</MobileTableLabel>}
                 <span className={cn(muted, small)}>
                   {row.lastLoginAt ? formatRelativeDay(row.lastLoginAt) : 'Never'}
                 </span>
               </td>
               <td
+                role="cell"
+                className={mobileCards ? 'max-md:absolute max-md:top-2 max-md:right-2' : undefined}
                 onClick={(event) => event.stopPropagation()}
                 onKeyDown={(event) => event.stopPropagation()}
               >
                 <button
                   type="button"
-                  className={iconButton}
+                  className={cn(iconButton, mobileCards && 'max-md:size-11')}
                   aria-label={`Delete ${row.fullName}`}
                   title="Move to recycle bin"
                   onClick={() => setDeleting(row)}

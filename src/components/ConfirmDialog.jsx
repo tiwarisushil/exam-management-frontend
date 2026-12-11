@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useId, useRef } from 'react';
 
 import { button, dialog, dialogActions, dialogDescription, dialogTitle } from '../lib/ui.js';
 
@@ -10,10 +10,13 @@ export function ConfirmDialog({
   confirmLabel = 'Confirm',
   tone = 'primary',
   busy = false,
+  confirmDisabled = false,
   onConfirm,
   onCancel,
+  children,
 }) {
   const ref = useRef(null);
+  const titleId = useId();
 
   useEffect(() => {
     const element = ref.current;
@@ -30,12 +33,13 @@ export function ConfirmDialog({
         event.preventDefault();
         if (!busy) onCancel();
       }}
-      aria-labelledby="confirm-title"
+      aria-labelledby={titleId}
     >
-      <h2 id="confirm-title" className={dialogTitle}>
+      <h2 id={titleId} className={dialogTitle}>
         {title}
       </h2>
       {description && <p className={dialogDescription}>{description}</p>}
+      {children}
       <div className={dialogActions}>
         <button type="button" className={button('secondary')} onClick={onCancel} disabled={busy}>
           Cancel
@@ -44,7 +48,7 @@ export function ConfirmDialog({
           type="button"
           className={button(tone === 'danger' ? 'danger' : 'primary')}
           onClick={onConfirm}
-          disabled={busy}
+          disabled={busy || confirmDisabled}
         >
           {busy ? 'Working…' : confirmLabel}
         </button>

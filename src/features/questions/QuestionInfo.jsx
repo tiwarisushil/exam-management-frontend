@@ -5,17 +5,17 @@ import { questionApi } from '../../api/endpoints.js';
 import { DetailDialog } from '../../components/DetailDialog.jsx';
 import { ErrorNotice } from '../../components/ErrorNotice.jsx';
 import { toPlainText } from '../../lib/rich-text.js';
-import { iconButtonSm } from '../../lib/ui.js';
+import { cn, iconButtonSm } from '../../lib/ui.js';
 import { questionKeys } from './queries.js';
 import { formFromQuestion } from './question-model.js';
 import { QuestionContentPreview } from './QuestionView.jsx';
 
-export function QuestionInfoButton({ entry, onInspect }) {
+export function QuestionInfoButton({ entry, onInspect, className }) {
   const label = toPlainText(entry.question.stem) || 'Image question';
   return (
     <button
       type="button"
-      className={iconButtonSm}
+      className={cn(iconButtonSm, className)}
       aria-haspopup="dialog"
       aria-label={`View question details: ${label}`}
       title="View question details"

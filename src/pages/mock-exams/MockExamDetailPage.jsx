@@ -1,7 +1,7 @@
 import { examBoards } from '../../features/exams/exam-form.js';
 import {
-  CircleCheckBig,
-  CircleX,
+  SquareCheck,
+  SquareX,
   FileText,
   GraduationCap,
   LayoutTemplate,
@@ -10,14 +10,18 @@ import {
   Trash2,
   Undo2,
 } from 'lucide-react';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { useNavigate, useParams, useSearchParams } from 'react-router';
 
 import { useBreadcrumbTitle } from '../../layout/breadcrumb-title.js';
 import { MockMetadataPanel } from './MockMetadataPanel.jsx';
 import { isPlatform } from '../../config/organisation.js';
 import { PERMISSIONS, useAuth } from '../../auth/useAuth.js';
+import { PublishedAudiencePanel } from '../../features/exams/PublishedAudiencePanel.jsx';
+import { PublishAudienceStep } from '../../features/exams/PublishAudienceStep.jsx';
 import { ConfirmDialog } from '../../components/ConfirmDialog.jsx';
+import { PaperThumbnailEditor } from '../../features/exams/PaperThumbnailEditor.jsx';
+import { useThumbnailSelection } from '../../features/exams/useThumbnailSelection.js';
 import { DetailEditToggle } from '../../components/DetailEditToggle.jsx';
 import { EmptyState } from '../../components/EmptyState.jsx';
 import { FullPageState } from '../../components/FullPageState.jsx';
@@ -36,6 +40,7 @@ import {
   useDeleteMockExam,
   useMockExam,
   usePublishMockExam,
+  useReplaceMockExamThumbnail,
   useSetMockExamLanding,
   useSetMockExamPaper,
   useUnpublishMockExam,
@@ -314,32 +319,69 @@ function PublishPanel({ mockExam, goTo }) {
   const { can } = useAuth();
   const toast = useToast();
   const publish = usePublishMockExam(mockExam.id);
+  const replaceThumbnail = useReplaceMockExamThumbnail(mockExam.id);
   const unpublish = useUnpublishMockExam(mockExam.id);
-  const [confirm, setConfirm] = useState(null);
+  const [view, setView] = useState(null);
+  const restoreReviewFocus = useRef(false);
+  const thumbnail = useThumbnailSelection();
+  const hasThumbnail = !thumbnail.error && Boolean(thumbnail.file || mockExam.thumbnailUrl);
 
   const isDraft = mockExam.status === 'draft';
   const canPublish = can(PERMISSIONS.MOCK_EXAM_PUBLISH);
 
-  async function run() {
+  const readyForAudience = canPublish && hasThumbnail && mockExam.readiness.ready;
+
+  function publishPaper(audience) {
+    publish.mutate({ thumbnail: thumbnail.file, audience }, {
+      onSuccess: (result) => {
+        if (thumbnail.file && !result.thumbnailUrl) {
+          toast.error('Mock exam published without a thumbnail', 'Add the image from the Published tab.');
+        } else {
+          toast.success('Mock exam published', `Snapshot version ${result.snapshotVersion} is ready.`);
+        }
+        thumbnail.clear();
+        setView(null);
+      },
+    });
+  }
+
+  function saveThumbnail() {
+    replaceThumbnail.mutate(thumbnail.file, {
+      onSuccess: () => {
+        toast.success('Thumbnail saved');
+        thumbnail.clear();
+      },
+    });
+  }
+
+  async function unpublishPaper() {
     try {
-      if (confirm === 'publish') {
-        const result = await publish.mutateAsync();
-        toast.success(
-          'Mock exam published',
-          `Snapshot version ${result.snapshotVersion} is ready.`,
-        );
-      } else {
-        await unpublish.mutateAsync();
-        toast.success('Mock exam is a draft again', 'It was also removed from the landing page.');
-      }
+      await unpublish.mutateAsync();
+      toast.success('Mock exam is a draft again', 'It was also removed from the landing page.');
     } catch (error) {
-      toast.error(
-        confirm === 'publish' ? 'Could not publish' : 'Could not unpublish',
-        error.message,
-      );
+      toast.error('Could not unpublish', error.message);
     } finally {
-      setConfirm(null);
+      setView(null);
     }
+  }
+
+  if (isDraft && canPublish && view === 'audience') {
+    return (
+      <PublishAudienceStep
+        paper={mockExam}
+        isMock
+        platform={isPlatform}
+        description={`${pluralize(mockExam.questionCount, 'question')}, ${mockExam.totalMarks} marks. Publishing freezes the paper until you unpublish.`}
+        ready={readyForAudience}
+        busy={publish.isPending}
+        error={publish.error}
+        onPublish={publishPaper}
+        onBack={() => {
+          restoreReviewFocus.current = true;
+          setView(null);
+        }}
+      />
+    );
   }
 
   return (
@@ -349,95 +391,120 @@ function PublishPanel({ mockExam, goTo }) {
         {isDraft ? 'Ready to publish?' : `Published · version ${mockExam.snapshotVersion}`}
       </h2>
 
-      {isDraft ? (
-        <>
-          <p className={cn(muted, small)}>
-            Publishing freezes the paper into a snapshot. Students can enrol and start any time
-            after that. You can also feature it on the landing page.
-          </p>
-          <ul className="flex flex-col gap-2">
-            {mockExam.readiness.checks.map((check) => (
-              <li
-                key={check.code}
-                className={cn(
-                  'flex items-center gap-2.5 rounded-md border px-3 py-2.5 [&_span]:flex-1',
-                  check.passed
-                    ? 'border-border [&_svg]:text-success'
-                    : 'border-danger-border bg-danger-soft [&_svg]:text-danger',
-                )}
-              >
-                {check.passed ? (
-                  <CircleCheckBig size={18} aria-hidden="true" />
-                ) : (
-                  <CircleX size={18} aria-hidden="true" />
-                )}
-                <span>{check.label}</span>
-                {!check.passed && (
-                  <button
-                    type="button"
-                    className={cn(linkQuiet, small)}
-                    onClick={() => goTo(CHECK_TARGETS[check.code])}
+      <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(16rem,22rem)]">
+        <div className="flex min-w-0 flex-col gap-4">
+          {isDraft ? (
+            <>
+              <p className={cn(muted, small)}>
+                Publishing freezes the paper into a snapshot. Students can enrol and start any time
+                after that. You can also feature it on the landing page.
+              </p>
+              <ul className="flex flex-col gap-2">
+                {mockExam.readiness.checks.map((check) => (
+                  <li
+                    key={check.code}
+                    className={cn(
+                      'flex items-center gap-2.5 border px-3 py-2.5 [&_span]:flex-1',
+                      check.passed
+                        ? 'border-border [&_svg]:text-success'
+                        : 'border-danger-border bg-danger-soft [&_svg]:text-danger',
+                    )}
                   >
-                    Fix
-                  </button>
-                )}
-              </li>
-            ))}
-          </ul>
-          <div className={rowEnd}>
-            <button
-              type="button"
-              className={button('primary')}
-              onClick={() => setConfirm('publish')}
-              disabled={!mockExam.readiness.ready || !canPublish || publish.isPending}
-            >
-              <Rocket size={16} aria-hidden="true" />
-              Publish mock exam
-            </button>
-          </div>
-        </>
-      ) : (
-        <>
-          <dl className="m-0 grid grid-cols-2 gap-3 max-sm:grid-cols-1 [&_dd]:mt-0.5 [&_dd]:font-semibold [&_div]:rounded-md [&_div]:border [&_div]:border-border [&_div]:p-3 [&_dt]:text-xs [&_dt]:text-text-muted">
-            <div>
-              <dt>Published</dt>
-              <dd>{formatDateTime(mockExam.publishedAt)}</dd>
-            </div>
-            <div>
-              <dt>Duration per attempt</dt>
-              <dd>{formatDuration(mockExam.durationMinutes)}</dd>
-            </div>
-          </dl>
-          <div className={rowBetween}>
-            <span className={cn(muted, small)}>
-              Students can start this mock any time. Unpublish is blocked once someone has started
-              an attempt.
-            </span>
-            <button
-              type="button"
-              className={button('secondary')}
-              onClick={() => setConfirm('unpublish')}
-              disabled={!canPublish || unpublish.isPending}
-            >
-              <Undo2 size={16} aria-hidden="true" />
-              Unpublish
-            </button>
-          </div>
-        </>
+                    {check.passed ? (
+                      <SquareCheck size={18} aria-hidden="true" />
+                    ) : (
+                      <SquareX size={18} aria-hidden="true" />
+                    )}
+                    <span>{check.label}</span>
+                    {!check.passed && (
+                      <button
+                        type="button"
+                        className={cn(linkQuiet, small)}
+                        onClick={() => goTo(CHECK_TARGETS[check.code])}
+                      >
+                        Fix
+                      </button>
+                    )}
+                  </li>
+                ))}
+              </ul>
+            </>
+          ) : (
+            <>
+              <dl className="m-0 grid grid-cols-2 gap-3 max-sm:grid-cols-1 [&_dd]:mt-0.5 [&_dd]:font-semibold [&_div]:border [&_div]:border-border [&_div]:p-3 [&_dt]:text-xs [&_dt]:text-text-muted">
+                <div>
+                  <dt>Published</dt>
+                  <dd>{formatDateTime(mockExam.publishedAt)}</dd>
+                </div>
+                <div>
+                  <dt>Duration per attempt</dt>
+                  <dd>{formatDuration(mockExam.durationMinutes)}</dd>
+                </div>
+              </dl>
+              <div className={rowBetween}>
+                <span className={cn(muted, small)}>
+                  Students can start this mock any time. Unpublish is blocked once someone has started
+                  an attempt.
+                </span>
+                <button
+                  type="button"
+                  className={button('secondary')}
+                  onClick={() => setView('unpublish')}
+                  disabled={!canPublish || unpublish.isPending || replaceThumbnail.isPending}
+                >
+                  <Undo2 size={16} aria-hidden="true" />
+                  Unpublish
+                </button>
+              </div>
+            </>
+          )}
+        </div>
+        <PaperThumbnailEditor
+          paper={mockExam}
+          isMock
+          selection={thumbnail}
+          editable={canPublish && (isDraft || mockExam.status === 'published')}
+          busy={publish.isPending || replaceThumbnail.isPending || unpublish.isPending}
+          onSelectionChange={replaceThumbnail.reset}
+          onSave={mockExam.status === 'published' ? saveThumbnail : undefined}
+          saveError={replaceThumbnail.error?.message}
+        />
+      </div>
+
+      {isDraft && (
+        <div className={rowEnd}>
+          <button
+            type="button"
+            ref={(element) => {
+              if (element && restoreReviewFocus.current) {
+                restoreReviewFocus.current = false;
+                element.focus();
+              }
+            }}
+            className={button('primary')}
+            onClick={() => {
+              publish.reset();
+              setView('audience');
+            }}
+            disabled={!readyForAudience || publish.isPending}
+          >
+            Choose audience
+          </button>
+        </div>
+      )}
+
+      {canPublish && mockExam.status === 'published' && (
+        <PublishedAudiencePanel paperId={mockExam.id} isMock />
       )}
 
       <ConfirmDialog
-        open={confirm !== null}
-        title={confirm === 'publish' ? `Publish “${mockExam.title}”?` : 'Return to draft?'}
-        description={
-          confirm === 'publish'
-            ? `${pluralize(mockExam.questionCount, 'question')}, ${mockExam.totalMarks} marks. The paper is frozen until you unpublish.`
-            : 'The mock exam leaves the landing page and students will not see it until it is published again.'
-        }
-        confirmLabel={confirm === 'publish' ? 'Publish' : 'Unpublish'}
-        busy={publish.isPending || unpublish.isPending}
-        onConfirm={run}
-        onCancel={() => setConfirm(null)}
+        open={view === 'unpublish'}
+        title="Return to draft?"
+        description="The mock exam leaves the landing page and students will not see it until it is published again."
+        confirmLabel="Unpublish"
+        busy={unpublish.isPending}
+        onConfirm={unpublishPaper}
+        onCancel={() => setView(null)}
       />
     </section>
   );

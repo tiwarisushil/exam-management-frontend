@@ -73,9 +73,9 @@ import { useSetExamPaper } from './queries.js';
 
 const stemClass = 'line-clamp-2 font-medium [&_p+p]:mt-0';
 const metaClass = 'flex flex-wrap items-center gap-x-3 gap-y-1 text-[12.5px] text-text-muted';
-const itemClass = 'flex items-start gap-2.5 rounded-md border px-3 py-2.5';
+const itemClass = 'flex items-start gap-2.5 border px-3 py-2.5';
 const sectionTitleInput =
-  'h-8 min-w-0 flex-1 rounded-sm border border-border-strong bg-surface px-3 font-semibold transition-[border-color,box-shadow] duration-[120ms] hover:border-border-hover focus:border-primary focus:shadow-focus focus:outline-none aria-invalid:border-danger read-only:bg-surface-muted read-only:text-text-muted';
+  'h-8 min-w-0 flex-1 border border-border-strong bg-surface px-3 font-semibold transition-[border-color,box-shadow] duration-[120ms] hover:border-border-hover focus:border-primary focus:shadow-focus focus:outline-none aria-invalid:border-danger read-only:bg-surface-muted read-only:text-text-muted';
 /**
  * The paper is a list of sections with one marking scheme.
  * Edits are local until "Save paper".
@@ -396,7 +396,7 @@ export function PaperBuilder({
                 <Chip
                   key={subjectId}
                   className={cn(
-                    'rounded-full border px-3 py-1 text-sm',
+                    'border px-3 py-1 text-sm',
                     selected
                       ? 'border-primary-soft-border bg-primary-soft text-primary-ink'
                       : 'border-border bg-surface',
@@ -501,7 +501,7 @@ export function PaperBuilder({
                 <li
                   key={section.uid}
                   className={cn(
-                    'flex flex-col gap-2 rounded-md border p-3',
+                    'flex flex-col gap-2 border p-3',
                     isActive
                       ? 'border-primary bg-surface shadow-[0_0_0_1px_var(--color-primary-soft-border)]'
                       : 'border-border bg-surface-muted',
@@ -511,7 +511,7 @@ export function PaperBuilder({
                     <button
                       type="button"
                       className={cn(
-                        'inline-flex h-7 items-center gap-1 rounded-full border px-2 text-xs font-semibold whitespace-nowrap',
+                        'inline-flex h-7 items-center gap-1 border px-2 text-xs font-semibold whitespace-nowrap',
                         isActive
                           ? 'border-primary bg-primary text-on-primary'
                           : 'border-border-strong bg-surface text-text-muted',
@@ -608,7 +608,7 @@ export function PaperBuilder({
                                 : 'border-border bg-surface',
                             )}
                           >
-                            <span className="inline-flex size-6 shrink-0 items-center justify-center rounded-full bg-surface-muted text-xs font-bold text-text-muted">
+                            <span className="inline-flex size-6 shrink-0 items-center justify-center bg-surface-muted text-xs font-bold text-text-muted">
                               {index + 1}
                             </span>
                             <div className="flex min-w-0 flex-1 flex-col gap-1">
@@ -909,7 +909,7 @@ function QuestionPicker({
         </div>
         {!isPlatform && can(PERMISSIONS.EXAM_MANAGE) && (
           <div
-            className="inline-flex rounded-md bg-surface-muted p-1"
+            className="inline-flex bg-surface-muted p-1"
             role="group"
             aria-label="Question bank source"
           >
@@ -919,7 +919,7 @@ function QuestionPicker({
                 type="button"
                 aria-pressed={source === bank}
                 className={cn(
-                  'rounded-sm px-3 py-1 text-sm font-medium',
+                  'px-3 py-1 text-sm font-medium',
                   source === bank
                     ? 'bg-surface text-primary-ink shadow-sm'
                     : 'text-text-muted hover:text-text',

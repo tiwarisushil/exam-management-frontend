@@ -69,7 +69,8 @@ export function createApiClient({ baseUrl, fetchImpl = globalThis.fetch, locks, 
   async function send(path, { method = 'GET', body, query, auth = true, signal } = {}) {
     const headers = { Accept: 'application/json' };
     const binary = body instanceof Blob;
-    if (body !== undefined) {
+    const multipart = body instanceof FormData;
+    if (body !== undefined && !multipart) {
       headers['Content-Type'] = binary ? 'application/octet-stream' : 'application/json';
     }
     const token = auth ? getAccessToken() : null;
@@ -80,7 +81,7 @@ export function createApiClient({ baseUrl, fetchImpl = globalThis.fetch, locks, 
       response = await fetchImpl(`${baseUrl}${path}${toQueryString(query)}`, {
         method,
         headers,
-        body: binary ? body : JSON.stringify(body),
+        body: binary || multipart ? body : JSON.stringify(body),
         // The API is on another origin; the refresh cookie only travels with "include".
         credentials: 'include',
         signal,

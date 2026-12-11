@@ -106,7 +106,7 @@ export function StudentShell() {
       )}
     >
       <a
-        className="absolute -top-12 left-3 z-100 rounded-sm bg-text px-3 py-2 text-white focus:top-3"
+        className="absolute -top-12 left-3 z-100 bg-text px-3 py-2 text-white focus:top-3"
         href="#main"
       >
         Skip to content
@@ -174,7 +174,7 @@ function StudentSidebar({ collapsed, onToggleCollapsed, mobileOpen, onCloseMobil
       <button
         type="button"
         className={cn(
-          'absolute top-5 -right-3 z-20 hidden size-7 items-center justify-center rounded-full border border-border bg-surface text-text-muted shadow-sm',
+          'absolute top-5 -right-3 z-20 hidden size-7 items-center justify-center border border-border bg-surface text-text-muted shadow-sm',
           'hover:bg-surface-muted hover:text-text',
           'focus-visible:outline-none focus-visible:shadow-focus',
           'max-[860px]:hidden min-[861px]:inline-flex',
@@ -215,7 +215,7 @@ function StudentSidebar({ collapsed, onToggleCollapsed, mobileOpen, onCloseMobil
                     title={label}
                     className={({ isActive }) =>
                       cn(
-                        'relative flex size-10 items-center justify-center rounded-md transition-colors duration-150 [&_svg]:shrink-0',
+                        'relative flex size-10 items-center justify-center transition-colors duration-150 [&_svg]:shrink-0',
                         isActive
                           ? activeNavLink
                           : 'text-text-muted hover:bg-surface-muted hover:text-text',
@@ -246,7 +246,7 @@ function StudentSidebar({ collapsed, onToggleCollapsed, mobileOpen, onCloseMobil
                       end={end}
                       className={({ isActive }) =>
                         cn(
-                          'flex h-9 items-center gap-2.5 rounded-md px-2.5 font-medium whitespace-nowrap transition-colors duration-150 [&_svg]:shrink-0',
+                          'flex h-9 items-center gap-2.5 px-2.5 font-medium whitespace-nowrap transition-colors duration-150 [&_svg]:shrink-0',
                           isActive ? activeNavLink : 'text-text hover:bg-surface-muted',
                         )
                       }
@@ -274,7 +274,7 @@ function StudentSidebar({ collapsed, onToggleCollapsed, mobileOpen, onCloseMobil
         <Link
           to="/exam/profile"
           className={cn(
-            'rounded-md transition-colors duration-150 hover:bg-surface-muted',
+            'transition-colors duration-150 hover:bg-surface-muted',
             collapsed
               ? 'flex size-10 items-center justify-center'
               : 'flex min-w-0 flex-1 items-center gap-2.5 p-1',
@@ -285,7 +285,7 @@ function StudentSidebar({ collapsed, onToggleCollapsed, mobileOpen, onCloseMobil
             className={cn(
               avatar.sm,
               'shrink-0',
-              collapsed && 'min-[861px]:size-9 min-[861px]:rounded-md min-[861px]:text-[11px]',
+              collapsed && 'min-[861px]:size-9 min-[861px]:text-[11px]',
             )}
             aria-hidden="true"
           >
@@ -330,15 +330,10 @@ function NavBadge({ count = 0, compact = false }) {
   if (!count) return null;
   const label = count > 9 ? '9+' : String(count);
   if (compact) {
-    return (
-      <span
-        className="absolute top-1.5 right-1.5 size-2 rounded-full bg-accent"
-        aria-hidden="true"
-      />
-    );
+    return <span className="absolute top-1.5 right-1.5 size-2 bg-accent" aria-hidden="true" />;
   }
   return (
-    <span className="inline-flex min-w-5 items-center justify-center rounded-full bg-accent px-1.5 text-[10px] font-bold text-on-accent tabular-nums">
+    <span className="inline-flex min-w-5 items-center justify-center bg-accent px-1.5 text-[10px] font-bold text-on-accent tabular-nums">
       {label}
     </span>
   );

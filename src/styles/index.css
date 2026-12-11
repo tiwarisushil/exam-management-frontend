@@ -93,12 +93,6 @@
   --color-toast-success: #7fdcb6;
   --color-toast-error: #f7a59c;
 
-  /* Shape: rounded-sm 8px, rounded-md 10px, rounded-lg 16px, rounded-xl 22px */
-  --radius-sm: 8px;
-  --radius-md: 10px;
-  --radius-lg: 16px;
-  --radius-xl: 22px;
-
   --shadow-xs: 0 1px 2px rgba(22, 27, 46, 0.05);
   --shadow-sm: 0 1px 3px rgba(22, 27, 46, 0.07), 0 1px 2px rgba(22, 27, 46, 0.04);
   --shadow-lg: 0 18px 40px -12px rgba(22, 27, 46, 0.28);
@@ -173,9 +167,91 @@
     cursor: not-allowed;
   }
 
+  :where(button, input, select, textarea, fieldset, dialog) {
+    border-radius: 0;
+  }
+
+  input[type='file']::file-selector-button {
+    border-radius: 0;
+  }
+
+  input[type='color']::-webkit-color-swatch {
+    border-radius: 0;
+  }
+
+  input[type='color']::-moz-color-swatch {
+    border-radius: 0;
+  }
+
+  :where(input:is([type='checkbox'], [type='radio']):not(.sr-only)) {
+    appearance: none;
+    display: inline-grid;
+    place-items: center;
+    width: 0.875rem;
+    height: 0.875rem;
+    flex-shrink: 0;
+    vertical-align: middle;
+    border: 1px solid var(--color-text-subtle);
+    background: var(--color-surface);
+    color: var(--color-on-primary);
+  }
+
+  :where(input:is([type='checkbox'], [type='radio']):not(.sr-only):checked) {
+    border-color: var(--color-primary-ink);
+    background: var(--color-primary);
+  }
+
+  :where(input[type='radio']:not(.sr-only):checked)::before {
+    content: '';
+    border: 3px solid currentColor;
+  }
+
+  :where(input[type='checkbox']:not(.sr-only):checked)::before {
+    content: '';
+    width: 0.35rem;
+    height: 0.6rem;
+    border: solid currentColor;
+    border-width: 0 2px 2px 0;
+    transform: translateY(-1px) rotate(45deg);
+  }
+
+  :where(input:is([type='checkbox'], [type='radio']):not(.sr-only):disabled) {
+    opacity: 0.55;
+  }
+
+  :where(input:is([type='checkbox'], [type='radio']):not(.sr-only)[aria-invalid='true']) {
+    border-color: var(--color-danger);
+  }
+
   :focus-visible {
     outline: none;
     box-shadow: var(--shadow-focus);
+  }
+
+  @media (forced-colors: active) {
+    :where(input:is([type='checkbox'], [type='radio']):not(.sr-only)) {
+      border-color: ButtonText;
+      color: ButtonText;
+    }
+
+    :where(input:is([type='checkbox'], [type='radio']):not(.sr-only):disabled) {
+      border-color: GrayText;
+      color: GrayText;
+      opacity: 1;
+    }
+
+    [role='switch'] {
+      border: 1px solid ButtonText;
+    }
+
+    [role='switch'] > span {
+      border: 1px solid ButtonText;
+    }
+
+    :is(input, [role='switch']):focus-visible {
+      outline: 2px solid Highlight;
+      outline-offset: 2px;
+    }
   }
 }
 
@@ -219,7 +295,6 @@
 
     & .jodit-container:not(.jodit_inline) {
       border-color: var(--color-border-strong);
-      border-radius: var(--radius-sm);
       font-family: var(--font-sans);
     }
     &:focus-within .jodit-container:not(.jodit_inline) {
@@ -266,7 +341,7 @@
     background: transparent;
   }
   .scrollbar-sidebar::-webkit-scrollbar-thumb {
-    border-radius: 999px;
+    border-radius: 0;
     background: transparent;
   }
   .scrollbar-sidebar:hover,
@@ -278,6 +353,43 @@
   .group\/sidebar:hover .scrollbar-sidebar::-webkit-scrollbar-thumb,
   .group\/sidebar:focus-within .scrollbar-sidebar::-webkit-scrollbar-thumb {
     background: color-mix(in oklab, var(--color-text-muted) 45%, transparent);
+  }
+}
+
+/* Jodit can mount its popups and dialogs directly under the document body. */
+:is(.jodit-container, .jodit-popup, .jodit-dialog, .jodit-ui-message) {
+  --jd-border-radius-default: 0px;
+  --jd-em-border-radius: 0px;
+}
+
+:root {
+  & .jodit-ui-tooltip,
+  & .jodit-button,
+  & .jodit-progress-bar,
+  & .jodit-progress-bar div::after,
+  & .jodit-ui-checkbox_switch_true .jodit-ui-checkbox__switch-slider,
+  & .jodit-ui-checkbox_switch_true .jodit-ui-checkbox__switch-slider::before,
+  & .jodit-switcher .jodit-switcher__slider,
+  & .jodit-switcher .jodit-switcher__slider::before {
+    border-radius: 0;
+  }
+}
+
+svg:is(
+  .lucide-square-alert,
+  .lucide-square-check,
+  .lucide-square-clock,
+  .lucide-square-dashed,
+  .lucide-square-dot,
+  .lucide-square-play,
+  .lucide-square-split,
+  .lucide-square-x
+) {
+  stroke-linejoin: miter;
+
+  & rect {
+    rx: 0;
+    ry: 0;
   }
 }
 

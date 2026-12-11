@@ -1,6 +1,7 @@
-import { CircleAlert, CircleCheck, X } from 'lucide-react';
+import { SquareCheck, X } from 'lucide-react';
 import { useCallback, useMemo, useRef, useState } from 'react';
 
+import { SquareAlert } from './SquareIcons.jsx';
 import { ToastContext } from './useToast.js';
 
 const DURATION_MS = 4_500;
@@ -42,16 +43,16 @@ export function ToastProvider({ children }) {
         {toasts.map((toast) => (
           <div
             key={toast.id}
-            className="flex animate-toast-in items-start gap-2.5 rounded-md bg-toast-bg py-3 pr-2.5 pl-3.5 text-toast-text shadow-lg"
+            className="flex animate-toast-in items-start gap-2.5 bg-toast-bg py-3 pr-2.5 pl-3.5 text-toast-text shadow-lg"
           >
             {toast.tone === 'error' ? (
-              <CircleAlert
+              <SquareAlert
                 size={18}
                 className="mt-px shrink-0 text-toast-error"
                 aria-hidden="true"
               />
             ) : (
-              <CircleCheck
+              <SquareCheck
                 size={18}
                 className="mt-px shrink-0 text-toast-success"
                 aria-hidden="true"
@@ -65,7 +66,7 @@ export function ToastProvider({ children }) {
             </div>
             <button
               type="button"
-              className="inline-flex size-7 shrink-0 items-center justify-center rounded-sm text-toast-muted hover:bg-white/10 hover:text-toast-text"
+              className="inline-flex size-7 shrink-0 items-center justify-center text-toast-muted hover:bg-white/10 hover:text-toast-text"
               onClick={() => dismiss(toast.id)}
               aria-label="Dismiss notification"
             >

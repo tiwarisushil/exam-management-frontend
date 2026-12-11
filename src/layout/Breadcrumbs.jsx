@@ -8,7 +8,7 @@ import { buildBreadcrumbs } from './breadcrumb-routes.js';
 import { BreadcrumbTitleContext } from './breadcrumb-title.js';
 
 const crumbLink =
-  'inline-block max-w-full truncate rounded-sm hover:text-accent-text hover:underline focus-visible:outline-2 focus-visible:outline-offset-2';
+  'inline-block max-w-full truncate hover:text-accent-text hover:underline focus-visible:outline-2 focus-visible:outline-offset-2';
 
 export function BreadcrumbTitleProvider({ children }) {
   const [title, setTitle] = useState(null);

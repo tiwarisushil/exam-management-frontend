@@ -12,7 +12,7 @@ export function SelectionTrigger({ label, selected, disabled, loading, emptyText
     <div className="flex min-w-0 flex-col gap-1.5">
       <button
         type="button"
-        className="flex min-h-10 w-full items-center justify-between gap-2 rounded-md border border-border-strong bg-surface px-3 py-2 text-left text-sm font-semibold hover:border-primary disabled:cursor-not-allowed disabled:opacity-60"
+        className="flex min-h-10 w-full items-center justify-between gap-2 border border-border-strong bg-surface px-3 py-2 text-left text-sm font-semibold hover:border-primary disabled:cursor-not-allowed disabled:opacity-60"
         disabled={disabled || loading}
         onClick={onClick}
       >
@@ -21,7 +21,7 @@ export function SelectionTrigger({ label, selected, disabled, loading, emptyText
         </span>
         <span className="flex shrink-0 items-center gap-2">
           {selected.length > 0 && (
-            <span className="rounded-full bg-primary-soft px-2 py-0.5 text-xs whitespace-nowrap text-primary-ink">
+            <span className="bg-primary-soft px-2 py-0.5 text-xs whitespace-nowrap text-primary-ink">
               {selected.length} selected
             </span>
           )}
@@ -85,7 +85,7 @@ export function SelectionDialog({
           </div>
           <button
             type="button"
-            className="rounded-md p-2 text-text-muted hover:bg-surface-muted"
+            className="p-2 text-text-muted hover:bg-surface-muted"
             onClick={onClose}
             aria-label="Close selection"
           >
@@ -117,10 +117,10 @@ export function SelectionDialog({
         >
           {filtered.map((option) => (
             <li key={option.value}>
-              <label className="flex h-full cursor-pointer items-start gap-2 rounded-md px-2 py-2.5 hover:bg-surface-muted has-[:checked]:bg-primary-soft has-[:disabled]:cursor-not-allowed has-[:disabled]:opacity-60">
+              <label className="flex h-full cursor-pointer items-start gap-2 px-2 py-2.5 hover:bg-surface-muted has-[:checked]:bg-primary-soft has-[:disabled]:cursor-not-allowed has-[:disabled]:opacity-60">
                 <input
                   type="checkbox"
-                  className="mt-0.5 size-4 shrink-0 accent-primary"
+                  className="mt-0.5 size-4 shrink-0"
                   checked={selected.has(option.value)}
                   disabled={option.disabled}
                   onChange={() => onToggle(option.value)}

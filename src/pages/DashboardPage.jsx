@@ -13,6 +13,7 @@ import {
 import { useQuestionTypeSettings } from '../features/admin/queries.js';
 import { toPlainText } from '../lib/rich-text.js';
 import { useMySubjects, useQuestionList, useQuestionStats } from '../features/questions/queries.js';
+import { DashboardLogo } from '../layout/DashboardLogo.jsx';
 import {
   firstName,
   formatRelativeDay,
@@ -41,15 +42,15 @@ import {
 } from '../lib/ui.js';
 
 const avatarStacked =
-  'relative inline-flex size-11 shrink-0 items-center justify-center rounded-[12px] border border-primary-soft-border bg-primary-soft text-base font-[650] text-primary-ink';
+  'relative inline-flex size-11 shrink-0 items-center justify-center border border-primary-soft-border bg-primary-soft text-base font-[650] text-primary-ink';
 
 const eyebrowStrong = cn(eyebrowBase, 'tracking-[0.08em] text-text');
 
 const heroBase =
-  'relative flex min-h-[180px] items-center gap-6 overflow-hidden rounded-xl p-7 text-hero-text max-sm:p-[22px]';
+  'relative flex min-h-[180px] items-center gap-6 overflow-hidden p-7 text-hero-text max-sm:p-[22px]';
 
 function heroButton(variant) {
-  return cn(buttonBase, buttonVariants[variant], 'h-10 rounded-md px-4');
+  return cn(buttonBase, buttonVariants[variant], 'h-10 px-4');
 }
 
 export function DashboardPage() {
@@ -72,8 +73,9 @@ export function DashboardPage() {
     <div className={page}>
       <header className="flex items-center justify-between gap-4 max-sm:flex-wrap">
         <div className="flex items-center gap-3.5">
+          <DashboardLogo />
           <span
-            className="relative inline-flex before:absolute before:inset-0 before:translate-x-1 before:translate-y-1 before:rotate-6 before:rounded-[12px] before:bg-avatar-shadow before:content-['']"
+            className="relative inline-flex before:absolute before:inset-0 before:translate-x-1 before:translate-y-1 before:rotate-6 before:bg-avatar-shadow before:content-['']"
             aria-hidden="true"
           >
             <span className={avatarStacked}>{initials(user.fullName)}</span>
@@ -163,7 +165,7 @@ function HeroCard({ latest, loading, canWrite }) {
   return (
     <section className={cn(heroBase, 'bg-hero')} aria-labelledby="hero-title">
       <div className="flex min-w-0 flex-1 flex-col gap-1.5">
-        <p className="inline-flex items-center gap-2 text-xs font-semibold text-hero-muted before:size-2 before:rounded-full before:bg-primary before:content-['']">
+        <p className="inline-flex items-center gap-2 text-xs font-semibold text-hero-muted before:size-2 before:bg-primary before:content-['']">
           {latest ? 'Pick up where you left off' : 'Get started'}
         </p>
         <h2
@@ -198,7 +200,7 @@ function HeroCard({ latest, loading, canWrite }) {
       </div>
 
       <span className="inline-flex shrink-0 pr-3 max-sm:hidden" aria-hidden="true">
-        <span className="inline-flex size-[76px] -rotate-6 items-center justify-center rounded-xl bg-hero-tile-bg text-hero-tile-fg shadow-[6px_8px_0_var(--color-hero-tile-shadow)]">
+        <span className="inline-flex size-[76px] -rotate-6 items-center justify-center bg-hero-tile-bg text-hero-tile-fg shadow-[6px_8px_0_var(--color-hero-tile-shadow)]">
           <Layers size={34} strokeWidth={1.6} />
         </span>
       </span>
@@ -228,12 +230,9 @@ function ScopeStrip({ role, subjects, canWrite }) {
   }
 
   return (
-    <section className="flex items-center gap-3.5 rounded-lg border border-border bg-surface px-4 py-3.5 max-sm:flex-wrap">
+    <section className="flex items-center gap-3.5 border border-border bg-surface px-4 py-3.5 max-sm:flex-wrap">
       <span
-        className={cn(
-          'inline-flex size-[38px] shrink-0 items-center justify-center rounded-md',
-          tone.blue,
-        )}
+        className={cn('inline-flex size-[38px] shrink-0 items-center justify-center', tone.blue)}
         aria-hidden="true"
       >
         <BookOpen size={18} />
@@ -258,7 +257,7 @@ function ContentTile({ type, count, loading, canWrite, turnedOff = false }) {
   return (
     <div
       className={cn(
-        'flex min-h-24 flex-col justify-between gap-3.5 rounded-md border bg-surface p-3.5',
+        'flex min-h-24 flex-col justify-between gap-3.5 border bg-surface p-3.5',
         empty ? 'border-dashed border-border-strong' : 'border-border',
       )}
     >
@@ -340,9 +339,9 @@ function SubjectBreakdown({ stats, subjects }) {
                 {entry.name}
               </span>
             </Link>
-            <span className="h-2 overflow-hidden rounded-full bg-surface-muted" aria-hidden="true">
+            <span className="h-2 overflow-hidden bg-surface-muted" aria-hidden="true">
               <span
-                className="block h-full min-w-0.5 rounded-full bg-primary"
+                className="block h-full min-w-0.5 bg-primary"
                 style={{ width: `${(entry.count / max) * 100}%` }}
               />
             </span>
@@ -367,7 +366,7 @@ function DifficultyMix({ stats }) {
       </div>
 
       <div
-        className="flex h-3 gap-0.5 overflow-hidden rounded-full bg-surface-muted"
+        className="flex h-3 gap-0.5 overflow-hidden bg-surface-muted"
         role="img"
         aria-label="Questions by difficulty"
       >
@@ -389,9 +388,9 @@ function DifficultyMix({ stats }) {
           <li key={level}>
             <Link
               to={`/question-bank?difficulty=${level}`}
-              className="-mx-2 flex items-center gap-2.5 rounded-sm px-2 py-1.5 hover:bg-surface-muted"
+              className="-mx-2 flex items-center gap-2.5 px-2 py-1.5 hover:bg-surface-muted"
             >
-              <span className={cn('size-2.5 rounded-[3px]', levelFill[level])} aria-hidden="true" />
+              <span className={cn('size-2.5', levelFill[level])} aria-hidden="true" />
               <span className="flex-1 capitalize">{level}</span>
               <span className="font-semibold tabular-nums">{stats.byDifficulty[level] ?? 0}</span>
             </Link>

@@ -1,10 +1,17 @@
 import { cn } from '../lib/ui.js';
 
 /** Tab strip driven by the caller (usually a URL search param), so tabs survive reloads. */
-export function Tabs({ tabs, value, onChange, label, actions }) {
+export function Tabs({ tabs, value, onChange, label, actions, wrapOnMobile = false }) {
   return (
     <div className="flex items-center gap-3 overflow-x-auto overflow-y-hidden border-b border-border">
-      <div className="flex shrink-0 gap-1" role="tablist" aria-label={label}>
+      <div
+        className={cn(
+          'flex shrink-0 gap-1',
+          wrapOnMobile && 'max-sm:min-w-0 max-sm:flex-1 max-sm:flex-wrap',
+        )}
+        role="tablist"
+        aria-label={label}
+      >
         {tabs.map((tab) => {
           const on = value === tab.value;
           return (
@@ -15,6 +22,8 @@ export function Tabs({ tabs, value, onChange, label, actions }) {
               aria-selected={on}
               className={cn(
                 '-mb-px inline-flex h-10 items-center gap-2 border-0 border-b-2 bg-transparent px-3.5 font-semibold whitespace-nowrap',
+                wrapOnMobile &&
+                  'max-sm:h-11 max-sm:grow max-sm:justify-center max-sm:px-2 max-sm:text-sm',
                 on
                   ? 'border-primary text-primary-ink'
                   : 'border-transparent text-text-muted hover:text-text',
@@ -26,7 +35,7 @@ export function Tabs({ tabs, value, onChange, label, actions }) {
               {tab.badge !== undefined && (
                 <span
                   className={cn(
-                    'h-5 min-w-5 rounded-full border px-1.5 text-center text-[11.5px] leading-[18px]',
+                    'h-5 min-w-5 border px-1.5 text-center text-[11.5px] leading-[18px]',
                     on
                       ? 'border-primary-soft-border bg-primary-soft text-primary-ink'
                       : 'border-border bg-surface-muted text-text-muted',

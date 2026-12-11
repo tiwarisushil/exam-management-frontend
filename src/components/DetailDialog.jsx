@@ -1,6 +1,6 @@
 import { useEffect, useId, useRef } from 'react';
 import { X } from 'lucide-react';
-import { cardHead, dialogLarge, dialogTitle, iconButtonSm } from '../lib/ui.js';
+import { cardHead, cn, dialogLarge, dialogTitle, iconButtonSm } from '../lib/ui.js';
 
 export function DetailDialog({ title, onClose, children }) {
   const ref = useRef(null);
@@ -27,7 +27,12 @@ export function DetailDialog({ title, onClose, children }) {
           <h2 id={headingId} className={dialogTitle}>
             {title}
           </h2>
-          <button type="button" className={iconButtonSm} aria-label="Close" onClick={onClose}>
+          <button
+            type="button"
+            className={cn(iconButtonSm, 'max-sm:size-11')}
+            aria-label="Close"
+            onClick={onClose}
+          >
             <X size={18} aria-hidden="true" />
           </button>
         </div>

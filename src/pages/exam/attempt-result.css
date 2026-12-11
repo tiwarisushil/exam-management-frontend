@@ -1,0 +1,38 @@
+@media (width >= 80rem) {
+  :is(.workspace-shell, .student-exam-shell):has(> main > .attempt-result--review) {
+    height: 100dvh;
+    min-height: 30rem;
+  }
+
+  .workspace-shell:has(> main > .attempt-result--review) {
+    grid-template-rows: minmax(0, 1fr);
+  }
+
+  main:has(> .attempt-result--review) {
+    display: flex;
+    min-height: 0;
+    flex-direction: column;
+  }
+
+  main:has(> .attempt-result--review) > nav,
+  .attempt-result--review > header {
+    flex-shrink: 0;
+  }
+
+  .attempt-result--review {
+    min-height: 0;
+    flex: 1;
+    padding-bottom: 0.5rem;
+  }
+
+  .attempt-result__layout {
+    min-height: 0;
+    flex: 1;
+    grid-template-rows: minmax(0, 1fr);
+  }
+
+  .attempt-result__review {
+    height: 100%;
+    min-height: 0;
+  }
+}

@@ -6,7 +6,7 @@ export function NavigationIcon({ icon: Icon, color }) {
     <span
       aria-hidden="true"
       className={cn(
-        'inline-flex size-7 shrink-0 items-center justify-center rounded-sm border border-current/20',
+        'inline-flex size-7 shrink-0 items-center justify-center border border-current/20',
         tone[color],
       )}
     >

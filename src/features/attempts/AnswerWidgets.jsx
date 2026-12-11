@@ -78,7 +78,7 @@ function TrueFalse({ value, onChange, disabled, name }) {
             key={String(option.key)}
             className={cn(
               checkLine,
-              'cursor-pointer rounded-sm px-2 py-2.5',
+              'cursor-pointer px-2 py-2.5',
               on ? 'bg-primary-soft' : 'hover:bg-surface-muted',
               disabled && 'opacity-60',
             )}
@@ -86,7 +86,6 @@ function TrueFalse({ value, onChange, disabled, name }) {
             <input
               type="radio"
               name={`${name}-tf`}
-              className="accent-primary"
               checked={on}
               disabled={disabled}
               onChange={() => onChange(option.key)}
@@ -119,7 +118,7 @@ function OptionList({ options, value, onChange, disabled, multiple, name }) {
           <li key={option.key}>
             <label
               className={cn(
-                'flex cursor-pointer items-start gap-3 rounded-sm px-2 py-2.5',
+                'flex cursor-pointer items-start gap-3 px-2 py-2.5',
                 on ? 'bg-primary-soft' : 'hover:bg-surface-muted',
                 disabled && 'pointer-events-none opacity-60',
               )}
@@ -127,7 +126,7 @@ function OptionList({ options, value, onChange, disabled, multiple, name }) {
               <input
                 type={multiple ? 'checkbox' : 'radio'}
                 name={multiple ? undefined : `${name}-opt`}
-                className="mt-1 accent-primary"
+                className="mt-1"
                 checked={on}
                 disabled={disabled}
                 onChange={() => toggle(option.key)}
@@ -140,7 +139,7 @@ function OptionList({ options, value, onChange, disabled, multiple, name }) {
                   <img
                     src={option.image.url}
                     alt=""
-                    className="max-h-40 max-w-full rounded-sm border border-border object-contain"
+                    className="max-h-40 max-w-full border border-border object-contain"
                   />
                 )}
               </span>
@@ -152,7 +151,7 @@ function OptionList({ options, value, onChange, disabled, multiple, name }) {
   );
 }
 
-export function QuestionMedia({ media = [], optionsInImage = false }) {
+export function QuestionMedia({ media = [], optionsInImage = false, compact = false }) {
   if (!media.length) return null;
   return (
     <div
@@ -168,9 +167,9 @@ export function QuestionMedia({ media = [], optionsInImage = false }) {
             src={item.url}
             alt={item.alt ?? ''}
             className={cn(
-              control,
-              'h-auto w-full object-contain p-1',
-              !optionsInImage && 'max-h-72 max-w-lg',
+              'h-auto object-contain p-1',
+              compact ? 'w-auto max-w-full self-start border border-border' : control,
+              !optionsInImage && (compact ? 'max-h-44 sm:max-w-lg' : 'max-h-72 max-w-lg'),
             )}
           />
         ) : null,

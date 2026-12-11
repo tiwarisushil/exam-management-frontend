@@ -87,20 +87,21 @@ export function BatchTeachersDialog({ batchName, busy, error, onSave, onClose })
       {ready && (
         <>
           {teachers.data.data.length ? (
-            <fieldset disabled={busy} className="grid max-h-72 gap-1 overflow-y-auto">
+            <fieldset disabled={busy} className="grid min-w-0 max-h-72 gap-1 overflow-y-auto">
               <legend className="sr-only">Teachers assigned to this batch</legend>
               {teachers.data.data.map((teacher) => (
                 <label
                   key={teacher.id}
-                  className="flex items-center gap-3 rounded-md px-2 py-1.5 hover:bg-surface-muted"
+                  className="flex items-center gap-3 px-2 py-1.5 hover:bg-surface-muted"
                 >
                   <input
                     type="checkbox"
+                    className="shrink-0"
                     checked={changes.get(teacher.id) ?? assigned.has(teacher.id)}
                     onChange={(e) => toggle(teacher.id, e.target.checked)}
                   />
                   <span className="min-w-0">
-                    <span className="block font-medium">{teacher.fullName}</span>
+                    <span className="block font-medium wrap-anywhere">{teacher.fullName}</span>
                     <span className="block wrap-anywhere text-sm text-text-muted">
                       {teacher.email}
                     </span>

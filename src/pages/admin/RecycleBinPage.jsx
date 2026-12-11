@@ -2,6 +2,8 @@ import { readPageSize } from '../../lib/pagination.js';
 import { RotateCcw, Trash2 } from 'lucide-react';
 import { useState } from 'react';
 import { useSearchParams } from 'react-router';
+import { DateRangeFilter } from '../../components/DateRangeFilter.jsx';
+import { applyDateRange, DATE_OPTIONS, readDateRange } from '../../lib/date-range.js';
 
 import { ConfirmDialog } from '../../components/ConfirmDialog.jsx';
 import { EmptyState } from '../../components/EmptyState.jsx';
@@ -45,9 +47,10 @@ export function RecycleBinPage() {
     : BIN_TABS[0].type;
   const pageSize = readPageSize(params.get('limit'));
   const pageNumber = Math.max(1, Number(params.get('page')) || 1);
+  const dates = readDateRange(params);
 
   const summary = useBinSummary();
-  const list = useBinItems(type, { page: pageNumber, limit: pageSize });
+  const list = useBinItems(type, { page: pageNumber, limit: pageSize, ...dates });
   const restore = useRestoreBinItem();
   const purge = usePurgeBinItem();
   const [purging, setPurging] = useState(null); // null | item
@@ -57,8 +60,19 @@ export function RecycleBinPage() {
   const label = BIN_TABS.find((tab) => tab.type === type).label;
 
   function selectTab(next) {
+    updatePage({ type: next === BIN_TABS[0].type ? '' : next, page: '' });
+  }
+
+  function updatePage(changes) {
     setParams(
-      { ...(next === BIN_TABS[0].type ? {} : { type: next }), limit: pageSize },
+      (current) => {
+        const next = new URLSearchParams(current);
+        for (const [key, value] of Object.entries(changes)) {
+          if (value) next.set(key, String(value));
+          else next.delete(key);
+        }
+        return next;
+      },
       { replace: true },
     );
   }
@@ -103,7 +117,16 @@ export function RecycleBinPage() {
         </div>
       </header>
 
-      <Tabs tabs={tabs} value={type} onChange={selectTab} label="Kinds of deleted items" />
+      <DateRangeFilter
+        label="Filter deleted items"
+        applied={dates}
+        options={DATE_OPTIONS.deleted}
+        onChange={(range) =>
+          setParams((current) => applyDateRange(current, range), { replace: true })
+        }
+      >
+        <Tabs tabs={tabs} value={type} onChange={selectTab} label="Kinds of deleted items" />
+      </DateRangeFilter>
 
       <ErrorNotice
         error={summary.error ?? list.error}
@@ -115,8 +138,12 @@ export function RecycleBinPage() {
         <div className={cn(cardFlush, 'p-2')}>
           <EmptyState
             icon={Trash2}
-            title={`No deleted ${label.toLowerCase()}`}
-            description="Anything you delete shows up here first, so a mistake is never final."
+            title={`No deleted ${label.toLowerCase()}${dates.dateFrom || dates.dateTo ? ' in this date range' : ''}`}
+            description={
+              dates.dateFrom || dates.dateTo
+                ? undefined
+                : 'Anything you delete shows up here first, so a mistake is never final.'
+            }
           />
         </div>
       )}
@@ -168,15 +195,9 @@ export function RecycleBinPage() {
         <Pagination
           page={pageNumber}
           pageSize={pageSize}
-          onPageSizeChange={(limit) => setParams({ type, limit })}
+          onPageSizeChange={(limit) => updatePage({ limit, page: '' })}
           totalPages={meta.totalPages}
-          onChange={(next) =>
-            setParams({
-              ...(type === BIN_TABS[0].type ? {} : { type }),
-              page: next,
-              limit: pageSize,
-            })
-          }
+          onChange={(next) => updatePage({ page: next, limit: pageSize })}
         />
       )}
 

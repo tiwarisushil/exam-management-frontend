@@ -157,12 +157,7 @@ function SubjectDetail({ subject, assigned }) {
       <header className={pageHead}>
         <div>
           <h1 className={pageTitle}>
-            <span
-              className={cn(
-                'rounded-full px-2.5 py-0.5 align-[3px] text-[15px] font-bold',
-                tone.blue,
-              )}
-            >
+            <span className={cn('px-2.5 py-0.5 align-[3px] text-[15px] font-bold', tone.blue)}>
               {subject.code}
             </span>{' '}
             {subject.name}
@@ -431,7 +426,7 @@ function TeacherAssignment({ subject, assigned }) {
             <li key={teacher.id}>
               <button
                 type="button"
-                className="inline-flex h-[30px] items-center gap-1.5 rounded-full border border-primary-soft-border bg-primary-soft px-2.5 text-[13px] font-semibold text-primary-ink hover:not-disabled:border-primary"
+                className="inline-flex h-[30px] items-center gap-1.5 border border-primary-soft-border bg-primary-soft px-2.5 text-[13px] font-semibold text-primary-ink hover:not-disabled:border-primary"
                 onClick={() => editing && toggle(teacher)}
                 disabled={!editing}
               >

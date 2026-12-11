@@ -2,12 +2,12 @@ import { ExamCameraPreview } from '../../features/attempts/ExamCameraPreview.jsx
 import { requestExamFullscreen } from '../../features/attempts/useExamLockdown.js';
 import { RichText } from '../../components/RichText.jsx';
 import { isIndividual } from '../../config/organisation.js';
-import { Clock3 } from 'lucide-react';
 import { useMemo } from 'react';
 import { Link, Navigate, useNavigate, useParams } from 'react-router';
 
 import { useBreadcrumbTitle } from '../../layout/breadcrumb-title.js';
 import { ApiError } from '../../api/client.js';
+import { SquareClock } from '../../components/SquareIcons.jsx';
 import { EmptyState } from '../../components/EmptyState.jsx';
 import { ErrorNotice } from '../../components/ErrorNotice.jsx';
 import { Spinner } from '../../components/Spinner.jsx';
@@ -68,6 +68,7 @@ export function ExamGatePage({ kind = 'exam' }) {
 
   const attempt = exam?.attempt;
   const label = kind === 'mock_exam' ? 'mock exam' : 'exam';
+  const accessDeniedMessage = `You don’t have access to this ${label}.`;
   const finished = attempt?.status === 'submitted' || attempt?.status === 'graded';
   const canRetake = kind === 'mock_exam' && Boolean(exam?.canRetake ?? finished);
 
@@ -85,6 +86,11 @@ export function ExamGatePage({ kind = 'exam' }) {
       enterAttempt(attemptId);
     } catch (caught) {
       if (enteredFullscreen) await document.exitFullscreen?.().catch(() => {});
+      if (caught instanceof ApiError && (caught.status === 404 || caught.code === 'NOT_ASSIGNED')) {
+        toast.error('Access unavailable', accessDeniedMessage);
+        void refetch();
+        return;
+      }
       const message =
         caught instanceof ApiError ? caught.message : `Could not start the ${label}. Try again.`;
       toast.error('Could not start', message);
@@ -113,13 +119,9 @@ export function ExamGatePage({ kind = 'exam' }) {
     return (
       <div className={card}>
         <EmptyState
-          icon={Clock3}
-          title={kind === 'mock_exam' ? 'Mock exam not found' : 'Exam not found'}
-          description={
-            kind === 'mock_exam'
-              ? 'Enrol in this mock exam from Browse & apply first.'
-              : 'This exam is not assigned to you, or it is no longer published.'
-          }
+          icon={SquareClock}
+          title="Access unavailable"
+          description={accessDeniedMessage}
           action={
             <Link to="/exam/catalog" className={button('secondary')}>
               Practice &amp; apply
@@ -210,7 +212,7 @@ export function ExamGatePage({ kind = 'exam' }) {
       )}
 
       {finished && canRetake && !exam.locked && (
-        <p className="rounded-md border border-info-border bg-info-soft px-3.5 py-3 text-info-ink">
+        <p className="border border-info-border bg-info-soft px-3.5 py-3 text-info-ink">
           Last attempt scored{' '}
           {attempt.score != null
             ? `${attempt.score}${attempt.maxScore != null ? ` / ${attempt.maxScore}` : ''}`
@@ -220,7 +222,7 @@ export function ExamGatePage({ kind = 'exam' }) {
       )}
 
       {kind !== 'mock_exam' && !windowOpen && msUntilOpen != null && msUntilOpen > 0 && (
-        <div className="rounded-md border border-info-border bg-info-soft px-3.5 py-3 text-info-ink">
+        <div className="border border-info-border bg-info-soft px-3.5 py-3 text-info-ink">
           {showOpeningCountdown ? (
             <p className="flex flex-wrap items-baseline gap-x-2 gap-y-1">
               <span>Opens in</span>
@@ -239,7 +241,7 @@ export function ExamGatePage({ kind = 'exam' }) {
       )}
 
       {kind !== 'mock_exam' && !windowOpen && scheduleEndMs != null && now > scheduleEndMs && (
-        <p className="rounded-md border border-warning-border bg-warning-soft px-3.5 py-3 text-warning-ink">
+        <p className="border border-warning-border bg-warning-soft px-3.5 py-3 text-warning-ink">
           The exam window has closed.
         </p>
       )}

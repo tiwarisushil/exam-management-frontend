@@ -223,7 +223,7 @@ function StudentPicker({ students, setStudents, editable }) {
             <li key={student.id}>
               <button
                 type="button"
-                className="inline-flex h-[30px] items-center gap-1.5 rounded-full border border-primary-soft-border bg-primary-soft px-2.5 text-[13px] font-semibold text-primary-ink hover:not-disabled:border-primary"
+                className="inline-flex h-[30px] items-center gap-1.5 border border-primary-soft-border bg-primary-soft px-2.5 text-[13px] font-semibold text-primary-ink hover:not-disabled:border-primary"
                 onClick={() => toggle(student)}
                 disabled={!editable}
               >

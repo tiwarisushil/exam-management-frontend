@@ -30,17 +30,21 @@ export function PaperPdfDialog({ preview, onClose }) {
       }}
     >
       <div className="flex shrink-0 items-center justify-between gap-4">
-        <h2 id="paper-pdf-title" className={dialogTitle}>
+        <h2 id="paper-pdf-title" className={cn(dialogTitle, 'min-w-0')}>
           {preview.title}
         </h2>
-        <button type="button" className={button('secondary', 'sm')} onClick={onClose}>
+        <button
+          type="button"
+          className={cn(button('secondary', 'sm'), 'shrink-0 max-sm:h-11')}
+          onClick={onClose}
+        >
           Close
         </button>
       </div>
       <iframe
         ref={viewer}
         title={`${preview.title} PDF preview`}
-        className="mt-3 block min-h-0 w-full flex-1 rounded-md border border-border bg-surface-muted"
+        className="mt-3 block min-h-0 w-full flex-1 border border-border bg-surface-muted"
       />
     </dialog>
   );

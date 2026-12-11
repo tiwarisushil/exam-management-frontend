@@ -2,24 +2,28 @@ import { useLocalPagination } from '../lib/pagination.js';
 import { Pagination } from '../components/Pagination.jsx';
 import { useDebouncedValue } from '../lib/useDebouncedValue.js';
 import { ErrorNotice } from '../components/ErrorNotice.jsx';
+import { DateRangeFilter } from '../components/DateRangeFilter.jsx';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { FullPageState } from '../components/FullPageState.jsx';
 import {
-  CustomPlanFields,
+  PlatformOrganisationCreateForm,
   PlatformOrganisationForm,
   PlatformPlanForm,
 } from './PlatformManagement.jsx';
 import { subscriptionFields } from '../lib/custom-plan.js';
 import { formatDate } from '../lib/format.js';
+import { applyDateRange, readDateRange } from '../lib/date-range.js';
 import { ArrowUpRight, CalendarDays, Plus, Search, X } from 'lucide-react';
 import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react';
-import { Link, matchPath, Navigate, useLocation, useSearchParams } from 'react-router';
-import { PLATFORM_NAVIGATION } from '../config/platform-navigation.js';
+import { Link, matchPath, Navigate, useLocation, useNavigate, useSearchParams } from 'react-router';
+import {
+  PLATFORM_NAVIGATION,
+  PLATFORM_ORGANISATION_CREATE_PATH,
+} from '../config/platform-navigation.js';
 import { PlatformSidebar } from '../layout/PlatformSidebar.jsx';
 import { WorkspaceShell } from '../layout/WorkspaceShell.jsx';
 
 import { platformApi as api } from '../api/client.js';
-import { resolveLogoUrl } from '../api/organisation-logo.js';
 import {
   button,
   cn,
@@ -32,7 +36,7 @@ import {
   pageTitle,
   table,
 } from '../lib/ui.js';
-import { BrandFields, Input, OrganisationLogo } from './OrganisationSettings.jsx';
+import { Input } from './OrganisationSettings.jsx';
 import { PlatformLogin } from './PlatformLogin.jsx';
 import { IndividualPlansSection } from './individual/IndividualPlansSection.jsx';
 import './platform.css';
@@ -112,7 +116,7 @@ function Dialog({ title, description, busy, onClose, children }) {
 
 function BillingSummary({ data }) {
   return (
-    <dl className="grid grid-cols-2 gap-px overflow-hidden rounded-xl border border-border bg-border">
+    <dl className="grid grid-cols-2 gap-px overflow-hidden border border-border bg-border">
       <div className="bg-primary-soft p-4">
         <dt className="text-sm text-text-muted">Estimated total</dt>
         <dd className="mt-1 text-2xl font-bold text-primary-ink">
@@ -140,7 +144,9 @@ function BillingSummary({ data }) {
 export function PlatformPage() {
   const queryClient = useQueryClient();
   const location = useLocation();
-  const [params] = useSearchParams();
+  const navigate = useNavigate();
+  const [params, setParams] = useSearchParams();
+  const dates = readDateRange(params);
   const showIndividualPlans = params.get('audience') === 'individual';
   const section = PLATFORM_NAVIGATION.find(({ to }) => matchPath(to, location.pathname));
   const organisationAnalyticsId = matchPath('/organisations/:id', location.pathname)?.params.id;
@@ -151,18 +157,16 @@ export function PlatformPage() {
   const [busy, setBusy] = useState(false);
   const [filter, setFilter] = useState('');
   const [panel, setPanel] = useState(null);
-  const [createPlanId, setCreatePlanId] = useState('');
   const [plans, setPlans] = useState([]);
-  const selectedPlan = plans.find((plan) => plan._id === createPlanId);
 
   const [directoryPage, setDirectoryPage] = useState(1);
   const [pageSize, setPageSize] = useState(20);
   const query = useDebouncedValue(filter.trim(), 300);
   const directory = useQuery({
-    queryKey: ['platform-directory', directoryPage, pageSize, query],
+    queryKey: ['platform-directory', directoryPage, pageSize, query, dates],
     queryFn: () =>
       api.get('/organisations', {
-        query: { page: directoryPage, limit: pageSize, search: query || undefined },
+        query: { page: directoryPage, limit: pageSize, search: query || undefined, ...dates },
       }),
     enabled: signedIn && section?.to === '/organisations' && !params.get('analytics'),
   });
@@ -231,7 +235,6 @@ export function PlatformPage() {
   }
   function openPanel(kind, org) {
     setPanel({ kind, org });
-    if (kind === 'create') setCreatePlanId('');
     setUsage(null);
     setError('');
     if (kind === 'billing')
@@ -271,6 +274,59 @@ export function PlatformPage() {
     storageKey: 'ems.platform-sidebar.collapsed',
     renderSidebar: (props) => <PlatformSidebar {...props} busy={busy} onSignOut={signOut} />,
   };
+
+  if (matchPath(PLATFORM_ORGANISATION_CREATE_PATH, location.pathname)) {
+    return (
+      <WorkspaceShell {...shellProps}>
+        <div className={page}>
+          <header className={pageHead}>
+            <div>
+              <h1 className={pageTitle}>Create organisation</h1>
+              <p className={pageSubtitle}>
+                Set up the organisation’s sign-in page, first administrator, and subscription.
+              </p>
+            </div>
+          </header>
+          {plans.length ? (
+            <PlatformOrganisationCreateForm
+              plans={plans}
+              busy={busy}
+              error={error}
+              onSubmit={submit(async (fields) => {
+                const { slug, name, themeColor, tagline, fullName, email, password } = fields;
+                await api.post('/organisations', {
+                  slug,
+                  name,
+                  logoUrl: '',
+                  themeColor,
+                  tagline,
+                  ...subscriptionFields(
+                    plans.find((plan) => plan._id === fields.planId),
+                    fields,
+                  ),
+                  owner: { fullName, email, password },
+                });
+                setFilter('');
+                setDirectoryPage(1);
+                setMessage('Organisation created.');
+                await queryClient.invalidateQueries({ queryKey: ['platform-directory'] });
+                navigate('/organisations', { replace: true });
+              })}
+            />
+          ) : (
+            <FullPageState
+              title="A subscription plan is required"
+              action={
+                <Link to="/plans" className={button('primary')}>
+                  Open subscription plans
+                </Link>
+              }
+            />
+          )}
+        </div>
+      </WorkspaceShell>
+    );
+  }
 
   const showLearning = [
     '/curriculum',
@@ -356,14 +412,16 @@ export function PlatformPage() {
             <p className={pageSubtitle}>{section.description}</p>
           </div>
           {section.to === '/organisations' && (
-            <button
-              type="button"
+            <Link
+              to={PLATFORM_ORGANISATION_CREATE_PATH}
               className={cn(button('primary'), 'gap-2')}
-              disabled={busy}
-              onClick={() => openPanel('create')}
+              onClick={() => {
+                setError('');
+                setMessage('');
+              }}
             >
               <Plus size={18} aria-hidden="true" /> Create organisation
-            </button>
+            </Link>
           )}
         </header>
 
@@ -385,33 +443,43 @@ export function PlatformPage() {
 
         {section.to === '/organisations' && (
           <section
-            className="min-w-0 overflow-hidden rounded-lg border border-border bg-surface shadow-sm"
+            className="min-w-0 overflow-hidden border border-border bg-surface shadow-sm"
             aria-label="Organisation directory"
           >
-            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border p-4 sm:px-6">
-              <label className="relative block w-full max-w-xs">
-                <Search
-                  size={17}
-                  className="pointer-events-none absolute top-3.5 left-3.5 text-text-muted"
-                  aria-hidden="true"
-                />
-                <input
-                  type="search"
-                  aria-label="Search organisations by name or slug"
-                  placeholder="Find an organisation"
-                  value={filter}
-                  maxLength={120}
-                  onChange={(event) => {
-                    setFilter(event.target.value);
-                    setDirectoryPage(1);
-                  }}
-                  className="h-11 w-full rounded-xl border border-border bg-bg pr-3 pl-10 text-sm focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
-                />
-              </label>
-              <span className="text-sm text-text-muted">
-                {organisationCount} {organisationCount === 1 ? 'organisation' : 'organisations'}
-              </span>
-            </div>
+            <DateRangeFilter
+              label="Filter organisations"
+              className="border-0 border-b border-border sm:px-6"
+              applied={dates}
+              onChange={(range) => {
+                setDirectoryPage(1);
+                setParams((current) => applyDateRange(current, range), { replace: true });
+              }}
+            >
+              <div className="flex min-w-0 flex-wrap items-center justify-between gap-3">
+                <label className="relative block w-full max-w-xs">
+                  <Search
+                    size={17}
+                    className="pointer-events-none absolute top-3.5 left-3.5 text-text-muted"
+                    aria-hidden="true"
+                  />
+                  <input
+                    type="search"
+                    aria-label="Search organisations by name or slug"
+                    placeholder="Find an organisation"
+                    value={filter}
+                    maxLength={120}
+                    onChange={(event) => {
+                      setFilter(event.target.value);
+                      setDirectoryPage(1);
+                    }}
+                    className="h-11 w-full border border-border bg-bg pr-3 pl-10 text-sm focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
+                  />
+                </label>
+                <span className="text-sm text-text-muted">
+                  {organisationCount} {organisationCount === 1 ? 'organisation' : 'organisations'}
+                </span>
+              </div>
+            </DateRangeFilter>
             <ErrorNotice error={directory.error} onRetry={directory.refetch} />
             {directory.isPending ? (
               <p className="p-8 text-center" role="status">
@@ -445,17 +513,12 @@ export function PlatformPage() {
                       return (
                         <tr key={org.slug} className="hover:bg-surface-muted/50">
                           <td>
-                            <div className="flex items-center gap-3">
-                              <OrganisationLogo key={org.logoUrl} url={org.logoUrl} />
-                              <div className="min-w-0">
-                                <Link
-                                  className="font-semibold text-primary-ink wrap-anywhere hover:underline"
-                                  to={'/organisations/' + org._id}
-                                >
-                                  {org.name}
-                                </Link>
-                              </div>
-                            </div>
+                            <Link
+                              className="font-semibold text-primary-ink wrap-anywhere hover:underline"
+                              to={'/organisations/' + org._id}
+                            >
+                              {org.name}
+                            </Link>
                           </td>
                           <td className="text-sm font-medium">
                             {org.subscription?.name ?? 'No plan'}
@@ -477,7 +540,7 @@ export function PlatformPage() {
                           <td>
                             <span
                               className={cn(
-                                'inline-flex rounded-full px-2.5 py-1 text-xs font-semibold',
+                                'inline-flex px-2.5 py-1 text-xs font-semibold',
                                 org.enabled === false || expired
                                   ? 'bg-danger-soft text-danger-ink'
                                   : 'bg-success-soft text-success',
@@ -567,7 +630,7 @@ export function PlatformPage() {
         {section.to === '/plans' && showIndividualPlans && <IndividualPlansSection />}
         {section.to === '/plans' && !showIndividualPlans && (
           <section
-            className="overflow-hidden rounded-lg border border-border bg-surface"
+            className="overflow-hidden border border-border bg-surface"
             aria-labelledby="organisation-plans-title"
           >
             <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border p-5">
@@ -600,8 +663,8 @@ export function PlatformPage() {
                         {plan.tier === 'custom'
                           ? 'Manual assignment'
                           : plan.available
-                            ? 'Available for self-registration'
-                            : 'Hidden from self-registration'}
+                            ? 'Listed in the public catalogue'
+                            : 'Hidden from the public catalogue'}
                       </p>
                     </div>
                     <button
@@ -667,14 +730,12 @@ export function PlatformPage() {
             busy={busy}
             error={error}
             onSubmit={submit(async (fields) => {
-              const { planId, enabled, logoFile, logoUrl, name, themeColor, tagline } = fields;
+              const { planId, enabled, name, themeColor, tagline } = fields;
               const path = '/organisations/' + selected.slug;
-              const savedLogoUrl = await resolveLogoUrl({ logoFile, logoUrl }, path + '/logo');
               await api.patch(path, {
                 name,
                 themeColor,
                 tagline,
-                logoUrl: savedLogoUrl,
                 enabled: enabled === 'on',
                 ...subscriptionFields(
                   plans.find((plan) => plan._id === planId),
@@ -686,99 +747,6 @@ export function PlatformPage() {
               await load();
             })}
           />
-        </Dialog>
-      )}
-      {panel?.kind === 'create' && (
-        <Dialog
-          title="Create organisation"
-          description="Set up the organisation’s login page, first administrator, and starting rates."
-          busy={busy}
-          onClose={closePanel}
-        >
-          <form
-            className="grid gap-5"
-            onSubmit={submit(async (fields) => {
-              const {
-                slug,
-                name,
-                logoFile,
-                logoUrl,
-                themeColor,
-                tagline,
-                fullName,
-                email,
-                password,
-              } = fields;
-              await api.post('/organisations', {
-                slug,
-                name,
-                logoUrl: await resolveLogoUrl({ logoFile, logoUrl }, '/organisations/logo'),
-                themeColor,
-                tagline,
-                ...subscriptionFields(selectedPlan, fields),
-                owner: { fullName, email, password },
-              });
-              closePanel();
-              setFilter('');
-              setMessage('Organisation created.');
-              await load();
-            })}
-          >
-            <fieldset className="platform-fieldset">
-              <legend>Organisation and branding</legend>
-              <Input
-                name="slug"
-                label="Login URL slug"
-                placeholder="example-academy"
-                pattern="[a-z](?:[a-z0-9]|-){0,47}"
-              />
-              <BrandFields />
-            </fieldset>
-            <fieldset className="platform-fieldset">
-              <legend>First administrator</legend>
-              <Input label="Full name" name="fullName" />
-              <Input label="Email" name="email" type="email" />
-              <Input
-                label="Password"
-                name="password"
-                type="password"
-                autoComplete="new-password"
-                minLength={10}
-              />
-            </fieldset>
-            <fieldset className="platform-fieldset">
-              <legend>Subscription plan</legend>
-              <label className="col-span-full grid gap-1 text-sm">
-                Subscription plan
-                <select
-                  className="h-10 rounded border border-border-strong bg-surface px-2"
-                  required
-                  value={createPlanId}
-                  onChange={(event) => setCreatePlanId(event.target.value)}
-                >
-                  <option value="" disabled>
-                    Select a plan
-                  </option>
-                  {plans.map((plan) => (
-                    <option key={plan._id} value={plan._id}>
-                      {plan.name}
-                    </option>
-                  ))}
-                </select>
-              </label>
-              {selectedPlan?.tier === 'custom' && (
-                <CustomPlanFields key={selectedPlan._id} plan={selectedPlan} />
-              )}
-            </fieldset>
-            {error && (
-              <p className={notice.error} role="alert">
-                {error}
-              </p>
-            )}
-            <button className={cn(button('primary'), 'justify-self-end')} disabled={busy}>
-              {busy ? 'Creating…' : 'Create organisation'}
-            </button>
-          </form>
         </Dialog>
       )}
       {panel?.kind === 'billing' && (

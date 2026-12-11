@@ -16,6 +16,11 @@ export function individualLoginDestination(search) {
   return path.pathname + path.search + path.hash;
 }
 
+export function individualReturnSearch(search) {
+  const from = new URLSearchParams(search).get('from');
+  return from ? '?' + new URLSearchParams({ from }).toString() : '';
+}
+
 export function individualLoginHref({ state, search, hash }) {
   const params = new URLSearchParams(search);
   if (typeof state?.from === 'string') params.set('from', state.from);

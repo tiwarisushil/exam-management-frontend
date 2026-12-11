@@ -1,7 +1,7 @@
 import { examBoards } from '../../features/exams/exam-form.js';
 import {
-  CircleCheckBig,
-  CircleX,
+  SquareCheck,
+  SquareX,
   ClipboardList,
   FileText,
   Megaphone,
@@ -12,12 +12,16 @@ import {
   Undo2,
   Users,
 } from 'lucide-react';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { useNavigate, useParams, useSearchParams } from 'react-router';
 
 import { useBreadcrumbTitle } from '../../layout/breadcrumb-title.js';
 import { PERMISSIONS, useAuth } from '../../auth/useAuth.js';
+import { PublishedAudiencePanel } from '../../features/exams/PublishedAudiencePanel.jsx';
+import { PublishAudienceStep } from '../../features/exams/PublishAudienceStep.jsx';
 import { ConfirmDialog } from '../../components/ConfirmDialog.jsx';
+import { PaperThumbnailEditor } from '../../features/exams/PaperThumbnailEditor.jsx';
+import { useThumbnailSelection } from '../../features/exams/useThumbnailSelection.js';
 import { DetailEditToggle } from '../../components/DetailEditToggle.jsx';
 import { EmptyState } from '../../components/EmptyState.jsx';
 import { FullPageState } from '../../components/FullPageState.jsx';
@@ -40,6 +44,7 @@ import {
   useExam,
   useExamAssignments,
   usePublishExam,
+  useReplaceExamThumbnail,
   useUnpublishExam,
   useUpdateExam,
 } from '../../features/exams/queries.js';
@@ -204,7 +209,11 @@ function ExamWorkspace({ exam, assignments }) {
         <ApplicationsPanel exam={exam} />
       </div>
       <div hidden={tab !== 'publish'}>
-        <PublishPanel exam={exam} goTo={(value) => setParams({ tab: value }, { replace: true })} />
+        <PublishPanel
+          exam={exam}
+          assignedBatches={assignments.data?.batches}
+          goTo={(value) => setParams({ tab: value }, { replace: true })}
+        />
       </div>
       <div hidden={tab !== 'results'}>
         <ResultsPanel exam={exam} />
@@ -320,37 +329,77 @@ const CHECK_TARGETS = {
   DURATION_FITS: 'details',
 };
 
-function PublishPanel({ exam, goTo }) {
+function PublishPanel({ exam, assignedBatches, goTo }) {
   const { can } = useAuth();
   const toast = useToast();
   const publish = usePublishExam(exam.id);
+  const replaceThumbnail = useReplaceExamThumbnail(exam.id);
   const unpublish = useUnpublishExam(exam.id);
-  const [confirm, setConfirm] = useState(null);
+  const [view, setView] = useState(null);
+  const restoreReviewFocus = useRef(false);
+  const thumbnail = useThumbnailSelection();
+  const hasThumbnail = !thumbnail.error && Boolean(thumbnail.file || exam.thumbnailUrl);
 
   const isDraft = exam.status === 'draft';
   const started = new Date(exam.scheduleStart) <= new Date();
   const canPublish = can(PERMISSIONS.EXAM_PUBLISH);
 
-  async function run() {
+  const readyForAudience =
+    canPublish &&
+    hasThumbnail &&
+    exam.readiness.checks.every(({ code, passed }) => code === 'HAS_STUDENTS' || passed);
+
+  function publishPaper(audience) {
+    publish.mutate({ thumbnail: thumbnail.file, audience }, {
+      onSuccess: (result) => {
+        if (thumbnail.file && !result.thumbnailUrl) {
+          toast.error('Exam published without a thumbnail', 'Add the image from the Published tab.');
+        } else {
+          toast.success('Exam published', `Snapshot version ${result.snapshotVersion} is ready for exam day.`);
+        }
+        thumbnail.clear();
+        setView(null);
+      },
+    });
+  }
+
+  function saveThumbnail() {
+    replaceThumbnail.mutate(thumbnail.file, {
+      onSuccess: () => {
+        toast.success('Thumbnail saved');
+        thumbnail.clear();
+      },
+    });
+  }
+
+  async function unpublishPaper() {
     try {
-      if (confirm === 'publish') {
-        const result = await publish.mutateAsync();
-        toast.success(
-          'Exam published',
-          `Snapshot version ${result.snapshotVersion} is ready for exam day.`,
-        );
-      } else {
-        await unpublish.mutateAsync();
-        toast.success('Exam is a draft again', 'Publish again after your changes.');
-      }
+      await unpublish.mutateAsync();
+      toast.success('Exam is a draft again', 'Publish again after your changes.');
     } catch (error) {
-      toast.error(
-        confirm === 'publish' ? 'Could not publish' : 'Could not unpublish',
-        error.message,
-      );
+      toast.error('Could not unpublish', error.message);
     } finally {
-      setConfirm(null);
+      setView(null);
     }
+  }
+
+  if (isDraft && canPublish && view === 'audience') {
+    return (
+      <PublishAudienceStep
+        paper={exam}
+        assignedBatches={assignedBatches?.map(({ batch }) => batch)}
+        currentAudienceReady={exam.readiness.ready}
+        description={`${pluralize(exam.questionCount, 'question')}, ${exam.totalMarks} marks. Publishing freezes the paper until you unpublish.`}
+        ready={readyForAudience}
+        busy={publish.isPending}
+        error={publish.error}
+        onPublish={publishPaper}
+        onBack={() => {
+          restoreReviewFocus.current = true;
+          setView(null);
+        }}
+      />
+    );
   }
 
   return (
@@ -360,101 +409,128 @@ function PublishPanel({ exam, goTo }) {
         {isDraft ? 'Ready to publish?' : `Published · version ${exam.snapshotVersion}`}
       </h2>
 
-      {isDraft ? (
-        <>
-          <p className={cn(muted, small)}>
-            Publishing freezes the paper into a snapshot. Assign batches/students for a closed
-            cohort, or open Self-enrol so any student can join instantly — you only need one of
-            those paths.
-          </p>
-          <ul className="flex flex-col gap-2">
-            {exam.readiness.checks.map((check) => (
-              <li
-                key={check.code}
-                className={cn(
-                  'flex items-center gap-2.5 rounded-md border px-3 py-2.5 [&_span]:flex-1',
-                  check.passed
-                    ? 'border-border [&_svg]:text-success'
-                    : 'border-danger-border bg-danger-soft [&_svg]:text-danger',
-                )}
-              >
-                {check.passed ? (
-                  <CircleCheckBig size={18} aria-hidden="true" />
-                ) : (
-                  <CircleX size={18} aria-hidden="true" />
-                )}
-                <span>{check.label}</span>
-                {!check.passed && (
-                  <button
-                    type="button"
-                    className={cn(linkQuiet, small)}
-                    onClick={() => goTo(CHECK_TARGETS[check.code])}
+      <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(16rem,22rem)]">
+        <div className="flex min-w-0 flex-col gap-4">
+          {isDraft ? (
+            <>
+              <p className={cn(muted, small)}>
+                Choose batches and classes when you publish, or use the assignments and
+                self-enrolment settings already saved for this exam.
+              </p>
+              <ul className="flex flex-col gap-2">
+                {exam.readiness.checks.map((check) => (
+                  <li
+                    key={check.code}
+                    className={cn(
+                      'flex items-center gap-2.5 border px-3 py-2.5 [&_span]:flex-1',
+                      check.passed
+                        ? 'border-border [&_svg]:text-success'
+                        : 'border-danger-border bg-danger-soft [&_svg]:text-danger',
+                    )}
                   >
-                    Fix
-                  </button>
-                )}
-              </li>
-            ))}
-          </ul>
-          <div className={rowEnd}>
-            <button
-              type="button"
-              className={button('primary')}
-              onClick={() => setConfirm('publish')}
-              disabled={!exam.readiness.ready || !canPublish || publish.isPending}
-            >
-              <Rocket size={16} aria-hidden="true" />
-              Publish exam
-            </button>
-          </div>
-        </>
-      ) : (
-        <>
-          <dl className="m-0 grid grid-cols-3 gap-3 max-sm:grid-cols-1 [&_dd]:mt-0.5 [&_dd]:font-semibold [&_div]:rounded-md [&_div]:border [&_div]:border-border [&_div]:p-3 [&_dt]:text-xs [&_dt]:text-text-muted">
-            <div>
-              <dt>Published</dt>
-              <dd>{formatDateTime(exam.publishedAt)}</dd>
-            </div>
-            <div>
-              <dt>Students reached</dt>
-              <dd>{exam.readiness.reachableStudents}</dd>
-            </div>
-            <div>
-              <dt>Window opens</dt>
-              <dd>{formatDateTime(exam.scheduleStart)}</dd>
-            </div>
-          </dl>
-          <div className={rowBetween}>
-            <span className={cn(muted, small)}>
-              {started
-                ? 'The window has opened, so the exam can no longer be unpublished.'
-                : 'You can unpublish until the window opens.'}
-            </span>
-            <button
-              type="button"
-              className={button('secondary')}
-              onClick={() => setConfirm('unpublish')}
-              disabled={started || !canPublish || unpublish.isPending}
-            >
-              <Undo2 size={16} aria-hidden="true" />
-              Unpublish
-            </button>
-          </div>
-        </>
+                    {check.passed ? (
+                      <SquareCheck size={18} aria-hidden="true" />
+                    ) : (
+                      <SquareX size={18} aria-hidden="true" />
+                    )}
+                    <span>
+                      {check.code === 'HAS_STUDENTS' && !check.passed
+                        ? 'Choose an audience when publishing or set up self-enrolment'
+                        : check.label}
+                    </span>
+                    {!check.passed && (
+                      <button
+                        type="button"
+                        className={cn(linkQuiet, small)}
+                        onClick={() => goTo(CHECK_TARGETS[check.code])}
+                      >
+                        Fix
+                      </button>
+                    )}
+                  </li>
+                ))}
+              </ul>
+            </>
+          ) : (
+            <>
+              <dl className="m-0 grid grid-cols-3 gap-3 max-sm:grid-cols-1 [&_dd]:mt-0.5 [&_dd]:font-semibold [&_div]:border [&_div]:border-border [&_div]:p-3 [&_dt]:text-xs [&_dt]:text-text-muted">
+                <div>
+                  <dt>Published</dt>
+                  <dd>{formatDateTime(exam.publishedAt)}</dd>
+                </div>
+                <div>
+                  <dt>Students reached</dt>
+                  <dd>{exam.readiness.reachableStudents}</dd>
+                </div>
+                <div>
+                  <dt>Window opens</dt>
+                  <dd>{formatDateTime(exam.scheduleStart)}</dd>
+                </div>
+              </dl>
+              <div className={rowBetween}>
+                <span className={cn(muted, small)}>
+                  {started
+                    ? 'The window has opened, so the exam can no longer be unpublished.'
+                    : 'You can unpublish until the window opens.'}
+                </span>
+                <button
+                  type="button"
+                  className={button('secondary')}
+                  onClick={() => setView('unpublish')}
+                  disabled={started || !canPublish || unpublish.isPending || replaceThumbnail.isPending}
+                >
+                  <Undo2 size={16} aria-hidden="true" />
+                  Unpublish
+                </button>
+              </div>
+            </>
+          )}
+        </div>
+        <PaperThumbnailEditor
+          paper={exam}
+          selection={thumbnail}
+          editable={canPublish && (isDraft || exam.status === 'published')}
+          busy={publish.isPending || replaceThumbnail.isPending || unpublish.isPending}
+          onSelectionChange={replaceThumbnail.reset}
+          onSave={exam.status === 'published' ? saveThumbnail : undefined}
+          saveError={replaceThumbnail.error?.message}
+        />
+      </div>
+
+      {isDraft && (
+        <div className={rowEnd}>
+          <button
+            type="button"
+            ref={(element) => {
+              if (element && restoreReviewFocus.current) {
+                restoreReviewFocus.current = false;
+                element.focus();
+              }
+            }}
+            className={button('primary')}
+            onClick={() => {
+              publish.reset();
+              setView('audience');
+            }}
+            disabled={!readyForAudience || publish.isPending}
+          >
+            Choose audience
+          </button>
+        </div>
+      )}
+
+      {canPublish && exam.status === 'published' && (
+        <PublishedAudiencePanel paperId={exam.id} />
       )}
 
       <ConfirmDialog
-        open={confirm !== null}
-        title={confirm === 'publish' ? `Publish “${exam.title}”?` : 'Return to draft?'}
-        description={
-          confirm === 'publish'
-            ? `${pluralize(exam.questionCount, 'question')}, ${exam.totalMarks} marks, for ${pluralize(exam.readiness.reachableStudents, 'student')}. The paper is frozen until you unpublish.`
-            : 'Students will not see the exam until it is published again, which creates a new snapshot version.'
-        }
-        confirmLabel={confirm === 'publish' ? 'Publish' : 'Unpublish'}
-        busy={publish.isPending || unpublish.isPending}
-        onConfirm={run}
-        onCancel={() => setConfirm(null)}
+        open={view === 'unpublish'}
+        title="Return to draft?"
+        description="Students will not see the exam until it is published again, which creates a new snapshot version."
+        confirmLabel="Unpublish"
+        busy={unpublish.isPending}
+        onConfirm={unpublishPaper}
+        onCancel={() => setView(null)}
       />
     </section>
   );

@@ -22,7 +22,7 @@ import { TypeIcon } from './TypeIcon.jsx';
 const MAX_OPTION_PREVIEW = 4;
 
 const OPTION_CHIP =
-  'inline-flex max-w-[220px] items-center gap-1.5 rounded-full border border-border py-0.5 pr-2 text-[12.5px] text-text-muted [&_svg]:shrink-0 [&_svg]:text-text-subtle';
+  'inline-flex min-w-0 max-w-[min(220px,100%)] items-center gap-1.5 border border-border py-0.5 pr-2 text-[12.5px] text-text-muted [&_svg]:shrink-0 [&_svg]:text-text-subtle';
 
 export function QuestionRow({ question, currentUserId, onInspect }) {
   const author = question.createdBy;
@@ -31,39 +31,43 @@ export function QuestionRow({ question, currentUserId, onInspect }) {
   const options = isChoiceType(question.type) ? (question.options ?? []) : [];
   const thumb = question.media?.[0];
   const stemClass = cn(
-    'line-clamp-2 text-[14.5px] font-[550]',
+    'line-clamp-2 text-[14.5px] font-[550] wrap-anywhere',
     !question.isActive && 'text-text-muted',
   );
 
   return (
     <li
       className={cn(
-        'flex items-center gap-2 rounded-lg border border-border pr-3 hover:border-border-strong hover:shadow-sm',
+        'relative flex min-w-0 items-center gap-2 border border-border pr-3 hover:border-border-strong hover:shadow-sm max-md:block max-md:pr-0',
         question.isActive ? 'bg-surface' : 'bg-surface-muted',
       )}
     >
       <Link
         to={`/question-bank/${refId(question)}`}
-        className="grid min-w-0 flex-1 grid-cols-[auto_minmax(0,1fr)_auto_auto_auto] items-start gap-3.5 rounded-lg p-4 max-sm:grid-cols-[auto_minmax(0,1fr)]"
+        className="grid min-w-0 flex-1 grid-cols-[auto_minmax(0,1fr)_auto_auto_auto] items-start gap-3.5 p-4 max-md:grid-cols-[auto_minmax(0,1fr)] max-md:gap-2.5 max-md:p-3"
       >
         <TypeIcon type={question.type} />
 
         <div className="flex min-w-0 flex-col gap-2">
-          {question.stem ? (
-            <RichText html={question.stem} className={cn(stemClass, '[&_p+p]:mt-0')} />
-          ) : (
-            <p className={cn(stemClass, muted)}>Image-only question</p>
-          )}
+          <div className="min-w-0 max-md:min-h-9 max-md:pr-10">
+            {question.stem ? (
+              <RichText html={question.stem} className={cn(stemClass, '[&_p+p]:mt-0')} />
+            ) : (
+              <p className={cn(stemClass, muted)}>Image-only question</p>
+            )}
+          </div>
 
           {options.length > 0 && (
             <ul className="flex flex-wrap gap-1.5" aria-label="Options">
               {options.slice(0, MAX_OPTION_PREVIEW).map((option) => (
                 <li key={option.key} className={cn(OPTION_CHIP, 'pl-[3px]')}>
-                  <span className="inline-flex size-[18px] items-center justify-center rounded-full bg-surface-muted text-[10.5px] font-bold">
+                  <span className="inline-flex size-[18px] shrink-0 items-center justify-center bg-surface-muted text-[10.5px] font-bold">
                     {option.key.toUpperCase()}
                   </span>
                   {option.image && <ImageIcon size={12} aria-label="Image" />}
-                  {option.text && <RichText inline html={option.text} className="truncate" />}
+                  {option.text && (
+                    <RichText inline html={option.text} className="min-w-0 truncate" />
+                  )}
                 </li>
               ))}
               {options.length > MAX_OPTION_PREVIEW && (
@@ -72,7 +76,7 @@ export function QuestionRow({ question, currentUserId, onInspect }) {
             </ul>
           )}
 
-          <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[12.5px] text-text-muted">
+          <p className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1 text-[12.5px] wrap-anywhere text-text-muted [&>span]:max-w-full">
             <span className="font-[650] text-text">{question.subjectId?.code ?? 'Subject'}</span>
             {question.boardIds?.map((item) =>
               item?.name ? (
@@ -112,14 +116,14 @@ export function QuestionRow({ question, currentUserId, onInspect }) {
 
         {thumb && (
           <img
-            className="h-[54px] w-[72px] rounded-[6px] border border-border bg-surface-muted object-contain max-sm:hidden"
+            className="h-[54px] w-[72px] max-w-full border border-border bg-surface-muted object-contain max-md:col-start-2 max-md:w-24"
             src={imageUrl(thumb.url, 160)}
             alt={thumb.alt || ''}
             loading="lazy"
           />
         )}
 
-        <div className="flex flex-col items-end gap-1 text-right whitespace-nowrap max-sm:col-start-2 max-sm:flex-row max-sm:flex-wrap max-sm:items-center">
+        <div className="flex min-w-0 flex-col items-end gap-1 text-right whitespace-nowrap max-md:col-start-2 max-md:flex-row max-md:flex-wrap max-md:items-center max-md:gap-x-2 max-md:text-left max-md:wrap-anywhere max-md:whitespace-normal">
           {!question.isActive && <span className={cn(badge, badgeMuted)}>Deactivated</span>}
           <span className={cn(muted, small)}>{authorLabel}</span>
           <span className={cn(muted, small)}>Edited {formatRelativeDay(question.updatedAt)}</span>
@@ -127,11 +131,15 @@ export function QuestionRow({ question, currentUserId, onInspect }) {
 
         <ChevronRight
           size={18}
-          className="self-center text-text-subtle max-sm:hidden"
+          className="self-center text-text-subtle max-md:hidden"
           aria-hidden="true"
         />
       </Link>
-      <QuestionInfoButton entry={{ question, questionId: refId(question) }} onInspect={onInspect} />
+      <QuestionInfoButton
+        entry={{ question, questionId: refId(question) }}
+        onInspect={onInspect}
+        className="max-md:absolute max-md:top-1 max-md:right-1 max-md:size-11"
+      />
     </li>
   );
 }

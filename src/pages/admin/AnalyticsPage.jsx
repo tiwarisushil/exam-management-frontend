@@ -3,15 +3,24 @@ import { BookCopy, Building2, CalendarDays, GraduationCap, Library, Users } from
 import { useState } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router';
 import { api, platformApi } from '../../api/client.js';
+import { DateRangeFilter } from '../../components/DateRangeFilter.jsx';
 import { ErrorNotice } from '../../components/ErrorNotice.jsx';
 import { FullPageState } from '../../components/FullPageState.jsx';
 import { Pagination } from '../../components/Pagination.jsx';
+import { StatusBadge } from '../../components/StatusBadge.jsx';
+import { ScoreDistribution } from '../../features/admin/ScoreDistribution.jsx';
+import { PaperCard } from '../../features/exams/PaperCard.jsx';
+import { BarChart, Metrics, Rows } from '../../features/analytics/AnalyticsCharts.jsx';
+import { IndividualPerformance } from '../../features/analytics/IndividualPerformance.jsx';
 import { useBreadcrumbTitle } from '../../layout/breadcrumb-title.js';
+import { DashboardLogo } from '../../layout/DashboardLogo.jsx';
 import { CoverageChart, ParticipationCharts } from './PublishingCharts.jsx';
-import { formatDate, pluralize } from '../../lib/format.js';
+import { formatDate, formatPercent, pluralize } from '../../lib/format.js';
 import { AttemptResultView } from '../exam/ExamDonePage.jsx';
 import { useLocalPagination } from '../../lib/pagination.js';
-import { button, card, page, pageTitle, select, tone } from '../../lib/ui.js';
+import { button, card, page, pageTitle, paperGrid, select, tone } from '../../lib/ui.js';
+import { DATE_OPTIONS } from '../../lib/date-range.js';
+import { useIndividualAnalyticsFilters } from '../../features/analytics/useIndividualAnalyticsFilters.js';
 import { OverviewPeople } from './OverviewPeople.jsx';
 import { OverviewUpdates } from './OverviewUpdates.jsx';
 
@@ -24,62 +33,6 @@ const views = {
 };
 const rangeOptions = [7, 30, 90];
 
-function percent(value) {
-  return value == null ? '—' : Math.round(value * 10) / 10 + '%';
-}
-
-function Metrics({ values }) {
-  return (
-    <dl className="grid grid-cols-2 overflow-hidden rounded-lg border border-border bg-border gap-px lg:grid-cols-4">
-      {values.map(([label, value]) => (
-        <div key={label} className="min-w-0 bg-surface px-4 py-3 sm:px-5">
-          <dt className="text-xs font-medium text-text-muted">{label}</dt>
-          <dd className="mt-1.5 text-2xl font-semibold tracking-tight tabular-nums">
-            {typeof value === 'number' ? value.toLocaleString() : (value ?? '—')}
-          </dd>
-        </div>
-      ))}
-    </dl>
-  );
-}
-
-function Rows({ title, columns, rows, pagination }) {
-  return (
-    <section className={card}>
-      {title && <h2 className="font-semibold">{title}</h2>}
-      {rows.length ? (
-        <div className="overflow-x-auto">
-          <table className="w-full text-left text-sm">
-            <thead>
-              <tr className="border-b border-border">
-                {columns.map((label) => (
-                  <th scope="col" key={label} className="px-3 py-2">
-                    {label}
-                  </th>
-                ))}
-              </tr>
-            </thead>
-            <tbody>
-              {rows.map(({ key, cells }) => (
-                <tr key={key} className="border-b border-border last:border-0">
-                  {cells.map((cell, index) => (
-                    <td key={columns[index]} className="px-3 py-2.5">
-                      {cell ?? '—'}
-                    </td>
-                  ))}
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      ) : (
-        <p className="text-sm text-text-muted">No data for this selection.</p>
-      )}
-      {pagination && <Pagination {...pagination} />}
-    </section>
-  );
-}
-
 const chartDate = new Intl.DateTimeFormat(undefined, {
   month: 'short',
   day: 'numeric',
@@ -87,7 +40,6 @@ const chartDate = new Intl.DateTimeFormat(undefined, {
 });
 
 const chartDay = 86_400_000;
-const chartColors = ['bg-primary-lip', 'bg-teal-600'];
 
 function chartBuckets(start, length, step, datasets) {
   const datasetsByDate = datasets.map(
@@ -115,103 +67,6 @@ function Chart({ title, points, days, scores = false }) {
       buckets={chartBuckets(start, days, 1, [points])}
       scores={scores}
     />
-  );
-}
-
-function BarChart({ title, subtitle, buckets, labels, scores = false, children }) {
-  const values = buckets.flatMap((bucket) => bucket.values);
-  const hasActivity = values.some((value) => value != null);
-  const step = Math.max(1, Math.ceil(Math.max(...values.map((value) => value ?? 0)) / 4));
-  const top = scores ? 100 : step * 4;
-  const ticks = [top, top * 0.75, top * 0.5, top * 0.25, 0];
-  const tickLabel = (value) => (scores ? percent(value) : value.toLocaleString());
-  return (
-    <section className={card}>
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <div>
-          <h2 className="font-semibold">{title}</h2>
-          <p className="mt-0.5 text-xs text-text-muted">{subtitle}</p>
-        </div>
-        {children}
-      </div>
-      {labels && (
-        <ul className="flex flex-wrap gap-4 text-xs text-text-muted">
-          {labels.map((label, index) => (
-            <li key={label} className="flex items-center gap-1.5">
-              <span className={'size-2.5 rounded-sm ' + chartColors[index]} aria-hidden="true" />
-              {label}
-            </li>
-          ))}
-        </ul>
-      )}
-      {hasActivity ? (
-        <div className="grid min-w-0 grid-cols-[2.75rem_minmax(0,1fr)] gap-x-2">
-          <div
-            aria-hidden="true"
-            className="-my-1.5 flex flex-col justify-between text-right text-[11px] tabular-nums text-text-muted"
-          >
-            {ticks.map((tick) => (
-              <span key={tick}>{tickLabel(tick)}</span>
-            ))}
-          </div>
-          <div className="relative h-32 border-b border-border sm:h-40">
-            <div
-              aria-hidden="true"
-              className="pointer-events-none absolute inset-0 flex flex-col justify-between"
-            >
-              {ticks.slice(0, -1).map((tick) => (
-                <span key={tick} className="border-t border-border" />
-              ))}
-              <span />
-            </div>
-            <ol className="relative flex h-full items-end" aria-label={title}>
-              {buckets.map(({ key, label, detail, values }) => {
-                const counts = values.map((value, index) => {
-                  const count = scores && value == null ? 'no grades' : tickLabel(value ?? 0);
-                  return labels ? labels[index] + ' ' + count : count;
-                });
-                const summary = [detail ?? label, ...counts].join(' · ');
-                return (
-                  <li
-                    key={key}
-                    title={summary}
-                    tabIndex={detail ? 0 : undefined}
-                    className="group flex h-full min-w-0 flex-1 items-end justify-center gap-px focus-visible:outline-2 focus-visible:outline-primary"
-                  >
-                    <span className="sr-only">{summary}</span>
-                    {detail && (
-                      <span
-                        aria-hidden="true"
-                        className="pointer-events-none absolute inset-x-0 top-0 z-10 mx-auto hidden w-fit max-w-full rounded border border-border bg-surface px-2 py-1 text-xs shadow-sm group-hover:block group-focus-visible:block"
-                      >
-                        {summary}
-                      </span>
-                    )}
-                    {values.map((value, index) => (
-                      <span
-                        key={chartColors[index]}
-                        aria-hidden="true"
-                        className={'w-[70%] max-w-4 min-w-0 rounded-t-sm ' + chartColors[index]}
-                        style={{ height: Math.min(100, ((value ?? 0) / top) * 100) + '%' }}
-                      />
-                    ))}
-                  </li>
-                );
-              })}
-            </ol>
-          </div>
-          <div className="col-start-2 mt-2 flex justify-between gap-1 text-[11px] tabular-nums text-text-muted">
-            <span>{buckets[0].label}</span>
-            <span>{buckets[Math.floor(buckets.length / 2)].label}</span>
-            <span>{buckets.at(-1).label}</span>
-          </div>
-        </div>
-      ) : (
-        <p className="grid min-h-32 place-items-center border-t border-border text-sm text-text-muted">
-          No activity in this period.
-        </p>
-      )}
-    </section>
   );
 }
 
@@ -267,45 +122,9 @@ function Activity({ attempts, results }) {
         ['Integrity warnings', attempts.status.reduce((n, r) => n + r.warnings, 0)],
         ['Results graded', results.graded ?? 0],
         ['Results published', results.published ?? 0],
-        ['Average graded score', percent(results.average)],
+        ['Average graded score', formatPercent(results.average)],
       ]}
     />
-  );
-}
-
-function Distribution({ results, children }) {
-  const bands = {
-    0: '0–<20%',
-    20: '20–<40%',
-    40: '40–<60%',
-    60: '60–<80%',
-    80: '80–100%',
-    Other: 'Outside range',
-  };
-  const max = Math.max(1, ...results.distribution.map((row) => row.count));
-  return (
-    <section className={card}>
-      <h2 className="font-semibold">Score distribution</h2>
-      {children}
-      {results.distribution.length ? (
-        <ul className="space-y-2">
-          {results.distribution.map((row) => (
-            <li key={row._id} className="grid grid-cols-[6rem_1fr_auto] items-center gap-2 text-sm">
-              <span>{bands[row._id]}</span>
-              <span className="h-3 rounded-sm bg-surface-muted" aria-hidden="true">
-                <span
-                  className="block h-full rounded-sm bg-primary-lip"
-                  style={{ width: (100 * row.count) / max + '%' }}
-                />
-              </span>
-              <span className="tabular-nums">{row.count}</span>
-            </li>
-          ))}
-        </ul>
-      ) : (
-        <p className="text-sm text-text-muted">No graded scores in this period.</p>
-      )}
-    </section>
   );
 }
 
@@ -323,7 +142,7 @@ function SubjectResults({ subjects, items, mock, pagination }) {
         <p className="text-sm text-text-muted">No attempts in the selected period.</p>
       ) : (
         <div
-          className="overflow-auto rounded-md border border-border"
+          className="relative overflow-auto border border-border"
           tabIndex={0}
           role="region"
           aria-label="Student subject results"
@@ -439,6 +258,12 @@ function PaperDirectory({ source, pageNumber, limit, onSourceChange, onPageChang
         })
       ).data,
   });
+  const papers = query.data?.items;
+  const pagination = {
+    page: pageNumber,
+    totalPages: Math.ceil((query.data?.total ?? 0) / limit),
+    onChange: onPageChange,
+  };
   return (
     <section className="grid min-w-0 gap-3" aria-labelledby="overview-papers">
       <div className="flex flex-wrap items-end justify-between gap-3">
@@ -451,10 +276,35 @@ function PaperDirectory({ source, pageNumber, limit, onSourceChange, onPageChang
       {query.isError && (
         <ErrorNotice error={query.error} title="Could not load papers" onRetry={query.refetch} />
       )}
-      {query.data && (
+      {papers && source === 'mock_exam' && (
+        <>
+          {papers.length ? (
+            <ul className={paperGrid} aria-label="Mock papers">
+              {papers.map((paper) => (
+                <li key={paper._id} className="min-w-0">
+                  <PaperCard
+                    title={paper.title}
+                    thumbnailUrl={paper.thumbnailUrl}
+                    to={'/admin/overview/exams/' + paper._id + '?source=mock_exam'}
+                  >
+                    <div className="flex flex-wrap items-center gap-2">
+                      <StatusBadge status={paper.status} />
+                      <p className="text-xs text-text-muted">Created {formatDate(paper.createdAt)}</p>
+                    </div>
+                  </PaperCard>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p className="text-sm text-text-muted">No mock papers found.</p>
+          )}
+          <Pagination {...pagination} />
+        </>
+      )}
+      {papers && source !== 'mock_exam' && (
         <Rows
           columns={['Paper', 'Status', 'Created']}
-          rows={query.data.items.map((paper) => ({
+          rows={papers.map((paper) => ({
             key: paper._id,
             cells: [
               <Link
@@ -467,11 +317,7 @@ function PaperDirectory({ source, pageNumber, limit, onSourceChange, onPageChang
               formatDate(paper.createdAt),
             ],
           }))}
-          pagination={{
-            page: pageNumber,
-            totalPages: Math.ceil(query.data.total / limit),
-            onChange: onPageChange,
-          }}
+          pagination={pagination}
         />
       )}
     </section>
@@ -486,32 +332,37 @@ function StudentDistribution({ data }) {
     boards: data.unassignedBoards,
   }[group];
   const rows = data[group];
-  const max = rows.reduce((highest, row) => Math.max(highest, row.studentCount), Math.max(1, unassigned ?? 0));
+  const groups = [...rows, ...(unassigned ? [{ name: 'Unassigned', studentCount: unassigned }] : [])];
+  const max = groups.reduce((highest, row) => Math.max(highest, row.studentCount), 1);
   return (
-    <section className={card} aria-labelledby="student-distribution">
+    <section className={card + ' min-w-0 max-sm:p-3!'} aria-labelledby="student-distribution">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h2 id="student-distribution" className="text-lg font-semibold">Student distribution</h2>
-        <div className="flex flex-wrap gap-2" role="group" aria-label="Group students by">
+        <div className="flex flex-wrap gap-2 max-sm:w-full" role="group" aria-label="Group students by">
           {Object.entries({ classes: 'Class/Course', batches: 'Batch', boards: 'Board' }).map(([key, label]) => (
             <button key={key} type="button" aria-pressed={group === key}
-              className={button(group === key ? 'primary' : 'secondary', 'sm')} onClick={() => setGroup(key)}>
+              className={button(group === key ? 'primary' : 'secondary', 'sm') + ' max-sm:min-h-10 max-sm:grow max-sm:px-2!'} onClick={() => setGroup(key)}>
               {label}
             </button>
           ))}
         </div>
       </div>
       {group === 'classes' && <p className="text-sm text-text-muted">Students in multiple classes count in each class.</p>}
-      {rows.length || unassigned ? (
-        <ul className="flex min-w-0 gap-3 overflow-x-auto pb-2">
-          {[...rows, ...(unassigned ? [{ name: 'Unassigned', studentCount: unassigned }] : [])].map((row) => (
-            <li key={row._id ?? row.name} className="grid w-28 shrink-0 grid-rows-[11rem_auto] text-center text-sm">
-              <div className="relative border-b border-border">
-                <span className="absolute inset-x-0 font-semibold tabular-nums" style={{ bottom: (85 * row.studentCount / max) + '%' }}>
-                  {row.studentCount.toLocaleString()}
-                </span>
-                <div aria-hidden="true" className="absolute bottom-0 left-1/2 w-10 -translate-x-1/2 rounded-t-sm bg-primary-lip" style={{ height: (85 * row.studentCount / max) + '%' }} />
+      {groups.length ? (
+        <ul className="grid min-w-0 gap-3 sm:flex sm:overflow-x-auto sm:pb-2">
+          {groups.map((row) => (
+            <li
+              key={row._id ?? row.name}
+              className="relative grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-2 gap-y-1 text-sm sm:w-28 sm:shrink-0 sm:grid-cols-1 sm:grid-rows-[11rem_auto] sm:text-center"
+              style={{ '--distribution-share': row.studentCount / max }}
+            >
+              <span className="wrap-anywhere sm:row-start-2 sm:mt-2">{row.name}</span>
+              <span className="font-semibold tabular-nums sm:absolute sm:inset-x-0 sm:top-[calc(11rem_-_9.35rem*var(--distribution-share))] sm:-translate-y-full">
+                {row.studentCount.toLocaleString()}
+              </span>
+              <div aria-hidden="true" className="relative col-span-2 h-1.5 bg-surface-muted sm:col-span-1 sm:col-start-1 sm:row-start-1 sm:h-full sm:border-b sm:border-border sm:bg-transparent">
+                <div className="h-full w-[calc(100%*var(--distribution-share))] bg-primary-lip sm:absolute sm:bottom-0 sm:left-1/2 sm:h-[calc(85%*var(--distribution-share))] sm:w-10 sm:-translate-x-1/2" />
               </div>
-              <span className="mt-2 wrap-anywhere">{row.name}</span>
             </li>
           ))}
         </ul>
@@ -520,7 +371,7 @@ function StudentDistribution({ data }) {
   );
 }
 
-function OrganisationActivity({ data, days }) {
+function OrganisationActivity({ data, days, scoreDistribution }) {
   const { attempts, results, enrolment, periodStart } = data;
   const started = attempts.status.reduce((sum, row) => sum + row.attempts, 0);
   const submitted = attempts.status.reduce((sum, row) => sum + row.completed, 0);
@@ -550,6 +401,7 @@ function OrganisationActivity({ data, days }) {
           subtitle={days === 7 ? 'Daily · UTC' : 'Weekly · UTC · * Partial week'}
           buckets={started || joined ? buckets : []}
           labels={['Attempt starts', 'Students joined']}
+          className="max-sm:p-3!"
         >
           <Link
             to="/admin/students"
@@ -558,24 +410,24 @@ function OrganisationActivity({ data, days }) {
             View students
           </Link>
         </BarChart>
-        <Distribution results={results}>
+        <ScoreDistribution results={results} {...scoreDistribution} className="max-sm:p-3!">
           <p className="text-sm text-text-muted">
             {pluralize(results.graded ?? 0, 'result')} graded in this period ·{' '}
             {results.published ?? 0} published
             {results.average != null && (
               <>
                 {' '}
-                · Average score <strong className="text-text">{percent(results.average)}</strong>
+                · Average score <strong className="text-text">{formatPercent(results.average)}</strong>
               </>
             )}
           </p>
-        </Distribution>
+        </ScoreDistribution>
       </div>
     </>
   );
 }
 
-function OrganisationContent({ data, view, id, source, days, pagination }) {
+function OrganisationContent({ data, view, id, source, days, pagination, scoreDistribution }) {
   if (view === 'curriculum') return <Breakdown {...data} />;
   if (view === 'teachers')
     return (
@@ -598,7 +450,7 @@ function OrganisationContent({ data, view, id, source, days, pagination }) {
           columns={['Subject', 'Attempts', 'Proficiency']}
           rows={data.summary.subjectPerformance.map((row) => ({
             key: row.subjectId,
-            cells: [row.name, row.attempts, percent(row.proficiencyPercent)],
+            cells: [row.name, row.attempts, formatPercent(row.proficiencyPercent)],
           }))}
         />
         <Rows
@@ -610,7 +462,7 @@ function OrganisationContent({ data, view, id, source, days, pagination }) {
               row.title,
               row.startAt?.slice(0, 10),
               row.status,
-              percent(row.percent),
+              formatPercent(row.percent),
               row.integrityWarningCount,
             ],
           }))}
@@ -657,7 +509,7 @@ function OrganisationContent({ data, view, id, source, days, pagination }) {
           Score summary
         </h2>
         <Activity {...data} />
-        <Distribution results={data.results} />
+        <ScoreDistribution results={data.results} {...scoreDistribution} />
       </section>
     </>
   );
@@ -701,20 +553,20 @@ function weeklyBuckets(periodStart, days, datasets) {
   return weeks;
 }
 
-function ThemedTotals({ title, values }) {
+function TotalsPanel({ title, values }) {
   return (
-    <section className="rounded-xl bg-hero p-5 text-hero-text sm:p-7">
+    <section className="border border-border bg-surface-muted p-5 text-text sm:p-7">
       <h2 className="text-lg font-semibold">{title}</h2>
       <dl className="mt-5 grid grid-cols-2 gap-x-4 gap-y-6 lg:grid-cols-4">
         {values.map(([label, value, Icon, colors, to]) => (
           <div key={label} className="relative">
-            <dt className="flex flex-wrap items-center gap-2 text-xs font-medium text-hero-muted">
-              <span className={'inline-grid size-7 place-items-center rounded-sm ' + colors}>
+            <dt className="flex flex-wrap items-center gap-2 text-xs font-medium text-text-muted">
+              <span className={'inline-grid size-7 place-items-center ' + colors}>
                 <Icon aria-hidden="true" size={16} strokeWidth={1.75} />
               </span>
               {to ? (
                 <Link
-                  className="underline underline-offset-2 after:absolute after:inset-0 after:rounded-sm hover:text-hero-text focus-visible:after:shadow-focus"
+                  className="underline underline-offset-2 after:absolute after:inset-0 hover:text-text focus-visible:after:shadow-focus"
                   to={to}
                 >
                   {label}
@@ -735,7 +587,7 @@ function PlatformOverviewContent({ totals, growth, participation, coverage }) {
   const [metric, setMetric] = useState('individuals');
   return (
     <section className="grid min-w-0 gap-4">
-      <ThemedTotals
+      <TotalsPanel
         title="Platform totals"
         values={[
           ['Platform mocks created', totals.mocks, BookCopy, tone.blue],
@@ -795,6 +647,7 @@ export function AnalyticsPage() {
   const view = Object.hasOwn(views, routeView) ? routeView : 'overview';
   const [days, setDays] = useState(30);
   const [batch, setBatch] = useState('');
+  const [scoreRange, setScoreRange] = useState(null);
   const sourceParam = params.get('source');
   const source = ['exam', 'mock_exam'].includes(sourceParam) ? sourceParam : '';
   const requestedPage = Number(params.get('page'));
@@ -808,6 +661,11 @@ export function AnalyticsPage() {
     setParams({ ...(source && { source }), ...(number > 1 && { page: String(number) }) });
   const sourceValue = view === 'exams' ? source || 'exam' : source;
   const examDetail = view === 'exams' && Boolean(id);
+  const scoreDistribution = {
+    scope: { days, ...(examDetail && { id, source: sourceValue, batch }) },
+    range: scoreRange,
+    onRangeChange: setScoreRange,
+  };
   const useAttemptFilters = view === 'students' || examDetail;
   const showPeriod = view !== 'overview' && Boolean(id);
   const showBatch = view === 'students' || examDetail;
@@ -857,7 +715,8 @@ export function AnalyticsPage() {
   if (view === 'overview') {
     return (
       <div className={page + ' min-w-0'}>
-        <header className="flex flex-wrap items-center justify-between gap-3">
+        <header className="flex flex-wrap items-center gap-3">
+          <DashboardLogo />
           <h1 className={pageTitle}>Overview</h1>
         </header>
         {query.isPending && <FullPageState loading title="Loading totals" />}
@@ -865,7 +724,7 @@ export function AnalyticsPage() {
           <ErrorNotice error={query.error} title="Could not load totals" onRetry={query.refetch} />
         )}
         {data && (
-          <ThemedTotals
+          <TotalsPanel
             title="Organisation totals"
             values={[
               ['Students', data.learners, Users, tone.green, '/admin/students'],
@@ -879,14 +738,14 @@ export function AnalyticsPage() {
         {data && <StudentDistribution data={data} />}
         <OverviewPeople batches={data?.batches} />
         {paperDirectory}
-        <details className={card}>
-          <summary className="cursor-pointer font-semibold">Learning activity and scores</summary>
-          <div className="mt-3 grid gap-4">
+        <details className={card + ' min-w-0 max-sm:p-3!'}>
+          <summary className="cursor-pointer font-semibold max-sm:py-1">Learning activity and scores</summary>
+          <div className="mt-3 grid min-w-0 gap-4">
             <div className="flex flex-wrap items-end justify-between gap-3">
-              <label className="grid gap-1 text-xs font-medium text-text-muted">
+              <label className="grid gap-1 text-xs font-medium text-text-muted max-sm:w-full">
                 Activity period
                 <select
-                  className={select}
+                  className={select + ' max-sm:h-11 max-sm:text-base'}
                   value={days}
                   onChange={(event) => setDays(Number(event.target.value))}
                 >
@@ -898,11 +757,11 @@ export function AnalyticsPage() {
                 </select>
               </label>
             </div>
-            {data && <OrganisationActivity data={data} days={days} />}
+            {data && <OrganisationActivity data={data} days={days} scoreDistribution={scoreDistribution} />}
           </div>
         </details>
-        <details className={card}>
-          <summary className="cursor-pointer font-semibold">
+        <details className={card + ' min-w-0 max-sm:p-3!'}>
+          <summary className="cursor-pointer font-semibold max-sm:py-1">
             Exam schedule and subject coverage
           </summary>
           <div className="mt-3">
@@ -939,7 +798,7 @@ export function AnalyticsPage() {
     <div className={page + ' min-w-0'}>
       <h1 className={pageTitle}>{views[view]}</h1>
       {(showPeriod || useAttemptFilters) && (
-        <div className="flex flex-wrap items-end gap-3 rounded-md border border-border bg-surface px-4 py-3">
+        <div className="flex flex-wrap items-end gap-3 border border-border bg-surface px-4 py-3">
           {showPeriod && (
             <label className="grid min-w-32 gap-1 text-xs font-medium text-text-muted">
               Activity period
@@ -996,7 +855,7 @@ export function AnalyticsPage() {
       )}
       {data && (
         <OrganisationContent
-          {...{ data, view, id, source: sourceValue, days, pagination }}
+          {...{ data, view, id, source: sourceValue, days, pagination, scoreDistribution }}
         />
       )}
       {!examDetail && pagination}
@@ -1036,14 +895,37 @@ function PlatformOrganisationDetail({ organisation, totals, examActivity }) {
   );
 }
 
-function PlatformIndividualDetail({ individual, totals, activity }) {
+function PlatformIndividualDetail({
+  individual,
+  totals,
+  activity,
+  performance,
+  pagination,
+  dates,
+  onDatesChange,
+}) {
+  const mockHref = (mockId) => '/individuals/' + individual._id + '/mocks/' + mockId;
+
   return (
     <section className="grid gap-4">
       <h1 className={pageTitle}>{individual.fullName}</h1>
+      <DateRangeFilter
+        label="Filter individual attempt dates"
+        options={DATE_OPTIONS.attempts}
+        applied={dates}
+        onChange={onDatesChange}
+        heading={<h2 className="font-semibold">Mock performance</h2>}
+      />
+      <IndividualPerformance
+        performance={performance}
+        pagination={pagination}
+        attemptHref={(row) => mockHref(row.mockExamId)}
+        retakeHref={(row) => mockHref(row._id)}
+      />
       <Metrics
         values={[
-          ['Mocks enrolled', totals.mocksEnrolled],
-          ['Mocks attempted', totals.mocksAttempted],
+          ['Lifetime mocks enrolled', totals.mocksEnrolled],
+          ['Lifetime mocks attempted', totals.mocksAttempted],
         ]}
       />
       <section className={card}>
@@ -1064,32 +946,22 @@ function PlatformIndividualDetail({ individual, totals, activity }) {
         </dl>
       </section>
       <section className={card}>
-        <h3 className="font-semibold">Recent mock activity</h3>
+        <h3 className="font-semibold">Recent enrolments and first attempts</h3>
         {activity.length ? (
-          <ol className="divide-y divide-border border-l border-border pl-4">
-            {activity.map(({ mockExamId, type, title, at }) => (
-              <li
-                key={mockExamId + ':' + type}
-                className="relative flex flex-wrap justify-between gap-x-5 gap-y-1 py-2.5 text-sm"
-              >
-                <span
-                  className="absolute -left-5 top-4 size-2 rounded-full bg-primary"
-                  aria-hidden="true"
-                />
-                <div className="min-w-0">
-                  <Link
-                    className="font-medium wrap-anywhere text-primary-ink hover:underline"
-                    to={'/individuals/' + individual._id + '/mocks/' + mockExamId}
-                  >
-                    {title}
-                  </Link>
+          <ol className={paperGrid}>
+            {activity.map(({ mockExamId, type, title, thumbnailUrl, at }) => (
+              <li key={mockExamId + ':' + type} className="min-w-0">
+                <PaperCard
+                  title={title}
+                  thumbnailUrl={thumbnailUrl}
+                  to={'/individuals/' + individual._id + '/mocks/' + mockExamId}
+                  heading="h4"
+                >
                   <p className="text-xs text-text-muted">
-                    {type === 'enrolled' ? 'Enrolled' : 'First attempt'}
+                    {type === 'enrolled' ? 'Enrolled' : 'First attempt'} ·{' '}
+                    <time dateTime={at}>{formatDate(at)}</time>
                   </p>
-                </div>
-                <time className="text-xs text-text-muted" dateTime={at}>
-                  {formatDate(at)}
-                </time>
+                </PaperCard>
               </li>
             ))}
           </ol>
@@ -1241,21 +1113,52 @@ export function PlatformMockResults({ id, days }) {
   );
 }
 
-export function PlatformEntityAnalytics({ view, id }) {
-  const query = usePlatformAnalytics(view, id);
-  const isOrganisation = view === 'organisations';
-  useBreadcrumbTitle(
-    isOrganisation ? query.data?.organisation.name : query.data?.individual.fullName,
+function PlatformIndividualAnalytics({ id }) {
+  const { dates, page: currentPage, limit, onDatesChange, pagination } =
+    useIndividualAnalyticsFilters();
+  const query = useQuery({
+    queryKey: ['platform-analytics', 'individuals', id, dates, currentPage, limit],
+    queryFn: async () =>
+      (
+        await platformApi.get('/analytics/dashboard', {
+          query: { view: 'individuals', id, ...dates, page: currentPage, limit },
+        })
+      ).data,
+    placeholderData: (previous) => (previous?.individual?._id === id ? previous : undefined),
+  });
+  useBreadcrumbTitle(query.data?.individual.fullName);
+
+  if (!query.data) {
+    return <PlatformAnalyticsResult query={query}>{() => null}</PlatformAnalyticsResult>;
+  }
+
+  return (
+    <div className="grid gap-4" aria-busy={query.isFetching}>
+      <ErrorNotice error={query.error} title="Could not load analytics" onRetry={query.refetch} />
+      <PlatformIndividualDetail
+        {...query.data}
+        dates={dates}
+        onDatesChange={onDatesChange}
+        pagination={pagination(query.data.performance.summary.started)}
+      />
+    </div>
   );
+}
+
+function PlatformOrganisationAnalytics({ id }) {
+  const query = usePlatformAnalytics('organisations', id);
+  useBreadcrumbTitle(query.data?.organisation.name);
   return (
     <PlatformAnalyticsResult query={query}>
-      {(data) =>
-        isOrganisation ? (
-          <PlatformOrganisationDetail {...data} />
-        ) : (
-          <PlatformIndividualDetail {...data} />
-        )
-      }
+      {(data) => <PlatformOrganisationDetail {...data} />}
     </PlatformAnalyticsResult>
+  );
+}
+
+export function PlatformEntityAnalytics({ view, id }) {
+  return view === 'organisations' ? (
+    <PlatformOrganisationAnalytics id={id} />
+  ) : (
+    <PlatformIndividualAnalytics key={id} id={id} />
   );
 }

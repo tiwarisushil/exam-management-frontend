@@ -1,3 +1,5 @@
+import { DateRangeFilter } from '../../components/DateRangeFilter.jsx';
+import { DATE_OPTIONS, readDateRange } from '../../lib/date-range.js';
 import { readPageSize } from '../../lib/pagination.js';
 import { Plus, Search } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
@@ -13,7 +15,6 @@ import {
   button,
   cardFlush,
   cn,
-  filterBar,
   muted,
   page as pageLayout,
   pageHead,
@@ -33,6 +34,10 @@ const SORTS = [
   { value: '-lastLoginAt', label: 'Recent login' },
   { value: 'batch', label: 'Batch' },
 ];
+const studentFilter = cn(
+  select,
+  'min-w-0 truncate max-sm:h-11 max-sm:bg-[position:right_6px_center] max-sm:pr-6 max-sm:pl-2',
+);
 
 export function StudentsPage() {
   const navigate = useNavigate();
@@ -76,6 +81,7 @@ export function StudentsPage() {
     () => ({
       page,
       limit: pageSize,
+      ...readDateRange(params),
       role: 'student',
       sort,
       search: params.get('q') || undefined,
@@ -92,7 +98,7 @@ export function StudentsPage() {
   const meta = list.data?.meta;
 
   return (
-    <div className={pageLayout}>
+    <div className={cn(pageLayout, 'min-w-0 max-sm:gap-4')}>
       <header className={pageHead}>
         <div>
           <h1 className={pageTitle}>Students</h1>
@@ -100,32 +106,35 @@ export function StudentsPage() {
             Accounts and batches used for exam assignment. Students take exams in a separate app.
           </p>
         </div>
-        <button type="button" className={button('primary')} onClick={() => update({ create: 1 })}>
+        <button
+          type="button"
+          className={cn(button('primary'), 'max-sm:h-11 max-sm:w-full')}
+          onClick={() => update({ create: 1 })}
+        >
           <Plus size={18} aria-hidden="true" />
           Add student
         </button>
       </header>
 
-      <section
-        className={cn(
-          filterBar,
-          'grid-cols-[minmax(220px,2fr)_repeat(4,minmax(0,1fr))] max-lg:grid-cols-2 max-sm:grid-cols-1',
-        )}
-        aria-label="Filter students"
+      <DateRangeFilter
+        label="Filter students"
+        applied={readDateRange(params)}
+        onChange={update}
+        options={DATE_OPTIONS.accounts}
       >
-        <label className={cn(searchInput, 'max-sm:col-span-full')}>
+        <label className={searchInput}>
           <Search size={16} className={searchIcon} aria-hidden="true" />
           <span className="sr-only">Search students</span>
           <input
             type="search"
-            className={searchField}
+            className={cn(searchField, 'min-w-0 max-sm:h-11')}
             placeholder="Search name or email"
             value={search}
             onChange={(event) => setSearch(event.target.value)}
           />
         </label>
         <select
-          className={select}
+          className={studentFilter}
           value={unassigned ? 'unassigned' : batch ? 'batch:' + batch : ''}
           onChange={(event) => {
             const value = event.target.value;
@@ -145,7 +154,7 @@ export function StudentsPage() {
           ))}
         </select>
         <select
-          className={select}
+          className={studentFilter}
           value={classId}
           onChange={(event) => update({ classId: event.target.value })}
           aria-label="Class"
@@ -158,7 +167,7 @@ export function StudentsPage() {
           ))}
         </select>
         <select
-          className={select}
+          className={studentFilter}
           value={status}
           onChange={(event) => update({ status: event.target.value })}
           aria-label="Status"
@@ -168,7 +177,7 @@ export function StudentsPage() {
           <option value="disabled">Disabled</option>
         </select>
         <select
-          className={select}
+          className={studentFilter}
           value={sort}
           onChange={(event) => update({ sort: event.target.value })}
           aria-label="Sort"
@@ -179,7 +188,7 @@ export function StudentsPage() {
             </option>
           ))}
         </select>
-      </section>
+      </DateRangeFilter>
 
       <div className="flex min-h-5 items-center gap-3">
         <p className={cn(muted, small)}>
@@ -196,6 +205,7 @@ export function StudentsPage() {
             rows={rows}
             detailBase="/admin/students"
             showBatch
+            mobileCards
             emptyLabel="No students match. Add one to start assigning exams."
           />
         </section>

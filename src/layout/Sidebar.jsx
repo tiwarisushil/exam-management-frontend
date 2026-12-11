@@ -13,6 +13,7 @@ import {
   Plus,
   ContactRound,
   Shield,
+  Settings2,
   Tags,
   Trash2,
   Users,
@@ -149,6 +150,12 @@ const SECTIONS = [
     title: 'Account',
     items: [
       {
+        to: '/admin/organisation',
+        label: 'Organisation settings',
+        icon: Settings2,
+        role: 'admin',
+      },
+      {
         to: '/admin/recycle-bin',
         label: 'Recycle bin',
         icon: Trash2,
@@ -229,7 +236,7 @@ export function Sidebar({ collapsed, onToggleCollapsed, mobileOpen }) {
       <button
         type="button"
         className={cn(
-          'absolute top-5 -right-3 z-20 hidden size-7 items-center justify-center rounded-full border border-border bg-surface text-text-muted shadow-sm',
+          'absolute top-5 -right-3 z-20 hidden size-7 items-center justify-center border border-border bg-surface text-text-muted shadow-sm',
           'hover:bg-surface-muted hover:text-text',
           'focus-visible:outline-none focus-visible:shadow-focus',
           'max-[860px]:hidden min-[861px]:inline-flex',
@@ -267,7 +274,7 @@ export function Sidebar({ collapsed, onToggleCollapsed, mobileOpen }) {
                     title={label}
                     className={({ isActive }) =>
                       cn(
-                        'flex size-10 items-center justify-center rounded-md transition-colors duration-150 [&_svg]:shrink-0',
+                        'flex size-10 items-center justify-center transition-colors duration-150 [&_svg]:shrink-0',
                         isActive || (includeSubpath && pathname.startsWith(includeSubpath))
                           ? activeNavLink
                           : 'text-text-muted hover:bg-surface-muted hover:text-text',
@@ -297,7 +304,7 @@ export function Sidebar({ collapsed, onToggleCollapsed, mobileOpen }) {
                       end={end}
                       className={({ isActive }) =>
                         cn(
-                          'flex h-9 items-center gap-2.5 rounded-md px-2.5 font-medium whitespace-nowrap transition-colors duration-150 [&_svg]:shrink-0',
+                          'flex h-9 items-center gap-2.5 px-2.5 font-medium whitespace-nowrap transition-colors duration-150 [&_svg]:shrink-0',
                           isActive || (includeSubpath && pathname.startsWith(includeSubpath))
                             ? activeNavLink
                             : 'text-text hover:bg-surface-muted',
@@ -326,7 +333,7 @@ export function Sidebar({ collapsed, onToggleCollapsed, mobileOpen }) {
         <Link
           to="/profile"
           className={cn(
-            'rounded-md transition-colors duration-150 hover:bg-surface-muted',
+            'transition-colors duration-150 hover:bg-surface-muted',
             collapsed
               ? 'flex size-10 items-center justify-center'
               : 'flex min-w-0 flex-1 items-center gap-2.5 p-1',
@@ -337,7 +344,7 @@ export function Sidebar({ collapsed, onToggleCollapsed, mobileOpen }) {
             className={cn(
               avatar.sm,
               'shrink-0',
-              collapsed && 'min-[861px]:size-9 min-[861px]:rounded-md min-[861px]:text-[11px]',
+              collapsed && 'min-[861px]:size-9 min-[861px]:text-[11px]',
             )}
             aria-hidden="true"
           >
@@ -357,7 +364,7 @@ export function Sidebar({ collapsed, onToggleCollapsed, mobileOpen }) {
 
         <button
           type="button"
-          className={cn(iconButton, collapsed && 'min-[861px]:size-10 min-[861px]:rounded-md')}
+          className={cn(iconButton, collapsed && 'min-[861px]:size-10')}
           onClick={() => setConfirmLogout(true)}
           aria-label="Log out"
           title="Log out"
@@ -418,7 +425,7 @@ function CreateMenu({ actions, collapsed }) {
       {open && (
         <ul
           className={cn(
-            'absolute top-[calc(100%+8px)] left-0 z-15 rounded-md border border-border bg-surface p-1.5 shadow-lg',
+            'absolute top-[calc(100%+8px)] left-0 z-15 border border-border bg-surface p-1.5 shadow-lg',
             collapsed ? 'w-[180px]' : 'right-0',
           )}
           role="menu"
@@ -427,7 +434,7 @@ function CreateMenu({ actions, collapsed }) {
             <li key={to} role="none">
               <Link
                 to={to}
-                className="flex h-9 items-center gap-2.5 rounded-sm px-2.5 font-medium hover:bg-primary-soft hover:text-primary-ink"
+                className="flex h-9 items-center gap-2.5 px-2.5 font-medium hover:bg-primary-soft hover:text-primary-ink"
                 role="menuitem"
               >
                 <Icon size={16} aria-hidden="true" />

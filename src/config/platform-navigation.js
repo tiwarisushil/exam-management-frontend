@@ -12,6 +12,8 @@ import {
   Trash2,
 } from 'lucide-react';
 
+export const PLATFORM_ORGANISATION_CREATE_PATH = '/organisations/new';
+
 export const GLOBAL_CURRICULUM_NAVIGATION = [
   { to: '/admin/subjects', color: 'violet', label: 'Subjects', icon: BookCopy },
   { to: '/topics', color: 'amber', label: 'Topics', icon: Tags },

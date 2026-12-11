@@ -1,24 +1,25 @@
-import { CircleDot, ListChecks, TextCursorInput, ToggleLeft } from 'lucide-react';
+import { ListChecks, TextCursorInput } from 'lucide-react';
 
+import { SquareDot, SquareSplit } from '../../components/SquareIcons.jsx';
 import { badge, cn, tone as TONE } from '../../lib/ui.js';
 import { QUESTION_TYPES, TYPE_META } from './question-model.js';
 
 const ICONS = {
-  [QUESTION_TYPES.MCQ_SINGLE]: CircleDot,
+  [QUESTION_TYPES.MCQ_SINGLE]: SquareDot,
   [QUESTION_TYPES.MCQ_MULTI]: ListChecks,
-  [QUESTION_TYPES.TRUE_FALSE]: ToggleLeft,
+  [QUESTION_TYPES.TRUE_FALSE]: SquareSplit,
   [QUESTION_TYPES.FILL_BLANK]: TextCursorInput,
 };
 
 const TILES = {
-  md: 'size-7 rounded-sm',
-  sm: 'size-6 rounded-[7px]',
-  xs: 'size-[22px] rounded-[6px]',
+  md: 'size-7',
+  sm: 'size-6',
+  xs: 'size-[22px]',
 };
 
 /** Small tinted tile with the type's icon, as used in the reference content cards. */
 export function TypeIcon({ type, size = 16, tile = 'md' }) {
-  const Icon = ICONS[type] ?? CircleDot;
+  const Icon = ICONS[type] ?? SquareDot;
   const tone = TYPE_META[type]?.tone ?? 'blue';
 
   return (

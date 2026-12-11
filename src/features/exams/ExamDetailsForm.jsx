@@ -130,7 +130,7 @@ export function ExamDetailsForm({
           <p className={fieldHint}>The paper can only use questions from these subjects.</p>
           {errors.subjectIds && <p className={fieldError}>{errors.subjectIds}</p>}
           {form.subjectIds.length > 0 && (!readOnly || form.requireSubjectQuestionCounts) && (
-            <div className="mt-1 space-y-1.5 rounded-lg border border-border px-3 py-2">
+            <div className="mt-1 space-y-1.5 border border-border px-3 py-2">
               <p className={strong}>Questions per subject</p>
               {!form.requireSubjectQuestionCounts && (
                 <p className={fieldHint}>
@@ -276,7 +276,7 @@ export function ExamDetailsForm({
 
       <div className={field}>
         <span className={fieldLabel}>Rules</span>
-        <ul className="flex flex-col rounded-md border border-border">
+        <ul className="flex flex-col border border-border">
           {TOGGLES.map((toggle) => (
             <li key={toggle.key} className={toggleRow}>
               <div>

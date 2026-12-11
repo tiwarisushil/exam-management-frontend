@@ -65,7 +65,7 @@ function AccessPicker({ name, label, options, initialSelection = [], disabled })
   }));
 
   return (
-    <div className="flex min-w-0 flex-col gap-2 rounded-md bg-surface-muted p-3">
+    <div className="flex min-w-0 flex-col gap-2 bg-surface-muted p-3">
       <p className="text-sm font-semibold">{label}</p>
       <SelectionTrigger
         label={label.toLowerCase()}
@@ -149,7 +149,7 @@ function PlatformMockMetadataPanel({ mock, save }) {
               <Layers size={18} aria-hidden="true" /> Plans and pricing
             </h2>
             {plans.data.length === 0 && !mock.planIds?.length ? (
-              <div className="grid gap-2 rounded-md bg-surface-muted p-3 text-sm">
+              <div className="grid gap-2 bg-surface-muted p-3 text-sm">
                 <p className="text-text-muted">
                   Create an Individual plan to include this mock in it.
                 </p>

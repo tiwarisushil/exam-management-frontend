@@ -29,11 +29,11 @@ const letter = (index) => String.fromCharCode(65 + index);
 
 const ANSWER_BLOCK = 'flex flex-col gap-2.5';
 const OPTION_ROW =
-  'flex items-start gap-2.5 rounded-md border py-1 pr-1 pl-2 transition-[background-color] duration-[120ms]';
+  'flex items-start gap-2.5 border py-1 pr-1 pl-2 transition-[background-color] duration-[120ms]';
 
 function bigSegment(on) {
   return cn(
-    'h-10 min-w-[120px] rounded-sm border px-4 font-semibold in-disabled:cursor-default',
+    'h-10 min-w-[120px] border px-4 font-semibold in-disabled:cursor-default',
     on
       ? 'border-border-strong bg-surface text-text shadow-xs'
       : 'border-transparent bg-transparent text-text-muted hover:not-disabled:text-text',
@@ -119,7 +119,6 @@ function ChoiceEditor({ form, setForm, errors, readOnly, mediaEnabled }) {
               type="button"
               className={cn(
                 'mt-2 inline-flex size-[22px] shrink-0 items-center justify-center border-[1.5px] p-0 text-white',
-                single ? 'rounded-full' : 'rounded-[6px]',
                 option.correct
                   ? 'border-success bg-success'
                   : 'border-border-strong bg-surface hover:not-disabled:border-success',

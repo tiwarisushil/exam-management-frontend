@@ -1,10 +1,10 @@
-import { toPlainText } from '../../lib/rich-text.js';
 import { ClipboardList, GraduationCap, Send } from 'lucide-react';
 import { Link } from 'react-router';
 
 import { isIndividual } from '../../config/organisation.js';
 import { ApiError } from '../../api/client.js';
 import { EmptyState } from '../../components/EmptyState.jsx';
+import { CatalogPaperCard } from '../../features/exams/CatalogPaperCard.jsx';
 import { ErrorNotice } from '../../components/ErrorNotice.jsx';
 import { Spinner } from '../../components/Spinner.jsx';
 import { useToast } from '../../components/useToast.js';
@@ -13,19 +13,16 @@ import {
   useEnrolMockExam,
   useExamCatalog,
 } from '../../features/attempts/queries.js';
-import { formatDateTime, formatDuration } from '../../lib/format.js';
 import {
   badge,
   button,
   card,
   cn,
-  codeChip,
-  muted,
   page,
   pageHead,
   pageSubtitle,
   pageTitle,
-  small,
+  paperGrid,
   tone,
 } from '../../lib/ui.js';
 
@@ -104,33 +101,13 @@ export function ExamCatalogPage() {
                   />
                 </div>
               ) : (
-                <ul className="flex flex-col gap-3">
+                <ul className={paperGrid}>
                   {exams.map((exam) => (
-                    <li key={exam.id} className={cn(card, 'gap-3')}>
-                      <div className="flex flex-wrap items-start justify-between gap-3">
-                        <div className="min-w-0">
-                          <h3 className="text-[16px] font-[650]">{exam.title}</h3>
-                          {exam.description ? (
-                            <p className={cn(muted, small, 'mt-1 line-clamp-2')}>
-                              {toPlainText(exam.description)}
-                            </p>
-                          ) : null}
-                          <div className="mt-2 flex flex-wrap gap-1.5">
-                            {(exam.subjectIds ?? []).map((subject) => (
-                              <span key={subject.id} className={cn(codeChip, tone.blue)}>
-                                {subject.code}
-                              </span>
-                            ))}
-                          </div>
-                          <p className={cn(muted, small, 'mt-2')}>
-                            {formatDateTime(exam.scheduleStart)} →{' '}
-                            {formatDateTime(exam.scheduleEnd)} ·{' '}
-                            {formatDuration(exam.durationMinutes)}
-                            {exam.totalMarks ? ` · ${exam.totalMarks} marks` : ''}
-                          </p>
-                        </div>
-                        <div className="flex flex-col items-end gap-2">
-                          {exam.assigned ? (
+                    <li key={exam.id} className="min-w-0">
+                      <CatalogPaperCard
+                        paper={exam}
+                        actions={
+                          exam.assigned ? (
                             <>
                               <span className={cn(badge, tone.green)}>Enrolled</span>
                               <Link to={`/exam/${exam.id}`} className={button('primary', 'sm')}>
@@ -147,9 +124,9 @@ export function ExamCatalogPage() {
                               <Send size={14} aria-hidden="true" />
                               Enrol
                             </button>
-                          )}
-                        </div>
-                      </div>
+                          )
+                        }
+                      />
                     </li>
                   ))}
                 </ul>
@@ -168,44 +145,15 @@ export function ExamCatalogPage() {
                 />
               </div>
             ) : (
-              <ul className="flex flex-col gap-3">
+              <ul className={paperGrid}>
                 {mocks.map((mock) => (
-                  <li key={mock.id} className={cn(card, 'gap-3')}>
-                    <div className="flex flex-wrap items-start justify-between gap-3">
-                      <div className="min-w-0">
-                        <div className="flex flex-wrap items-center gap-2">
-                          <h3 className="text-[16px] font-[650]">{mock.title}</h3>
-                          {mock.personal && (
-                            <span className={cn(badge, tone.blue)}>Private practice</span>
-                          )}
-                          {mock.listedOnLanding ? (
-                            <span className={cn(badge, tone.green)}>On landing</span>
-                          ) : null}
-                        </div>
-                        {mock.description ? (
-                          <p className={cn(muted, small, 'mt-1 line-clamp-2')}>
-                            {toPlainText(mock.description)}
-                          </p>
-                        ) : null}
-                        <div className="mt-2 flex flex-wrap gap-1.5">
-                          {(mock.subjectIds ?? []).map((subject) => (
-                            <span key={subject.id} className={cn(codeChip, tone.blue)}>
-                              {subject.code}
-                            </span>
-                          ))}
-                        </div>
-                        <p className={cn(muted, small, 'mt-2')}>
-                          Start any time · {formatDuration(mock.durationMinutes)}
-                          {mock.totalMarks ? ` · ${mock.totalMarks} marks` : ''}
-                        </p>
-                      </div>
-                      <div className="flex flex-col items-end gap-2">
-                        {isIndividual && mock.price && (
-                          <span className={cn(muted, small)}>
-                            Listed price {formatPrice(mock.price)}
-                          </span>
-                        )}
-                        {mock.locked ? (
+                  <li key={mock.id} className="min-w-0">
+                    <CatalogPaperCard
+                      paper={mock}
+                      isMock
+                      showPrice={isIndividual}
+                      actions={
+                        mock.locked ? (
                           <span className={cn(badge, tone.blue)}>Plan required</span>
                         ) : mock.enrolled ? (
                           <>
@@ -223,9 +171,9 @@ export function ExamCatalogPage() {
                           >
                             Enrol
                           </button>
-                        )}
-                      </div>
-                    </div>
+                        )
+                      }
+                    />
                   </li>
                 ))}
               </ul>
@@ -235,10 +183,4 @@ export function ExamCatalogPage() {
       )}
     </div>
   );
-}
-
-function formatPrice({ amountMinor, currency }) {
-  const formatter = new Intl.NumberFormat(undefined, { style: 'currency', currency });
-  const digits = formatter.resolvedOptions().maximumFractionDigits;
-  return formatter.format(amountMinor / 10 ** digits);
 }

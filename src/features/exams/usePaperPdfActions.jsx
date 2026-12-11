@@ -46,15 +46,19 @@ export function usePaperPdfActions(resource) {
     }
   }
 
-  function buttons(exam) {
+  function buttons(exam, { fillOnMobile = false } = {}) {
     return (
-      <div className="flex flex-wrap gap-2">
+      <div className={cn('flex flex-wrap gap-2', fillOnMobile && 'max-md:grid max-md:grid-cols-2')}>
         {PAPER_ACTIONS.map(({ id, label, icon: Icon }) => {
           const busy = preparing?.id === exam.id && preparing.action === id;
           return (
             <button
               key={id}
-              className={cn(button('secondary', 'sm'), 'whitespace-nowrap')}
+              className={cn(
+                button('secondary', 'sm'),
+                'whitespace-nowrap',
+                fillOnMobile && 'max-md:h-11 max-md:gap-1 max-md:px-1',
+              )}
               type="button"
               disabled={!exam.questionCount || preparing !== null}
               aria-busy={busy}

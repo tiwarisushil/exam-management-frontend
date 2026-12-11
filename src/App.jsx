@@ -1,4 +1,4 @@
-import { SaasLanding } from './pages/SaasLanding.jsx';
+import { SignInLanding } from './pages/SignInLanding.jsx';
 import { DEFAULT_THEME_COLOR, workspaceColor } from './config/brand.js';
 import { AcademicProfilePage, IndividualSignupPage } from './pages/individual/IndividualPages.jsx';
 import { PracticeBuilderPage } from './pages/individual/PracticeBuilderPage.jsx';
@@ -43,6 +43,11 @@ const QuestionEditorPage = lazy(() =>
     default: module.QuestionEditorPage,
   })),
 );
+
+function IndividualAnalyticsRedirect() {
+  const { search } = useLocation();
+  return <Navigate to={`/exam${search}#analytics`} replace />;
+}
 
 function QuestionEditorRoute() {
   return (
@@ -127,9 +132,8 @@ function LegacyOrganisationAnalytics() {
 function LegacyOverviewList({ destination }) {
   const { search, hash } = useLocation();
   const params = new URLSearchParams(search);
-  const pathname = destination === '/exams' && params.get('source') === 'mock_exam'
-    ? '/mock-exams'
-    : destination;
+  const pathname =
+    destination === '/exams' && params.get('source') === 'mock_exam' ? '/mock-exams' : destination;
   if (destination === '/exams') params.delete('source');
   return <Navigate replace to={{ pathname, search: params.toString(), hash }} />;
 }
@@ -224,8 +228,14 @@ const tenantRoutes = [
         path: '/register',
         element: isIndividual ? <IndividualSignupPage /> : <Navigate to="/login" replace />,
       },
-      { path: '/forgot-password', element: <ForgotPasswordPage /> },
-      { path: '/reset-password', element: <ResetPasswordPage /> },
+      {
+        path: '/forgot-password',
+        element: isIndividual ? <IndividualLoginRedirect recovery /> : <ForgotPasswordPage />,
+      },
+      {
+        path: '/reset-password',
+        element: isIndividual ? <IndividualLoginRedirect recovery /> : <ResetPasswordPage />,
+      },
       {
         element: <RequireAuth />,
         children: [
@@ -247,6 +257,7 @@ const tenantRoutes = [
                         { path: '/exam/practice/new', element: <PracticeBuilderPage /> },
                         { path: '/exam/practice/:id/paper', element: <PracticePaperPage /> },
                         { path: '/exam/academic-profile', element: <AcademicProfilePage /> },
+                        { path: '/exam/analytics', element: <IndividualAnalyticsRedirect /> },
                       ]
                     : []),
                   { path: '/exam/results', element: <StudentResultsPage /> },
@@ -346,12 +357,22 @@ const tenantRoutes = [
                       path: '/admin/overview/reports',
                       element: <Navigate replace to="/admin" />,
                     },
-                    ...['students', 'teachers', 'classes', 'batches', 'subjects', 'boards', 'exams'].map(
-                      (section) => ({
-                        path: '/admin/overview/' + section,
-                        element: <LegacyOverviewList destination={section === 'exams' ? '/exams' : '/admin/' + section} />,
-                      }),
-                    ),
+                    ...[
+                      'students',
+                      'teachers',
+                      'classes',
+                      'batches',
+                      'subjects',
+                      'boards',
+                      'exams',
+                    ].map((section) => ({
+                      path: '/admin/overview/' + section,
+                      element: (
+                        <LegacyOverviewList
+                          destination={section === 'exams' ? '/exams' : '/admin/' + section}
+                        />
+                      ),
+                    })),
                     {
                       path: '/admin/overview/:view/:id?',
                       lazy: loadPage(
@@ -489,7 +510,7 @@ const router = createBrowserRouter(
       ? [{ element: <Root />, children: [{ path: INDIVIDUAL_LOGIN_PATH, element: <LoginPage /> }] }]
       : slug
         ? tenantRoutes
-        : [{ path: '/', element: <SaasLanding /> }],
+        : [{ path: '/', element: <SignInLanding /> }],
   { basename: slug && !isIndividualLogin ? '/' + slug : '/' },
 );
 export function App() {

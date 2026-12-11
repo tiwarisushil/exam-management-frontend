@@ -51,6 +51,10 @@ export function initials(fullName = '') {
   return (parts[0][0] + (parts.length > 1 ? parts.at(-1)[0] : '')).toUpperCase();
 }
 
+export function formatPercent(value) {
+  return value == null ? '—' : Math.round(value * 10) / 10 + '%';
+}
+
 export function pluralize(count, singular, plural = `${singular}s`) {
   return `${count} ${count === 1 ? singular : plural}`;
 }

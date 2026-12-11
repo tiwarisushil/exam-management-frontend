@@ -146,7 +146,7 @@ export function QuestionContentPreview({ form }) {
   const hasStem = Boolean(toPlainText(form.stem));
 
   return (
-    <div className="flex flex-col gap-4">
+    <div className="flex min-w-0 flex-col gap-4 wrap-anywhere">
       <p className={cn(muted, small)}>
         <span className="font-semibold text-text">{meta?.label ?? form.type}</span>
         {form.difficulty ? (
@@ -225,7 +225,7 @@ function StemMedia({ media = [] }) {
             key={item.uid ?? item.fileId ?? item.url}
             src={imageUrl(item.url, 720)}
             alt={item.alt || ''}
-            className="h-auto max-h-80 w-full max-w-xl rounded-sm border border-border bg-surface-muted object-contain p-2"
+            className="h-auto max-h-80 w-full max-w-xl border border-border bg-surface-muted object-contain p-2"
           />
         ) : null,
       )}
@@ -247,13 +247,13 @@ function ChoicePreview({ options, optionsInImage, multiple, showKey }) {
           <li
             key={option.uid ?? key}
             className={cn(
-              'flex items-start gap-3 rounded-md border px-3 py-2.5',
+              'flex items-start gap-3 border px-3 py-2.5',
               correct ? 'border-tone-green-fg/35 bg-tone-green-bg' : 'border-border bg-surface',
             )}
           >
             <span
               className={cn(
-                'mt-0.5 inline-flex size-6 shrink-0 items-center justify-center rounded-full text-[11px] font-bold',
+                'mt-0.5 inline-flex size-6 shrink-0 items-center justify-center text-[11px] font-bold',
                 correct ? 'bg-tone-green-fg text-on-primary' : 'bg-surface-muted text-text-muted',
               )}
               aria-hidden="true"
@@ -268,7 +268,7 @@ function ChoicePreview({ options, optionsInImage, multiple, showKey }) {
                 <img
                   src={imageUrl(option.image.url, 360)}
                   alt={option.image.alt || ''}
-                  className="max-h-44 max-w-full rounded-sm border border-border bg-surface-muted object-contain p-1"
+                  className="max-h-44 max-w-full border border-border bg-surface-muted object-contain p-1"
                 />
               )}
               {!hasText && !option.image?.url && (
@@ -300,13 +300,13 @@ function TrueFalsePreview({ answer, showKey }) {
           <li
             key={String(option.key)}
             className={cn(
-              'flex items-center gap-3 rounded-md border px-3 py-2.5',
+              'flex items-center gap-3 border px-3 py-2.5',
               correct ? 'border-tone-green-fg/35 bg-tone-green-bg' : 'border-border bg-surface',
             )}
           >
             <span
               className={cn(
-                'inline-flex size-6 items-center justify-center rounded-full text-[11px] font-bold',
+                'inline-flex size-6 items-center justify-center text-[11px] font-bold',
                 correct ? 'bg-tone-green-fg text-on-primary' : 'bg-surface-muted text-text-muted',
               )}
             >
@@ -324,9 +324,7 @@ function TrueFalsePreview({ answer, showKey }) {
 function BlankPreview({ blanks, showKey }) {
   if (!showKey) {
     return (
-      <p
-        className={cn(muted, 'rounded-md border border-dashed border-border px-3 py-3 text-[14px]')}
-      >
+      <p className={cn(muted, 'border border-dashed border-border px-3 py-3 text-[14px]')}>
         Students type their answer into a blank field. Accepted answers are hidden from you.
       </p>
     );

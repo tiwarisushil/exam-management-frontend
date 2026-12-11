@@ -8,6 +8,7 @@ export const examKeys = {
   list: (params) => ['exams', 'list', params],
   detail: (id) => ['exams', 'detail', id],
   assignments: (id) => ['exams', 'assignments', id],
+  audience: (id) => ['exams', 'published-audience', id],
   batches: ['exams', 'batches'],
   summary: ['exams', 'summary'],
 };
@@ -94,6 +95,7 @@ export function useSetExamAssignments(id) {
       // Readiness ("at least one student") lives on the detail.
       return Promise.all([
         queryClient.invalidateQueries({ queryKey: examKeys.detail(id) }),
+        queryClient.invalidateQueries({ queryKey: examKeys.audience(id) }),
         queryClient.invalidateQueries({ queryKey: ['exams', 'list'] }),
       ]);
     },
@@ -117,7 +119,15 @@ export function useDeleteExam(id) {
 }
 
 export function usePublishExam(id) {
-  return useExamMutation(id, async () => (await examApi.publish(id)).data);
+  return useExamMutation(id, async (publication) => (await examApi.publish(id, publication)).data);
+}
+
+export function useReplaceExamThumbnail(id) {
+  return useExamMutation(
+    id,
+    async (thumbnail) => (await examApi.replaceThumbnail(id, thumbnail)).data,
+    { detailFromResult: false },
+  );
 }
 
 export function useUnpublishExam(id) {
@@ -168,6 +178,7 @@ export function useSetApplicationsOpen(id) {
       return Promise.all([
         queryClient.invalidateQueries({ queryKey: examKeys.detail(id) }),
         queryClient.invalidateQueries({ queryKey: examKeys.assignments(id) }),
+        queryClient.invalidateQueries({ queryKey: examKeys.audience(id) }),
       ]);
     },
   });

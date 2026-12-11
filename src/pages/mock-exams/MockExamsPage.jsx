@@ -1,9 +1,12 @@
+import { DateRangeFilter } from '../../components/DateRangeFilter.jsx';
+import { DATE_OPTIONS, readDateRange } from '../../lib/date-range.js';
 import { examBoards } from '../../features/exams/exam-form.js';
+import { PaperCard } from '../../features/exams/PaperCard.jsx';
 import { usePaperPdfActions } from '../../features/exams/usePaperPdfActions.jsx';
 import { readPageSize } from '../../lib/pagination.js';
 import { GraduationCap, Plus, Search } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
-import { Link, useNavigate, useSearchParams } from 'react-router';
+import { Link, useSearchParams } from 'react-router';
 
 import { PERMISSIONS, useAuth } from '../../auth/useAuth.js';
 import { EmptyState } from '../../components/EmptyState.jsx';
@@ -18,29 +21,25 @@ import {
   useSubjectCatalog,
 } from '../../features/admin/queries.js';
 import { useMockExams } from '../../features/mock-exams/queries.js';
-import { formatDuration } from '../../lib/format.js';
+import { formatDuration, pluralize } from '../../lib/format.js';
 import {
+  badge,
+  badgeMuted,
   button,
   card,
-  cardFlush,
   cn,
   codeChip,
-  filterBar,
   muted,
-  num,
   page as pageLayout,
   pageHead,
   pageSubtitle,
   pageTitle,
-  personName,
-  personText,
-  rowLink,
+  paperGrid,
   searchField,
   searchIcon,
   searchInput,
   select,
   small,
-  table,
   tone,
 } from '../../lib/ui.js';
 import { useDebouncedValue } from '../../lib/useDebouncedValue.js';
@@ -51,9 +50,12 @@ const STATUS_TABS = [
   { value: 'published', label: 'Published' },
   { value: 'archived', label: 'Archived' },
 ];
+const mockFilter = cn(
+  select,
+  'min-w-0 truncate max-sm:h-11 max-sm:bg-[position:right_6px_center] max-sm:pr-6 max-sm:pl-2',
+);
 
 export function MockExamsPage() {
-  const navigate = useNavigate();
   const { can } = useAuth();
   const paperPdf = usePaperPdfActions('mock-exams');
   const canViewPaper = can(PERMISSIONS.MOCK_EXAM_MANAGE);
@@ -95,6 +97,7 @@ export function MockExamsPage() {
     () => ({
       page,
       limit: pageSize,
+      ...readDateRange(params),
       sort: status === 'published' ? '-publishedAt' : '-updatedAt',
       status: status || undefined,
       subjectId: subjectId || undefined,
@@ -108,10 +111,18 @@ export function MockExamsPage() {
   const mockExams = useMockExams(query);
   const rows = mockExams.data?.data ?? [];
   const meta = mockExams.data?.meta;
-  const filtered = Boolean(status || subjectId || classId || boardId || params.get('q'));
+  const filtered = Boolean(
+    status ||
+    subjectId ||
+    classId ||
+    boardId ||
+    params.get('q') ||
+    params.get('dateFrom') ||
+    params.get('dateTo'),
+  );
 
   return (
-    <div className={pageLayout}>
+    <div className={cn(pageLayout, 'min-w-0 max-sm:gap-4')}>
       <header className={pageHead}>
         <div>
           <h1 className={pageTitle}>Mock exams</h1>
@@ -122,7 +133,7 @@ export function MockExamsPage() {
           </p>
         </div>
         {can(PERMISSIONS.MOCK_EXAM_MANAGE) && (
-          <Link to="/mock-exams/new" className={button('primary')}>
+          <Link to="/mock-exams/new" className={cn(button('primary'), 'max-sm:h-11 max-sm:w-full')}>
             <Plus size={18} aria-hidden="true" />
             Create mock exam
           </Link>
@@ -134,20 +145,20 @@ export function MockExamsPage() {
         value={status}
         onChange={(value) => update({ status: value })}
         label="Mock exam status"
+        wrapOnMobile
       />
 
-      <section
-        className={cn(
-          filterBar,
-          'grid-cols-[minmax(220px,2fr)_repeat(2,minmax(0,1fr))] max-sm:grid-cols-1',
-        )}
-        aria-label="Filter mock exams"
+      <DateRangeFilter
+        label="Filter mock exams"
+        applied={readDateRange(params)}
+        onChange={update}
+        options={DATE_OPTIONS.mocks}
       >
-        <label className={cn(searchInput, 'max-[1100px]:col-span-full')}>
+        <label className={searchInput}>
           <Search size={16} className={searchIcon} aria-hidden="true" />
           <span className="sr-only">Search mock exams</span>
           <input
-            className={searchField}
+            className={cn(searchField, 'min-w-0 max-sm:h-11')}
             type="search"
             placeholder="Search mock exam title"
             value={search}
@@ -155,7 +166,7 @@ export function MockExamsPage() {
           />
         </label>
         <select
-          className={select}
+          className={mockFilter}
           value={subjectId}
           onChange={(event) => update({ subjectId: event.target.value })}
           aria-label="Subject"
@@ -168,7 +179,7 @@ export function MockExamsPage() {
           ))}
         </select>
         <select
-          className={select}
+          className={mockFilter}
           value={boardId}
           onChange={(event) => update({ boardId: event.target.value })}
           aria-label="Filter by board"
@@ -181,7 +192,7 @@ export function MockExamsPage() {
           ))}
         </select>
         <select
-          className={select}
+          className={mockFilter}
           value={classId}
           onChange={(event) => update({ classId: event.target.value })}
           aria-label="Class"
@@ -193,7 +204,7 @@ export function MockExamsPage() {
             </option>
           ))}
         </select>
-      </section>
+      </DateRangeFilter>
 
       <div className="flex min-h-5 items-center gap-3">
         <p className={cn(muted, small)}>
@@ -215,7 +226,7 @@ export function MockExamsPage() {
             title={filtered ? 'No mock exams match' : 'No mock exams yet'}
             description={
               filtered
-                ? 'Try another status or search.'
+                ? 'Adjust the filters or try another search.'
                 : 'Create a mock exam, build its paper from the question bank, then publish it.'
             }
             action={
@@ -231,87 +242,65 @@ export function MockExamsPage() {
       )}
 
       {rows.length > 0 && (
-        <section className={cardFlush}>
-          <div className="overflow-x-auto">
-            <table className={table}>
-              <thead>
-                <tr>
-                  <th scope="col" className="w-[30%]">
-                    Mock exam
-                  </th>
-                  <th scope="col">Duration</th>
-                  <th scope="col" className={num}>
-                    Questions
-                  </th>
-                  <th scope="col" className={num}>
-                    Marks
-                  </th>
-                  <th scope="col">Status</th>
-                  {canViewPaper && <th scope="col">Paper PDF</th>}
-                </tr>
-              </thead>
-              <tbody>
-                {rows.map((mockExam) => (
-                  <tr
-                    key={mockExam.id}
-                    className={rowLink}
-                    tabIndex={0}
-                    onClick={() => navigate(`/mock-exams/${mockExam.id}`)}
-                    onKeyDown={(event) => {
-                      if (event.target === event.currentTarget && event.key === 'Enter') {
-                        navigate(`/mock-exams/${mockExam.id}`);
-                      }
-                    }}
-                  >
-                    <td className="max-w-0">
-                      <span className={personText}>
-                        <span className={personName}>{mockExam.title}</span>
-                        <span
-                          className="block truncate [&>span]:mr-1"
-                          title={[...mockExam.subjectIds, ...(mockExam.classIds ?? [])]
-                            .map((tag) => tag.code)
-                            .join(', ')}
-                        >
-                          {mockExam.subjectIds.map((subject) => (
-                            <span key={subject.id} className={cn(codeChip, tone.blue)}>
-                              {subject.code}
-                            </span>
-                          ))}
-                          {examBoards(mockExam).map((board) => (
-                            <span key={board.id} className="text-xs text-text-muted">
-                              {board.name}
-                            </span>
-                          ))}
-                          {(mockExam.classIds ?? []).map((item) => (
-                            <span key={item.id} className={cn(codeChip, tone.violet)}>
-                              {item.code}
-                            </span>
-                          ))}
-                        </span>
-                      </span>
-                    </td>
-                    <td className={small}>{formatDuration(mockExam.durationMinutes)}</td>
-                    <td className={num}>{mockExam.questionCount}</td>
-                    <td className={num}>{mockExam.totalMarks}</td>
-                    <td>
-                      <StatusBadge status={mockExam.status} />
-                      {mockExam.listedOnLanding && (
-                        <span className={cn(muted, small, 'block')}>On landing</span>
-                      )}
-                    </td>
-                    {canViewPaper && <td>{paperPdf.buttons(mockExam)}</td>}
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        </section>
+        <ul className={paperGrid} aria-label="Mock exams">
+          {rows.map((mockExam) => (
+            <li key={mockExam.id} className="min-w-0">
+              <PaperCard
+                title={mockExam.title}
+                thumbnailUrl={mockExam.thumbnailUrl}
+                to={`/mock-exams/${mockExam.id}`}
+                heading="h2"
+                actions={canViewPaper && paperPdf.buttons(mockExam, { fillOnMobile: true })}
+                compactOnMobile
+              >
+                <div className="flex flex-wrap items-center gap-2">
+                  <StatusBadge status={mockExam.status} />
+                  {mockExam.listedOnLanding && (
+                    <span className={cn(badge, badgeMuted)}>On landing</span>
+                  )}
+                </div>
+                <p className={cn(muted, small)}>
+                  {formatDuration(mockExam.durationMinutes)} ·{' '}
+                  {pluralize(mockExam.questionCount, 'question')} ·{' '}
+                  {pluralize(mockExam.totalMarks, 'mark')}
+                </p>
+                <div className="flex flex-wrap items-center gap-1.5">
+                  {mockExam.subjectIds.map((subject) => (
+                    <span
+                      key={subject.id}
+                      className={cn(codeChip, tone.blue, 'max-w-full wrap-anywhere')}
+                    >
+                      {subject.code}
+                    </span>
+                  ))}
+                  {examBoards(mockExam).map((board) => (
+                    <span
+                      key={board.id}
+                      className="max-w-full text-xs wrap-anywhere text-text-muted"
+                    >
+                      {board.name}
+                    </span>
+                  ))}
+                  {(mockExam.classIds ?? []).map((item) => (
+                    <span
+                      key={item.id}
+                      className={cn(codeChip, tone.violet, 'max-w-full wrap-anywhere')}
+                    >
+                      {item.code}
+                    </span>
+                  ))}
+                </div>
+              </PaperCard>
+            </li>
+          ))}
+        </ul>
       )}
 
       <Pagination
         page={page}
         totalPages={meta?.totalPages}
         pageSize={pageSize}
+        pageSizeLabel="Papers per page"
         onPageSizeChange={(limit) => update({ limit })}
         onChange={(next) => update({ page: next })}
       />

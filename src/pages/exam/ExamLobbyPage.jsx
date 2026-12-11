@@ -1,10 +1,12 @@
-import { ClipboardList, Clock3 } from 'lucide-react';
+import { ClipboardList } from 'lucide-react';
 import { Link } from 'react-router';
 
 import { EmptyState } from '../../components/EmptyState.jsx';
 import { ErrorNotice } from '../../components/ErrorNotice.jsx';
 import { Spinner } from '../../components/Spinner.jsx';
+import { SquareClock } from '../../components/SquareIcons.jsx';
 import { useMyExams } from '../../features/attempts/queries.js';
+import { PaperThumbnail } from '../../features/exams/PaperThumbnail.jsx';
 import { formatDateTime, formatDuration } from '../../lib/format.js';
 import {
   badge,
@@ -16,11 +18,12 @@ import {
   pageHead,
   pageSubtitle,
   pageTitle,
+  paperGrid,
   strong,
 } from '../../lib/ui.js';
 
 export function ExamLobbyPage() {
-  const { data, isPending, error, refetch, isFetching } = useMyExams();
+  const { data, isPending, error, refetch } = useMyExams();
   const items = data?.items ?? [];
 
   return (
@@ -54,10 +57,10 @@ export function ExamLobbyPage() {
           />
         </div>
       ) : (
-        <ul className="flex flex-col gap-3">
+        <ul className={paperGrid}>
           {items.map((exam) => (
-            <li key={exam.id}>
-              <ExamCard exam={exam} refreshing={isFetching} />
+            <li key={exam.id} className="min-w-0">
+              <ExamCard exam={exam} />
             </li>
           ))}
         </ul>
@@ -111,17 +114,18 @@ function ExamCard({ exam }) {
               : 'View';
 
   return (
-    <article className={`${card} gap-3 sm:flex-row sm:items-center sm:justify-between`}>
+    <article className={`${card} h-full gap-3`}>
+      <PaperThumbnail url={exam.thumbnailUrl} />
       <div className="min-w-0 flex-1">
         <div className="mb-1.5 flex flex-wrap items-center gap-2">
-          <h2 className="text-[17px] font-[650] tracking-[-0.01em]">{exam.title}</h2>
+          <h2 className="text-[17px] font-[650] tracking-[-0.01em] wrap-anywhere">{exam.title}</h2>
           {(exam.kind ?? 'exam') === 'mock_exam' && (
             <span className={`${badge} ${badgeMuted}`}>Mock</span>
           )}
           <PhaseBadge phase={phase} />
         </div>
         <p className={`${muted} text-[13.5px]`}>
-          <Clock3 size={14} className="mr-1 inline -mt-0.5" aria-hidden="true" />
+          <SquareClock size={14} className="mr-1 inline -mt-0.5" aria-hidden="true" />
           {isMock ? (
             <>
               Available any time

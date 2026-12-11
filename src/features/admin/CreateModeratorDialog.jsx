@@ -120,7 +120,7 @@ export function CreateModeratorDialog({ open, onClose, onCreated }) {
           <div className="flex items-center gap-1">
             <input
               {...props}
-              className={cn(input, inputMono)}
+              className={cn(input, inputMono, 'min-w-0')}
               value={values.password}
               onChange={(event) => set('password', event.target.value)}
               autoComplete="new-password"

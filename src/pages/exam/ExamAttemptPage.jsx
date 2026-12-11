@@ -34,7 +34,6 @@ export function ExamAttemptPage() {
   const paper = paperQuery.data;
   useBreadcrumbTitle(paper?.title);
 
-  const inProgress = paper?.status === 'in_progress';
   const submit = useSubmitAttempt(attemptId);
   const recordWarning = useRecordIntegrityWarning(attemptId);
   const [confirmSubmit, setConfirmSubmit] = useState(false);
@@ -50,6 +49,25 @@ export function ExamAttemptPage() {
   const autoSubmitStarted = useRef(false);
   const warningInFlightRef = useRef(false);
   const lockdownRef = useRef(null);
+
+  const onStatus = useCallback(
+    (status) => {
+      if (lockedOut || allowNavigation) return;
+      if (status?.status === 'submitted' || status?.status === 'graded') {
+        setAllowNavigation(true);
+        navigate(`/exam/attempts/${attemptId}/done`, { replace: true });
+      }
+    },
+    [allowNavigation, attemptId, lockedOut, navigate],
+  );
+
+  const heartbeat = useAttemptHeartbeat(attemptId, {
+    enabled: paper?.status === 'in_progress' && !lockedOut,
+    onStatus,
+  });
+
+  const accessError = heartbeat.error?.code === 'PAPER_ACCESS_REVOKED' ? heartbeat.error : null;
+  const inProgress = paper?.status === 'in_progress' && !accessError;
 
   const questions = paper?.questions ?? [];
   const sections = paper?.sections ?? [];
@@ -254,22 +272,6 @@ export function ExamAttemptPage() {
     enabled: inProgress && !lockedOut,
   });
 
-  const onStatus = useCallback(
-    (status) => {
-      if (lockedOut || allowNavigation) return;
-      if (status?.status === 'submitted' || status?.status === 'graded') {
-        setAllowNavigation(true);
-        navigate(`/exam/attempts/${attemptId}/done`, { replace: true });
-      }
-    },
-    [allowNavigation, attemptId, lockedOut, navigate],
-  );
-
-  const heartbeat = useAttemptHeartbeat(attemptId, {
-    enabled: inProgress && !lockedOut,
-    onStatus,
-  });
-
   const blocker = useBlocker(EXAM_LOCKDOWN_ENABLED && inProgress && !allowNavigation && !lockedOut);
 
   useEffect(() => {
@@ -288,6 +290,10 @@ export function ExamAttemptPage() {
         <Spinner size={28} label="Loading paper" />
       </div>
     );
+  }
+
+  if (accessError) {
+    return <ErrorNotice error={accessError} title="Paper access revoked" />;
   }
 
   if (paperQuery.error) {
@@ -499,13 +505,13 @@ export function ExamAttemptPage() {
           </div>
 
           {sectionInstructions ? (
-            <p className="rounded-md border border-border bg-surface-muted/50 px-3 py-2 text-[13px] text-text-muted">
+            <p className="border border-border bg-surface-muted/50 px-3 py-2 text-[13px] text-text-muted">
               {sectionInstructions}
             </p>
           ) : null}
 
           <div
-            className="prose-exam rounded-md border border-border bg-surface px-4 py-4 text-base leading-relaxed text-text sm:px-5"
+            className="prose-exam border border-border bg-surface px-4 py-4 text-base leading-relaxed text-text sm:px-5"
             dangerouslySetInnerHTML={{ __html: sanitizeStem(current.stem) }}
           />
           <div className="live-exam__response flex min-w-0 flex-col gap-4">
@@ -621,9 +627,9 @@ function ExamLockdownOverlay({
         aria-modal="true"
         aria-labelledby="exam-lockout-title"
       >
-        <div className="flex w-full max-w-md flex-col items-center gap-4 rounded-lg border border-white/20 bg-[rgba(20,8,10,0.88)] px-6 py-7 text-center text-white shadow-lg">
+        <div className="flex w-full max-w-md flex-col items-center gap-4 border border-white/20 bg-[rgba(20,8,10,0.88)] px-6 py-7 text-center text-white shadow-lg">
           <div
-            className="flex size-16 items-center justify-center rounded-full bg-danger text-white"
+            className="flex size-16 items-center justify-center bg-danger text-white"
             aria-hidden="true"
           >
             <AlertTriangle size={34} />
@@ -696,7 +702,7 @@ function ExamLockdownOverlay({
       >
         {exitWarning || submitting ? (
           <div
-            className="flex size-12 items-center justify-center rounded-md bg-danger text-white"
+            className="flex size-12 items-center justify-center bg-danger text-white"
             aria-hidden="true"
           >
             <AlertTriangle size={26} />
@@ -856,7 +862,7 @@ function QuestionNavigator({
       >
         {Object.entries(navigatorKey).map(([status, color]) => (
           <li key={status} className="flex items-center gap-1.5">
-            <span className={cn('size-3 shrink-0 rounded-full', color)} aria-hidden="true" />
+            <span className={cn('size-3 shrink-0', color)} aria-hidden="true" />
             {status}
           </li>
         ))}
@@ -871,7 +877,7 @@ function NavDot({ index, current, answered, flagged, onClick }) {
       type="button"
       onClick={onClick}
       className={cn(
-        'inline-flex size-11 shrink-0 items-center justify-center rounded-full text-xs font-semibold tabular-nums hover:bg-primary-soft focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary sm:size-9 lg:size-8',
+        'inline-flex size-11 shrink-0 items-center justify-center text-xs font-semibold tabular-nums hover:bg-primary-soft focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary sm:size-9 lg:size-8',
         navigatorColors[flagged ? 'flagged' : answered ? 'answered' : 'unanswered'],
         current && currentRing,
       )}

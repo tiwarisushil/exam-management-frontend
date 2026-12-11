@@ -13,9 +13,9 @@ export const buttonBase =
   'inline-flex items-center justify-center gap-2 border border-transparent font-semibold leading-none whitespace-nowrap transition-[background-color,border-color,transform] duration-[120ms] active:not-disabled:translate-y-px disabled:opacity-55';
 
 const BUTTON_SIZES = {
-  md: 'h-[38px] px-4 rounded-md',
-  sm: 'h-8 px-3 rounded-sm text-[13px]',
-  lg: 'h-11 px-4 rounded-md text-[15px]',
+  md: 'h-[38px] px-4',
+  sm: 'h-8 px-3 text-[13px]',
+  lg: 'h-11 px-4 text-[15px]',
 };
 
 export const buttonVariants = {
@@ -41,10 +41,10 @@ export function button(variant = 'secondary', size = 'md') {
 }
 
 export const iconButton =
-  'inline-flex size-[34px] shrink-0 items-center justify-center rounded-sm border-0 bg-transparent text-text-muted hover:not-disabled:bg-surface-muted hover:not-disabled:text-text disabled:opacity-35';
+  'inline-flex size-[34px] shrink-0 items-center justify-center border-0 bg-transparent text-text-muted hover:not-disabled:bg-surface-muted hover:not-disabled:text-text disabled:opacity-35';
 
 export const iconButtonSm =
-  'inline-flex size-7 shrink-0 items-center justify-center rounded-sm border-0 bg-transparent text-text-muted hover:not-disabled:bg-surface-muted hover:not-disabled:text-text disabled:opacity-35';
+  'inline-flex size-7 shrink-0 items-center justify-center border-0 bg-transparent text-text-muted hover:not-disabled:bg-surface-muted hover:not-disabled:text-text disabled:opacity-35';
 
 export const linkQuiet =
   'inline-flex items-center gap-1 border-0 bg-transparent p-0 font-medium text-text-muted hover:text-accent-text';
@@ -57,9 +57,9 @@ export const pageHead = 'flex items-start justify-between gap-4 max-[860px]:flex
 export const pageTitle = 'text-2xl font-[650] tracking-[-0.02em]';
 export const pageSubtitle = 'mt-0.5 text-text-muted';
 
-export const card = 'flex flex-col gap-4 rounded-lg border border-border bg-surface p-5';
-export const cardFlush =
-  'flex flex-col gap-4 overflow-hidden rounded-lg border border-border bg-surface';
+export const card = 'flex flex-col gap-4 border border-border bg-surface p-5';
+export const cardFlush = 'flex flex-col gap-4 overflow-hidden border border-border bg-surface';
+export const paperGrid = 'grid gap-4 sm:grid-cols-2 xl:grid-cols-3';
 export const cardHead = 'flex items-center justify-between gap-3';
 export const cardTitle = 'text-base font-semibold';
 export const sectionTitle =
@@ -82,13 +82,13 @@ const AVATAR_BASE =
   'inline-flex shrink-0 items-center justify-center border border-primary-soft-border bg-primary-soft font-[650] text-primary-ink';
 
 export const avatar = {
-  sm: cn(AVATAR_BASE, 'size-8 rounded-full text-xs'),
-  lg: cn(AVATAR_BASE, 'size-11 rounded-md text-base'),
-  xl: cn(AVATAR_BASE, 'size-16 rounded-2xl text-[22px]'),
+  sm: cn(AVATAR_BASE, 'size-8 text-xs'),
+  lg: cn(AVATAR_BASE, 'size-11 text-base'),
+  xl: cn(AVATAR_BASE, 'size-16 text-[22px]'),
 };
 
 export const badge =
-  'inline-flex h-[22px] items-center rounded-full px-2 text-[11.5px] font-semibold whitespace-nowrap';
+  'inline-flex h-[22px] items-center px-2 text-[11.5px] font-semibold whitespace-nowrap';
 export const badgeMuted = 'border border-border bg-surface-muted text-text-muted';
 
 /** Soft tone pairs for question types and status badges. */
@@ -111,10 +111,10 @@ export const toneSolid = {
   green: 'bg-tone-green-fg',
 };
 
-export const typeIcon = 'inline-flex size-7 shrink-0 items-center justify-center rounded-sm';
+export const typeIcon = 'inline-flex size-7 shrink-0 items-center justify-center';
 
 export const tag =
-  'inline-flex rounded-full border border-border bg-surface-muted px-2 py-px text-xs text-text-muted';
+  'inline-flex border border-border bg-surface-muted px-2 py-px text-xs text-text-muted';
 export const tagList = 'flex flex-wrap gap-1.5';
 
 export const levelText = {
@@ -129,7 +129,7 @@ export const levelFill = {
   hard: 'bg-level-hard',
 };
 
-export const codeChip = 'inline-flex rounded-[6px] px-[7px] py-px text-[11.5px] font-bold';
+export const codeChip = 'inline-flex px-[7px] py-px text-[11.5px] font-bold';
 
 /* ---------- Forms ---------- */
 
@@ -143,7 +143,7 @@ export const fieldGrid3 = 'grid grid-cols-3 gap-4 max-sm:grid-cols-1';
 
 /** Border, focus and invalid states shared by every text control; add height and padding. */
 export const control =
-  'w-full rounded-sm border border-border-strong bg-surface transition-[border-color,box-shadow] duration-[120ms] hover:border-border-hover focus:border-primary focus:shadow-focus focus:outline-none aria-invalid:border-danger read-only:bg-surface-muted read-only:text-text-muted';
+  'w-full border border-border-strong bg-surface transition-[border-color,box-shadow] duration-[120ms] hover:border-border-hover focus:border-primary focus:shadow-focus focus:outline-none aria-invalid:border-danger read-only:bg-surface-muted read-only:text-text-muted';
 
 export const input = cn(control, 'h-10 px-3');
 export const inputSm = cn(control, 'h-[30px] px-2 text-[12.5px]');
@@ -160,15 +160,14 @@ export const searchInput = 'relative flex items-center';
 export const searchIcon = 'pointer-events-none absolute left-3 text-text-subtle';
 export const searchField = cn(control, 'h-10 pr-3 pl-9');
 
-export const checkLine =
-  'inline-flex cursor-pointer items-center gap-2 text-text-muted [&_input]:accent-primary';
+export const checkLine = 'inline-flex cursor-pointer items-center gap-2 text-text-muted';
 
 export const segmented =
-  'inline-flex gap-[3px] self-start rounded-md border border-border bg-surface-muted p-[3px]';
+  'inline-flex gap-[3px] self-start border border-border bg-surface-muted p-[3px]';
 
 export function segment(on, extra = '') {
   return cn(
-    'h-8 rounded-sm border px-4 font-semibold in-disabled:cursor-default',
+    'h-8 border px-4 font-semibold in-disabled:cursor-default',
     on
       ? 'border-border-strong bg-surface text-text shadow-xs'
       : 'border-transparent bg-transparent text-text-muted hover:not-disabled:text-text',
@@ -178,8 +177,7 @@ export function segment(on, extra = '') {
 
 /* ---------- Notices, empty and loading ---------- */
 
-const NOTICE_BASE =
-  'flex items-start gap-2.5 rounded-md border px-3.5 py-3 [&>svg]:mt-px [&>svg]:shrink-0';
+const NOTICE_BASE = 'flex items-start gap-2.5 border px-3.5 py-3 [&>svg]:mt-px [&>svg]:shrink-0';
 
 export const notice = {
   error: cn(NOTICE_BASE, 'border-danger-border bg-danger-soft text-danger-ink'),
@@ -189,24 +187,24 @@ export const notice = {
 export const noticeTitle = 'font-semibold';
 
 export const emptyInline =
-  'rounded-md border border-dashed border-border-strong p-3 text-center text-text-muted';
+  'border border-dashed border-border-strong p-3 text-center text-text-muted';
 
 export const skeleton =
-  'block animate-shimmer rounded-[6px] bg-[linear-gradient(90deg,var(--color-skeleton-a)_25%,var(--color-skeleton-b)_50%,var(--color-skeleton-a)_75%)] bg-size-[200%_100%]';
+  'block animate-shimmer bg-[linear-gradient(90deg,var(--color-skeleton-a)_25%,var(--color-skeleton-b)_50%,var(--color-skeleton-a)_75%)] bg-size-[200%_100%]';
 
 /* ---------- Dialogs ---------- */
 
 const dialogSurface =
-  'm-auto rounded-lg border border-border bg-surface p-[22px] text-text shadow-lg backdrop:bg-scrim';
+  'm-auto border border-border bg-surface p-[22px] text-text shadow-lg backdrop:bg-scrim';
 export const dialog = cn(dialogSurface, 'w-[min(440px,calc(100vw-32px))]');
 export const dialogWide = cn(dialogSurface, 'w-[min(620px,calc(100vw-32px))]');
 export const dialogLarge = cn(
   dialogSurface,
   'max-h-[calc(100dvh-24px)] w-[min(1024px,calc(100vw-24px))] max-sm:p-4',
 );
-export const dialogTitle = 'text-[17px] font-[650]';
+export const dialogTitle = 'text-[17px] font-[650] wrap-anywhere';
 export const dialogDescription = 'mt-1.5 text-text-muted';
-export const dialogActions = 'mt-1 flex justify-end gap-2';
+export const dialogActions = 'mt-1 flex justify-end gap-2 max-sm:flex-wrap';
 
 /* ---------- Tables and lists ---------- */
 
@@ -223,11 +221,11 @@ export const personName = 'truncate font-semibold';
 /** Rows separated by a top border; the first row has none. */
 export const dividedRow = 'border-t border-border first:border-t-0 first:pt-0';
 
-export const filterBar = 'grid gap-2.5 rounded-lg border border-border bg-surface p-3';
+export const filterBar = 'grid gap-2.5 border border-border bg-surface p-3';
 
 /** People/item picker rows with a checkbox square. */
 export const pickList =
-  'flex max-h-[360px] flex-col overflow-y-auto rounded-md border border-border [&>li+li]:border-t [&>li+li]:border-border';
+  'flex max-h-[360px] flex-col overflow-y-auto border border-border [&>li+li]:border-t [&>li+li]:border-border';
 
 export function pickRow(on) {
   return cn(
@@ -238,7 +236,7 @@ export function pickRow(on) {
 
 export function pickCheck(on) {
   return cn(
-    'inline-flex size-5 shrink-0 items-center justify-center rounded-[6px] border-[1.5px] text-on-primary',
+    'inline-flex size-5 shrink-0 items-center justify-center border-[1.5px] text-on-primary',
     on ? 'border-primary bg-primary' : 'border-border-strong',
   );
 }

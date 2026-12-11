@@ -1,11 +1,14 @@
-import { ArrowRight, ClipboardList, Clock3, PlayCircle } from 'lucide-react';
+import { ArrowRight, ClipboardList, SquarePlay } from 'lucide-react';
 import { Link } from 'react-router';
 
 import { useAuth } from '../../auth/useAuth.js';
 import { EmptyState } from '../../components/EmptyState.jsx';
 import { ErrorNotice } from '../../components/ErrorNotice.jsx';
 import { Spinner } from '../../components/Spinner.jsx';
+import { SquareClock } from '../../components/SquareIcons.jsx';
+import { StudentHomeAnalytics } from '../../features/analytics/StudentHomeAnalytics.jsx';
 import { useMyExams } from '../../features/attempts/queries.js';
+import { PaperThumbnail } from '../../features/exams/PaperThumbnail.jsx';
 import { firstName, formatDateTime, formatDuration, greetingFor } from '../../lib/format.js';
 import {
   badge,
@@ -17,6 +20,7 @@ import {
   pageHead,
   pageSubtitle,
   pageTitle,
+  paperGrid,
   strong,
 } from '../../lib/ui.js';
 
@@ -81,7 +85,7 @@ export function StudentHomePage() {
                   }
                   className={button('primary')}
                 >
-                  <PlayCircle size={16} aria-hidden="true" />
+                  <SquarePlay size={16} aria-hidden="true" />
                   Resume exam
                 </Link>
               </div>
@@ -117,60 +121,67 @@ export function StudentHomePage() {
               </div>
             </section>
           )}
-
-          <section className="flex flex-col gap-3">
-            <div className="flex items-center justify-between gap-3">
-              <h2 className="text-[16px] font-[650]">Coming up</h2>
-              <Link
-                to="/exam/exams"
-                className="text-[13px] font-semibold text-accent-text hover:underline"
-              >
-                View all papers
-              </Link>
-            </div>
-
-            {items.length === 0 ? (
-              <div className={card}>
-                <EmptyState
-                  icon={ClipboardList}
-                  title="No exams yet"
-                  description="Assigned exams and enrolled mocks appear here."
-                  action={
-                    <Link to="/exam/catalog" className={button('primary')}>
-                      Practice &amp; apply
-                    </Link>
-                  }
-                />
-              </div>
-            ) : (
-              <ul className="flex flex-col gap-2">
-                {[...buckets.open, ...buckets.upcoming, ...buckets.live].slice(0, 5).map((exam) => (
-                  <li key={exam.id}>
-                    <Link
-                      to={
-                        (exam.kind ?? 'exam') === 'mock_exam'
-                          ? `/exam/mock/${exam.id}`
-                          : `/exam/${exam.id}`
-                      }
-                      className={`${card} flex-row items-center justify-between gap-3 py-3.5 transition-colors hover:border-border-hover`}
-                    >
-                      <div className="min-w-0">
-                        <p className="truncate font-semibold">{exam.title}</p>
-                        <p className={`${muted} text-[12.5px]`}>
-                          <Clock3 size={13} className="mr-1 inline -mt-0.5" aria-hidden="true" />
-                          {exam.kind === 'mock_exam'
-                            ? 'Start any time'
-                            : formatDateTime(exam.scheduleStart)}
-                        </p>
-                      </div>
-                      <PhaseChip exam={exam} />
-                    </Link>
-                  </li>
-                ))}
-              </ul>
-            )}
-          </section>
         </>
+      )}
+
+      <StudentHomeAnalytics />
+
+      {!isPending && (
+        <section className="flex flex-col gap-3">
+          <div className="flex items-center justify-between gap-3">
+            <h2 className="text-[16px] font-[650]">Coming up</h2>
+            <Link
+              to="/exam/exams"
+              className="text-[13px] font-semibold text-accent-text hover:underline"
+            >
+              View all papers
+            </Link>
+          </div>
+
+          {items.length === 0 ? (
+            <div className={card}>
+              <EmptyState
+                icon={ClipboardList}
+                title="No exams yet"
+                description="Assigned exams and enrolled mocks appear here."
+                action={
+                  <Link to="/exam/catalog" className={button('primary')}>
+                    Practice &amp; apply
+                  </Link>
+                }
+              />
+            </div>
+          ) : (
+            <ul className={paperGrid}>
+              {[...buckets.open, ...buckets.upcoming, ...buckets.live].slice(0, 5).map((exam) => (
+                <li key={exam.id} className="min-w-0">
+                  <Link
+                    to={
+                      (exam.kind ?? 'exam') === 'mock_exam'
+                        ? `/exam/mock/${exam.id}`
+                        : `/exam/${exam.id}`
+                    }
+                    className={`${card} h-full gap-3 py-3.5 transition-colors hover:border-border-hover`}
+                  >
+                    <PaperThumbnail url={exam.thumbnailUrl} />
+                    <div className="min-w-0 flex-1">
+                      <p className="font-semibold wrap-anywhere">{exam.title}</p>
+                      <p className={`${muted} text-[12.5px]`}>
+                        <SquareClock size={13} className="mr-1 inline -mt-0.5" aria-hidden="true" />
+                        {exam.kind === 'mock_exam'
+                          ? 'Start any time'
+                          : formatDateTime(exam.scheduleStart)}
+                      </p>
+                    </div>
+                    <div>
+                      <PhaseChip exam={exam} />
+                    </div>
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
       )}
     </div>
   );

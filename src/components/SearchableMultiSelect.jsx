@@ -93,7 +93,7 @@ export function SearchableMultiSelect({
             <li
               key={option.value}
               className={cn(
-                'inline-flex h-8 max-w-full items-center gap-1.5 rounded-full border border-primary bg-primary-soft px-2.5 text-[13px] font-semibold text-primary-ink',
+                'inline-flex h-8 max-w-full items-center gap-1.5 border border-primary bg-primary-soft px-2.5 text-[13px] font-semibold text-primary-ink',
                 option.disabled && 'opacity-70',
               )}
             >
@@ -102,7 +102,7 @@ export function SearchableMultiSelect({
               {!disabled && !option.disabled && (
                 <button
                   type="button"
-                  className="inline-flex size-5 shrink-0 items-center justify-center rounded-full text-primary-ink hover:bg-primary/15"
+                  className="inline-flex size-5 shrink-0 items-center justify-center text-primary-ink hover:bg-primary/15"
                   onClick={() => remove(option.value)}
                   aria-label={`Remove ${option.label}`}
                 >
@@ -157,7 +157,7 @@ export function SearchableMultiSelect({
             role="listbox"
             aria-label={label}
             aria-multiselectable="true"
-            className="absolute z-20 mt-1 max-h-56 w-full overflow-y-auto rounded-md border border-border bg-surface py-1 shadow-lg"
+            className="absolute z-20 mt-1 max-h-56 w-full overflow-y-auto border border-border bg-surface py-1 shadow-lg"
           >
             {loading && (
               <li className={cn(muted, small, 'px-3 py-2')} role="presentation">

@@ -72,7 +72,7 @@ import {
   tagList,
 } from '../lib/ui.js';
 
-const EDITOR_SECTION = 'flex flex-col gap-3 rounded-lg border border-border bg-surface p-4';
+const EDITOR_SECTION = 'flex flex-col gap-3 border border-border bg-surface p-4';
 
 const LEVEL_ON = {
   easy: 'text-level-easy',
@@ -82,7 +82,7 @@ const LEVEL_ON = {
 
 function difficultySegment(level, on) {
   return cn(
-    'h-8 rounded-sm border px-4 font-semibold in-disabled:cursor-default',
+    'h-8 border px-4 font-semibold in-disabled:cursor-default',
     on
       ? cn('border-border-strong bg-surface shadow-xs', LEVEL_ON[level])
       : 'border-transparent bg-transparent text-text-muted hover:not-disabled:text-text',
@@ -506,7 +506,7 @@ function QuestionEditor({ mode, question, initialForm, subjects, enabledTypes = 
 
             <div className="grid gap-3 md:grid-cols-2">
               {isCreate ? (
-                <fieldset className="flex flex-col gap-1.5 rounded-lg border border-border bg-surface-muted/40 p-3.5">
+                <fieldset className="flex flex-col gap-1.5 border border-border bg-surface-muted/40 p-3.5">
                   <legend className={fieldLabel}>Question type</legend>
                   <select
                     className={select}
@@ -526,7 +526,7 @@ function QuestionEditor({ mode, question, initialForm, subjects, enabledTypes = 
                   )}
                 </fieldset>
               ) : (
-                <div className="flex flex-wrap gap-x-8 gap-y-3 rounded-lg border border-border bg-surface-muted/40 p-3.5">
+                <div className="flex flex-wrap gap-x-8 gap-y-3 border border-border bg-surface-muted/40 p-3.5">
                   <div className="flex flex-col gap-1">
                     <span className={fieldLabel}>Type</span>
                     <span className="inline-flex items-center gap-2 font-medium">
@@ -548,7 +548,7 @@ function QuestionEditor({ mode, question, initialForm, subjects, enabledTypes = 
               )}
 
               {isCreate && (
-                <div className="rounded-lg border border-border bg-surface-muted/40 p-3.5">
+                <div className="border border-border bg-surface-muted/40 p-3.5">
                   <Field
                     label="Subject"
                     error={errors.subjectId}
@@ -646,7 +646,7 @@ function QuestionEditor({ mode, question, initialForm, subjects, enabledTypes = 
               </SelectionCard>
             </div>
             <fieldset
-              className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-border bg-surface-muted/40 p-3.5"
+              className="flex flex-wrap items-center justify-between gap-3 border border-border bg-surface-muted/40 p-3.5"
               disabled={readOnly}
               aria-label="Difficulty"
             >
@@ -683,10 +683,10 @@ function QuestionEditor({ mode, question, initialForm, subjects, enabledTypes = 
                 Question
               </h2>
               {form.type === QUESTION_TYPES.MCQ_SINGLE && (
-                <label className="ml-auto flex cursor-pointer items-center gap-2.5 rounded-md border border-border-strong bg-surface-muted px-3 py-2 text-sm transition-colors hover:border-primary has-[:checked]:border-primary has-[:checked]:bg-primary-soft has-[:checked]:text-primary-ink">
+                <label className="ml-auto flex cursor-pointer items-center gap-2.5 border border-border-strong bg-surface-muted px-3 py-2 text-sm transition-colors hover:border-primary has-[:checked]:border-primary has-[:checked]:bg-primary-soft has-[:checked]:text-primary-ink">
                   <input
                     type="checkbox"
-                    className="size-4 shrink-0 accent-primary"
+                    className="size-4 shrink-0"
                     checked={form.optionsInImage}
                     disabled={readOnly}
                     onChange={(event) => {
@@ -780,7 +780,7 @@ function QuestionEditor({ mode, question, initialForm, subjects, enabledTypes = 
                             setErrors((current) => ({ ...current, correctAnswer: undefined }));
                           }}
                         />
-                        <span className="inline-flex h-10 min-w-10 items-center justify-center rounded-md border border-border font-semibold peer-checked:border-primary peer-checked:bg-primary-soft peer-focus-visible:outline-2 peer-focus-visible:outline-primary">
+                        <span className="inline-flex h-10 min-w-10 items-center justify-center border border-border font-semibold peer-checked:border-primary peer-checked:bg-primary-soft peer-focus-visible:outline-2 peer-focus-visible:outline-primary">
                           {key.toUpperCase()}
                         </span>
                       </label>
@@ -1027,7 +1027,7 @@ function QuestionEditor({ mode, question, initialForm, subjects, enabledTypes = 
 
 function SelectionCard({ title, hint, error, children }) {
   return (
-    <div className="flex min-h-32 flex-col gap-2 rounded-lg border border-border bg-surface-muted/35 p-3.5">
+    <div className="flex min-h-32 flex-col gap-2 border border-border bg-surface-muted/35 p-3.5">
       <div>
         <p className={fieldLabel}>{title}</p>
         <p className={cn(muted, small)}>{hint}</p>

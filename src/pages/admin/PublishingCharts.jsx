@@ -55,12 +55,9 @@ export function ParticipationCharts({ participation }) {
                           {number(count)} · {percent(count, enrolled)}%
                         </span>
                       </div>
-                      <div
-                        className="h-2.5 overflow-hidden rounded-full bg-surface-muted"
-                        aria-hidden="true"
-                      >
+                      <div className="h-2.5 overflow-hidden bg-surface-muted" aria-hidden="true">
                         <div
-                          className={'h-full rounded-full ' + color}
+                          className={'h-full ' + color}
                           style={{ width: (100 * count) / enrolled + '%' }}
                         />
                       </div>
@@ -98,10 +95,7 @@ export function ParticipationCharts({ participation }) {
                           {number(paper.enrolled)} enrolled
                         </span>
                       </div>
-                      <div
-                        className="my-1.5 flex h-2 overflow-hidden rounded-full"
-                        aria-hidden="true"
-                      >
+                      <div className="my-1.5 flex h-2 overflow-hidden" aria-hidden="true">
                         {counts.map((count, i) => (
                           <span
                             key={stages[i].label}
@@ -113,10 +107,7 @@ export function ParticipationCharts({ participation }) {
                       <div className="flex flex-wrap gap-x-3 gap-y-1 text-xs text-text-muted">
                         {counts.map((count, i) => (
                           <span key={stages[i].label} className="inline-flex items-center gap-1">
-                            <span
-                              aria-hidden="true"
-                              className={'size-2 rounded-full ' + stages[i].color}
-                            />
+                            <span aria-hidden="true" className={'size-2 ' + stages[i].color} />
                             {['Enrolled only', 'Started only', 'Submitted'][i]} {number(count)} (
                             {percent(count, paper.enrolled)}%)
                           </span>
@@ -161,12 +152,9 @@ export function CoverageChart({ subjects }) {
                 </span>
               </div>
               {subject.topics > 0 && (
-                <div
-                  className="mt-1.5 h-2 overflow-hidden rounded-full bg-surface-muted"
-                  aria-hidden="true"
-                >
+                <div className="mt-1.5 h-2 overflow-hidden bg-surface-muted" aria-hidden="true">
                   <div
-                    className="h-full rounded-full bg-primary"
+                    className="h-full bg-primary"
                     style={{ width: (100 * subject.covered) / subject.topics + '%' }}
                   />
                 </div>

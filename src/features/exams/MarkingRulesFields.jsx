@@ -77,7 +77,7 @@ export function MarkingRulesFields({
           <label
             key={mode}
             className={cn(
-              'flex items-center gap-2 rounded-md border px-3 py-2',
+              'flex items-center gap-2 border px-3 py-2',
               mode === draft.markingScheme ? 'border-primary bg-primary-soft' : 'border-border',
             )}
           >

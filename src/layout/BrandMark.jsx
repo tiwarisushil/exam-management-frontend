@@ -13,33 +13,20 @@ export function BrandMark({ role, compact = false, large = false, to = '/' }) {
   return (
     <Link
       to={to}
-      className="inline-flex items-center justify-center gap-2 text-text"
+      className={cn(
+        'inline-flex min-w-0 flex-col items-center gap-1 font-bold',
+        large ? 'text-base text-inherit' : 'text-sm text-text',
+      )}
       aria-label={`${brand.name} home`}
     >
-      <span className={cn('flex min-w-0 items-center', brand.logoUrl ? 'gap-2' : 'flex-col')}>
-        <img
-          src={brand.logoUrl || (compact ? BRAND.icon : BRAND.wordmark)}
-          alt=""
-          className={cn(
-            'shrink-0 object-contain',
-            compact
-              ? 'size-8'
-              : brand.logoUrl
-                ? 'h-8 max-w-20'
-                : large
-                  ? 'h-14 rounded-md bg-white'
-                  : 'h-11 rounded-md bg-white',
-          )}
-        />
-        {!compact && brand.name !== BRAND.name && (
-          <span className="max-w-36 truncate text-xs font-semibold">{brand.name}</span>
-        )}
+      <span className={cn('max-w-full truncate', compact && 'text-xs')}>
+        {compact ? 'Home' : brand.name}
       </span>
       {role && (
         <span
           className={cn(
             labelMotion,
-            'inline-flex items-center rounded-full bg-hero px-[9px] py-0.5 text-[11px] font-semibold text-hero-text',
+            'inline-flex items-center bg-hero px-[9px] py-0.5 text-[11px] font-semibold text-hero-text',
             compact ? 'max-w-0 opacity-0' : 'max-w-[8rem] opacity-100',
           )}
           aria-hidden={compact || undefined}

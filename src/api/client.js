@@ -29,5 +29,3 @@ export const api = createApiClient({
     tokenStore: platformTokenStore,
   }),
 });
-
-export const saasApi = createApiClient({ baseUrl: root + '/saas' });

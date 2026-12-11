@@ -1,13 +1,12 @@
-import { CircleAlert } from 'lucide-react';
-
 import { button, notice, noticeTitle } from '../lib/ui.js';
+import { SquareAlert } from './SquareIcons.jsx';
 
 export function ErrorNotice({ error, title = 'Something went wrong', onRetry }) {
   if (!error) return null;
 
   return (
     <div className={notice.error} role="alert">
-      <CircleAlert size={18} aria-hidden="true" />
+      <SquareAlert size={18} aria-hidden="true" />
       <div className="flex-1">
         <p className={noticeTitle}>{title}</p>
         <p>

@@ -1,4 +1,6 @@
 import { useState } from 'react';
+import { Link } from 'react-router';
+import { Field } from '../components/Field.jsx';
 import { button, cn, notice } from '../lib/ui.js';
 import { BrandFields, Input } from './OrganisationSettings.jsx';
 import { currencyScale } from '../lib/custom-plan.js';
@@ -26,7 +28,7 @@ export function CustomPlanFields({ plan, subscription }) {
       <label className="grid gap-1 text-sm">
         Price interval
         <select
-          className="h-10 rounded border border-border-strong bg-surface px-2"
+          className="h-10 border border-border-strong bg-surface px-2"
           name="priceInterval"
           defaultValue={subscription?.priceInterval ?? 'monthly'}
         >
@@ -62,6 +64,78 @@ export function CustomPlanFields({ plan, subscription }) {
   );
 }
 
+export function PlatformOrganisationCreateForm({ plans, onSubmit, busy, error }) {
+  const [planId, setPlanId] = useState('');
+  const selectedPlan = plans.find((plan) => plan._id === planId);
+
+  return (
+    <form className="platform-organisation-create grid max-w-4xl gap-5" onSubmit={onSubmit}>
+      <fieldset className="platform-fieldset">
+        <legend>Organisation and branding</legend>
+        <Input
+          name="slug"
+          label="Login URL slug"
+          placeholder="example-academy"
+          pattern="[a-z](?:[a-z0-9]|-){0,47}"
+        />
+        <BrandFields />
+      </fieldset>
+      <fieldset className="platform-fieldset">
+        <legend>First administrator</legend>
+        <Input label="Full name" name="fullName" />
+        <Input label="Email" name="email" type="email" />
+        <Input
+          label="Password"
+          name="password"
+          type="password"
+          autoComplete="new-password"
+          minLength={10}
+        />
+      </fieldset>
+      <fieldset className="platform-fieldset">
+        <legend>Subscription plan</legend>
+        <Field label="Subscription plan" className="col-span-full [&>label]:sr-only">
+          {(props) => (
+            <select
+              {...props}
+              name="planId"
+              className="h-10 border border-border-strong bg-surface px-2"
+              required
+              value={planId}
+              onChange={(event) => setPlanId(event.target.value)}
+            >
+              <option value="" disabled>
+                Select a plan
+              </option>
+              {plans.map((plan) => (
+                <option key={plan._id} value={plan._id}>
+                  {plan.name}
+                </option>
+              ))}
+            </select>
+          )}
+        </Field>
+        {selectedPlan?.tier === 'custom' && (
+          <CustomPlanFields key={selectedPlan._id} plan={selectedPlan} />
+        )}
+      </fieldset>
+      {error && (
+        <p className={notice.error} role="alert">
+          {error}
+        </p>
+      )}
+      <div className="flex flex-wrap justify-end gap-3">
+        <Link to="/organisations" className={button('secondary')}>
+          Cancel
+        </Link>
+        <button type="submit" className={button('primary')} disabled={busy}>
+          {busy ? 'Creating…' : 'Create organisation'}
+        </button>
+      </div>
+    </form>
+  );
+}
+
 export function PlatformPlanForm({ plan, onSubmit, busy, error }) {
   const [tier, setTier] = useState(plan?.tier ?? 'basic');
   return (
@@ -80,7 +154,7 @@ export function PlatformPlanForm({ plan, onSubmit, busy, error }) {
           Tier
           <select
             name="tier"
-            className="h-10 rounded border border-border-strong bg-surface px-2"
+            className="h-10 border border-border-strong bg-surface px-2"
             value={tier}
             onChange={(e) => setTier(e.target.value)}
           >
@@ -139,8 +213,8 @@ export function PlatformPlanForm({ plan, onSubmit, busy, error }) {
           defaultValue={plan?.examRate ?? 0}
         />
         <label className="flex items-center gap-2 text-sm">
-          <input type="checkbox" name="available" defaultChecked={plan?.available ?? true} />{' '}
-          Available for new sign-ups
+          <input type="checkbox" name="available" defaultChecked={plan?.available ?? true} /> List
+          this plan in the public catalogue (Basic and Pro only)
         </label>
       </fieldset>
       {error && (
@@ -169,7 +243,7 @@ export function PlatformOrganisationForm({ organisation, plans, onSubmit, busy, 
         <label className="grid gap-1 text-sm">
           Assign a plan
           <select
-            className="h-10 rounded border border-border-strong bg-surface px-2"
+            className="h-10 border border-border-strong bg-surface px-2"
             name="planId"
             value={planId}
             onChange={(event) => setPlanId(event.target.value)}

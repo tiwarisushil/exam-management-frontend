@@ -11,7 +11,7 @@ import { ErrorNotice } from '../components/ErrorNotice.jsx';
 import { Field } from '../components/Field.jsx';
 import { Spinner } from '../components/Spinner.jsx';
 import { useToast } from '../components/useToast.js';
-import { ROLE_LABELS } from '../config/brand.js';
+import { DEFAULT_THEME_COLOR, ROLE_LABELS, workspaceColor } from '../config/brand.js';
 import { describeDevice, formatDate, formatRelativeDay, initials } from '../lib/format.js';
 import {
   avatar,
@@ -72,14 +72,14 @@ export function ProfilePage() {
         <div>
           <h1 className={pageTitle}>Profile</h1>
           <p className={pageSubtitle}>
-            {user?.role === 'student'
+            {['student', 'individual'].includes(user?.role)
               ? 'Your account details and sign-in security.'
               : 'Your account, teaching scope and sign-in security.'}
           </p>
         </div>
       </header>
 
-      <section className="flex flex-row items-center gap-[18px] rounded-lg border border-border bg-surface p-5">
+      <section className="flex flex-row items-center gap-[18px] border border-border bg-surface p-5">
         <span className={avatar.xl} aria-hidden="true">
           {initials(user.fullName)}
         </span>
@@ -87,7 +87,7 @@ export function ProfilePage() {
           <p className="text-lg font-[650]">{user.fullName}</p>
           <p className={muted}>{user.email}</p>
           <p className="mt-1.5 flex flex-wrap items-center gap-[6px_14px]">
-            <span className="inline-flex items-center rounded-full bg-hero px-[9px] py-0.5 text-[11px] font-semibold whitespace-nowrap text-hero-text">
+            <span className="inline-flex items-center bg-hero px-[9px] py-0.5 text-[11px] font-semibold whitespace-nowrap text-hero-text">
               {ROLE_LABELS[user.role] ?? user.role}
             </span>
             <span className={cn(muted, small)}>Member since {formatDate(user.createdAt)}</span>
@@ -101,10 +101,90 @@ export function ProfilePage() {
       </section>
 
       <DetailsCard user={user} />
+      {user.role === 'admin' && <OrganisationThemeCard />}
       <ScopeCard user={user} />
-      <PasswordCard />
+      {user.role !== 'individual' && <PasswordCard />}
       <SessionsCard />
     </div>
+  );
+}
+
+function OrganisationThemeCard() {
+  const queryClient = useQueryClient();
+  const toast = useToast();
+  const { data: brand } = useQuery({ queryKey: ['branding'], enabled: false });
+  const [draft, setDraft] = useState(null);
+  const savedColor = workspaceColor(brand?.themeColor);
+  const color = draft ?? savedColor;
+  const save = useMutation({
+    mutationFn: async (themeColor) => (await api.patch('/branding', { themeColor })).data,
+    onSuccess: async (updated) => {
+      await queryClient.cancelQueries({ queryKey: ['branding'] });
+      queryClient.setQueryData(['branding'], updated);
+      setDraft(null);
+      toast.success('Organisation theme updated');
+    },
+  });
+  const error = save.error?.fieldErrors?.themeColor ?? save.error?.message;
+
+  function changeColor(next) {
+    setDraft(next);
+    save.reset();
+  }
+
+  return (
+    <section className={card} aria-labelledby="organisation-theme-heading">
+      <div>
+        <h2 id="organisation-theme-heading" className={sectionTitle}>
+          Organisation theme
+        </h2>
+        <p className={cn(muted, 'mt-1')}>
+          Choose the accent colour for everyone who uses this organisation’s workspace.
+        </p>
+      </div>
+      <form
+        className={stack}
+        onSubmit={(event) => {
+          event.preventDefault();
+          if (color !== savedColor && !save.isPending) save.mutate(color);
+        }}
+      >
+        <Field label="Theme colour" error={error && <span role="alert">{error}</span>}>
+          {(props) => (
+            <div className="flex items-center gap-2">
+              <div className="w-16">
+                <input
+                  {...props}
+                  className={cn(control, 'h-10 cursor-pointer p-1')}
+                  type="color"
+                  value={color}
+                  disabled={save.isPending}
+                  onChange={(event) => changeColor(event.target.value)}
+                />
+              </div>
+              <span className={cn(muted, 'tabular-nums')}>{color.toUpperCase()}</span>
+            </div>
+          )}
+        </Field>
+        <div className={cn(rowEnd, 'flex-wrap')}>
+          <button
+            type="button"
+            className={button('secondary')}
+            onClick={() => changeColor(DEFAULT_THEME_COLOR)}
+            disabled={save.isPending || color === DEFAULT_THEME_COLOR}
+          >
+            Use default colour
+          </button>
+          <button
+            type="submit"
+            className={button('primary')}
+            disabled={save.isPending || color === savedColor}
+          >
+            {save.isPending ? 'Saving…' : 'Save theme'}
+          </button>
+        </div>
+      </form>
+    </section>
   );
 }
 
@@ -255,9 +335,9 @@ function ScopeCard({ user }) {
               {subjects.map((subject) => (
                 <li
                   key={subject.id ?? subject}
-                  className="inline-flex items-center gap-2 rounded-full border border-border bg-surface py-1.5 pr-3 pl-1.5"
+                  className="inline-flex items-center gap-2 border border-border bg-surface py-1.5 pr-3 pl-1.5"
                 >
-                  <span className={cn('rounded-full px-2 py-0.5 text-xs font-bold', tone.blue)}>
+                  <span className={cn('px-2 py-0.5 text-xs font-bold', tone.blue)}>
                     {subject.code}
                   </span>
                   {subject.name}

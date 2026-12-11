@@ -6,6 +6,7 @@ export const attemptKeys = {
   mine: ['attempts', 'mine'],
   catalog: ['attempts', 'catalog'],
   myResults: ['attempts', 'results', 'mine'],
+  analytics: ['attempts', 'analytics'],
   paper: (id) => ['attempts', 'paper', id],
   status: (id) => ['attempts', 'status', id],
   result: (id) => ['attempts', 'result', id],
@@ -29,6 +30,21 @@ export function useMyResults() {
   return useQuery({
     queryKey: attemptKeys.myResults,
     queryFn: async () => (await attemptApi.myResults()).data,
+  });
+}
+
+export function useMyAnalytics(userId, isIndividual, params) {
+  return useQuery({
+    queryKey: [...attemptKeys.analytics, userId, isIndividual, params],
+    queryFn: async () => {
+      const load = isIndividual ? attemptApi.myAnalytics : attemptApi.myStudentAnalytics;
+      return (await load(params)).data;
+    },
+    enabled: Boolean(userId),
+    placeholderData: (previous, query) =>
+      query?.queryKey[2] === userId && query.queryKey[3] === isIndividual ? previous : undefined,
+    refetchInterval: ({ state }) =>
+      state.data?.items.some(({ status }) => status === 'submitted') ? 8000 : false,
   });
 }
 
@@ -64,6 +80,7 @@ function invalidateStudentExamQueries(queryClient) {
     queryClient.invalidateQueries({ queryKey: attemptKeys.mine }),
     queryClient.invalidateQueries({ queryKey: attemptKeys.catalog }),
     queryClient.invalidateQueries({ queryKey: attemptKeys.myResults }),
+    queryClient.invalidateQueries({ queryKey: attemptKeys.analytics }),
   ]);
 }
 
@@ -108,6 +125,7 @@ export function useSubmitAttempt(attemptId) {
       queryClient.invalidateQueries({ queryKey: attemptKeys.status(attemptId) });
       queryClient.invalidateQueries({ queryKey: attemptKeys.result(attemptId) });
       queryClient.invalidateQueries({ queryKey: attemptKeys.myResults });
+      queryClient.invalidateQueries({ queryKey: attemptKeys.analytics });
     },
   });
 }
@@ -130,6 +148,7 @@ export function useRecordIntegrityWarning(attemptId) {
       if (data.submitted || data.shouldSubmit) {
         queryClient.invalidateQueries({ queryKey: attemptKeys.mine });
         queryClient.invalidateQueries({ queryKey: attemptKeys.myResults });
+        queryClient.invalidateQueries({ queryKey: attemptKeys.analytics });
       }
     },
   });

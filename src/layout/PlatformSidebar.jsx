@@ -9,7 +9,7 @@ import { BrandMark } from './BrandMark.jsx';
 import { PLATFORM_NAVIGATION } from '../config/platform-navigation.js';
 
 const navLink =
-  'flex h-9 w-full items-center gap-2.5 rounded-md px-2.5 text-left font-medium transition-colors [&_svg]:shrink-0';
+  'flex h-9 w-full items-center gap-2.5 px-2.5 text-left font-medium transition-colors [&_svg]:shrink-0';
 const compactLink = 'min-[861px]:size-10 min-[861px]:justify-center min-[861px]:px-0';
 const inactiveLink = 'text-text hover:bg-surface-muted';
 const compactLabel = 'min-[861px]:sr-only';
@@ -119,7 +119,7 @@ export function PlatformSidebar({
     >
       <button
         type="button"
-        className="absolute top-5 -right-3 hidden size-7 items-center justify-center rounded-full border border-border bg-surface text-text-muted shadow-sm hover:bg-surface-muted focus-visible:shadow-focus min-[861px]:inline-flex"
+        className="absolute top-5 -right-3 hidden size-7 items-center justify-center border border-border bg-surface text-text-muted shadow-sm hover:bg-surface-muted focus-visible:shadow-focus min-[861px]:inline-flex"
         onClick={onToggleCollapsed}
         aria-label={toggleLabel}
         title={toggleLabel}
@@ -170,7 +170,7 @@ export function PlatformSidebar({
           disabled={busy}
           title="Sign out"
           className={cn(
-            'flex h-9 w-full items-center gap-2.5 rounded-md px-2.5 text-left text-sm font-medium hover:bg-surface-muted disabled:opacity-50',
+            'flex h-9 w-full items-center gap-2.5 px-2.5 text-left text-sm font-medium hover:bg-surface-muted disabled:opacity-50',
             collapsed && 'min-[861px]:justify-center min-[861px]:px-0',
           )}
         >

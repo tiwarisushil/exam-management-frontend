@@ -3,7 +3,7 @@ export function EmptyState({ icon: Icon, title, description, action }) {
     <div className="flex flex-col items-center gap-2.5 px-6 pt-10 pb-11 text-center">
       {Icon && (
         <span
-          className="mb-1 inline-flex size-11 items-center justify-center rounded-full bg-tone-green-bg text-tone-green-fg"
+          className="mb-1 inline-flex size-11 items-center justify-center bg-tone-green-bg text-tone-green-fg"
           aria-hidden="true"
         >
           <Icon size={22} />

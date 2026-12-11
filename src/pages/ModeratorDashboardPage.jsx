@@ -8,6 +8,7 @@ import { StatusBadge } from '../components/StatusBadge.jsx';
 import { useExamSummary, useExams } from '../features/exams/queries.js';
 import { useQuestionStats } from '../features/questions/queries.js';
 import { TYPE_META, TYPE_ORDER } from '../features/questions/question-model.js';
+import { DashboardLogo } from '../layout/DashboardLogo.jsx';
 import {
   firstName,
   formatDateTime,
@@ -59,12 +60,15 @@ export function ModeratorDashboardPage() {
   return (
     <div className={page}>
       <header className={pageHead}>
-        <div>
-          <p className={eyebrow}>{formatToday()}</p>
-          <h1 className={pageTitle}>
-            {greetingFor()}, {firstName(user.fullName)}
-          </h1>
-          <p className={pageSubtitle}>Exams, the next ones coming up, and the question bank.</p>
+        <div className="flex items-center gap-3">
+          <DashboardLogo />
+          <div>
+            <p className={eyebrow}>{formatToday()}</p>
+            <h1 className={pageTitle}>
+              {greetingFor()}, {firstName(user.fullName)}
+            </h1>
+            <p className={pageSubtitle}>Exams, the next ones coming up, and the question bank.</p>
+          </div>
         </div>
         {can(PERMISSIONS.EXAM_MANAGE) && (
           <Link to="/exams/new" className={button('primary')}>
@@ -196,7 +200,7 @@ function StageTile({ label, count, to }) {
   return (
     <Link
       to={to}
-      className="flex flex-col gap-1 rounded-md border border-border p-4 transition-[border-color,box-shadow] duration-[120ms] hover:border-border-strong hover:shadow-sm"
+      className="flex flex-col gap-1 border border-border p-4 transition-[border-color,box-shadow] duration-[120ms] hover:border-border-strong hover:shadow-sm"
     >
       <span className={cn(muted, small)}>{label}</span>
       <span className="text-[26px] font-bold">{count}</span>

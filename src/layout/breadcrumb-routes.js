@@ -12,6 +12,7 @@ const platformRoutes = [
   ...PLATFORM_NAVIGATION.map(({ to, label }) => [to, label]),
   ...GLOBAL_CURRICULUM_NAVIGATION.map(({ to, label }) => [to, label, curriculumGroup]),
   ['/analytics/mocks/:id/results', 'Mock results'],
+  ['/organisations/new', 'Create organisation', '/organisations'],
   ['/organisations/:id', 'Organisation analytics', '/organisations'],
   ['/individuals/:id', 'Individual analytics', '/individuals'],
   ['/individuals/:id/mocks/:mockExamId', 'Mock activity', '/individuals/:id'],

@@ -360,7 +360,7 @@ function AnalyticsStrip({ analytics }) {
   return (
     <dl className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
       {tiles.map((tile) => (
-        <div key={tile.label} className="rounded-md border border-border bg-surface px-3 py-2.5">
+        <div key={tile.label} className="border border-border bg-surface px-3 py-2.5">
           <dt className={cn(muted, small)}>{tile.label}</dt>
           <dd className="mt-0.5 text-lg font-[650] tabular-nums">{tile.value}</dd>
         </div>

@@ -1,10 +1,19 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { Building2 } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { api } from '../api/client.js';
-import { resolveLogoUrl } from '../api/organisation-logo.js';
+import {
+  logoFileError,
+  organisationLogoAccept,
+  uploadOrganisationLogo,
+} from '../api/organisation-logo.js';
 import { workspaceColor } from '../config/brand.js';
+import {
+  DEFAULT_LOGIN_ACCENT_COLOR,
+  DEFAULT_LOGIN_PANEL_COLOR,
+  organisationLoginPresentation,
+} from '../config/organisation-login.js';
 import { button, card, cn, control } from '../lib/ui.js';
+import { OrganisationLogo } from '../components/OrganisationLogo.jsx';
 
 export function Input({ label, ...props }) {
   return (
@@ -15,20 +24,6 @@ export function Input({ label, ...props }) {
   );
 }
 export function BrandFields({ brand = {} }) {
-  const [logoUrl, setLogoUrl] = useState(brand.logoUrl ?? '');
-  const [preview, setPreview] = useState('');
-  const [error, setError] = useState('');
-  const fileInput = useRef(null);
-
-  useEffect(() => {
-    if (preview) return () => URL.revokeObjectURL(preview);
-  }, [preview]);
-
-  function clearSelection() {
-    fileInput.current.value = '';
-    setPreview('');
-    setError('');
-  }
   return (
     <>
       <Input name="name" label="Organisation name" defaultValue={brand.name} maxLength={100} />
@@ -39,63 +34,6 @@ export function BrandFields({ brand = {} }) {
         required={false}
         maxLength={180}
       />
-      <div className="grid min-w-0 gap-2">
-        <input type="hidden" name="logoUrl" value={logoUrl} />
-        <label className="grid gap-1 text-sm">
-          Organisation logo
-          <input
-            ref={fileInput}
-            className={cn(
-              control,
-              'min-w-0 p-2 file:mr-2 file:rounded-sm file:border-0 file:bg-primary-soft file:px-2 file:py-1 file:font-medium file:text-primary-ink',
-            )}
-            type="file"
-            name="logoFile"
-            accept="image/png,image/jpeg,image/webp,image/gif"
-            onChange={(event) => {
-              const next = event.target.files[0];
-              if (
-                next &&
-                (!/^image\/(png|jpeg|webp|gif)$/.test(next.type) ||
-                  !next.size ||
-                  next.size >= 10 * 1024 * 1024)
-              ) {
-                clearSelection();
-                setError('Choose a non-empty PNG, JPEG, WebP or GIF under 10 MB.');
-                return;
-              }
-              setPreview(next ? URL.createObjectURL(next) : '');
-              setError('');
-            }}
-          />
-          <span className="text-xs text-text-muted">PNG, JPEG, WebP or GIF, under 10 MB</span>
-        </label>
-        {error && (
-          <p className="text-sm text-danger" role="alert">
-            {error}
-          </p>
-        )}
-        {(logoUrl || preview) && (
-          <div className="flex flex-wrap items-center gap-2">
-            <OrganisationLogo
-              key={preview || logoUrl}
-              url={preview || logoUrl}
-              className="size-16"
-              label={preview ? 'New logo preview' : 'Current logo'}
-            />
-            <button
-              className={button('secondary', 'sm')}
-              type="button"
-              onClick={() => {
-                clearSelection();
-                if (!preview) setLogoUrl('');
-              }}
-            >
-              {preview ? 'Discard selection' : 'Remove logo'}
-            </button>
-          </div>
-        )}
-      </div>
       <Input
         name="themeColor"
         label="Theme colour"
@@ -103,29 +41,6 @@ export function BrandFields({ brand = {} }) {
         type="color"
       />
     </>
-  );
-}
-
-export function OrganisationLogo({ url, className = 'size-10', label = '' }) {
-  const [failed, setFailed] = useState(false);
-  return (
-    <span
-      className={cn(
-        'relative grid shrink-0 place-items-center overflow-hidden rounded-xl border border-border bg-surface-muted text-primary-ink',
-        className,
-      )}
-    >
-      {url && !failed ? (
-        <img
-          src={url}
-          alt={label}
-          className="absolute inset-0 size-full object-contain p-1"
-          onError={() => setFailed(true)}
-        />
-      ) : (
-        <Building2 size={19} aria-hidden="true" />
-      )}
-    </span>
   );
 }
 
@@ -149,6 +64,41 @@ export function Usage({ data }) {
     </section>
   );
 }
+
+function readBranding(form) {
+  const { title, message, panelColor, accentColor, ...branding } = Object.fromEntries(
+    new FormData(form),
+  );
+  return { ...branding, loginPage: { title, message, panelColor, accentColor } };
+}
+
+function LoginPagePreview({ branding, fallbackName, logoUrl }) {
+  const name = branding.name.trim() || fallbackName;
+  const presentation = organisationLoginPresentation(name, branding.loginPage);
+
+  return (
+    <section className={card} aria-labelledby="login-preview-title" style={presentation.style}>
+      <h2 className="font-semibold" id="login-preview-title">
+        Sign-in preview
+      </h2>
+      <div className="organisation-login-preview">
+        <div className="organisation-login-preview__panel">
+          {logoUrl && (
+            <OrganisationLogo key={logoUrl} src={logoUrl} name={name} className="auth-page__logo" />
+          )}
+          <p className="font-semibold">{name}</p>
+          {branding.tagline && <p>{branding.tagline}</p>}
+        </div>
+        <div className="organisation-login-preview__form">
+          <h3 className="text-base font-bold">{presentation.title}</h3>
+          <p>{presentation.message}</p>
+          <span className="organisation-login-preview__button">Sign in</span>
+        </div>
+      </div>
+    </section>
+  );
+}
+
 export function OrganisationSettings() {
   const client = useQueryClient();
   const brand = useQuery({
@@ -161,17 +111,57 @@ export function OrganisationSettings() {
   });
   const [message, setMessage] = useState('');
   const [saving, setSaving] = useState(false);
+  const [draft, setDraft] = useState(null);
+  const [logoChange, setLogoChange] = useState(null);
+  const logoInput = useRef(null);
+  const uploadedLogo = useRef(null);
+  const logoPreview = logoChange?.preview;
+
+  useEffect(() => {
+    if (logoPreview) return () => URL.revokeObjectURL(logoPreview);
+  }, [logoPreview]);
+
+  function clearLogoInput() {
+    if (logoInput.current) logoInput.current.value = '';
+    uploadedLogo.current = null;
+  }
+
+  function chooseLogo(event) {
+    const file = event.currentTarget.files[0];
+    if (!file) return;
+    uploadedLogo.current = null;
+    const error = logoFileError(file);
+    if (error) {
+      clearLogoInput();
+      setLogoChange({ error });
+      return;
+    }
+    setLogoChange({ file, preview: URL.createObjectURL(file) });
+  }
+
+  function changeStoredLogo(remove) {
+    clearLogoInput();
+    setLogoChange(remove ? { remove: true } : null);
+  }
+
   async function save(e) {
     e.preventDefault();
-    const { logoFile, logoUrl, ...fields } = Object.fromEntries(new FormData(e.currentTarget));
+    if (saving || logoChange?.error) return;
+    const fields = readBranding(e.currentTarget);
     setSaving(true);
     setMessage('');
     try {
-      const { data } = await api.patch('/branding', {
-        ...fields,
-        logoUrl: await resolveLogoUrl({ logoFile, logoUrl }, '/branding/logo'),
-      });
+      if (logoChange?.file) {
+        uploadedLogo.current ??= await uploadOrganisationLogo(logoChange.file);
+        fields.logoUrl = uploadedLogo.current;
+      } else if (logoChange?.remove) {
+        fields.logoUrl = '';
+      }
+      const { data } = await api.patch('/branding', fields);
+      await client.cancelQueries({ queryKey: ['branding'] });
       client.setQueryData(['branding'], data);
+      setDraft(null);
+      changeStoredLogo(false);
       setMessage('Branding saved');
     } catch (error) {
       setMessage(error.message);
@@ -180,15 +170,113 @@ export function OrganisationSettings() {
     }
   }
   return (
-    <div className="mx-auto grid w-full max-w-xl gap-5 p-6">
-      <h1>Organisation settings</h1>
+    <div className="mx-auto grid w-full max-w-5xl gap-5 p-6">
+      <h1 className="text-2xl font-semibold tracking-tight">Organisation settings</h1>
       {brand.data && (
-        <form className={card} onSubmit={save}>
-          <fieldset className="grid gap-3" disabled={saving}>
-            <BrandFields key={brand.data.logoUrl} brand={brand.data} />
-            <button className={button()}>{saving ? 'Saving…' : 'Save branding'}</button>
-          </fieldset>
-        </form>
+        <div className="grid items-start gap-4 lg:grid-cols-2">
+          <form
+            className={card}
+            onSubmit={save}
+            onChange={(event) => setDraft(readBranding(event.currentTarget))}
+          >
+            <fieldset className="grid gap-5" disabled={saving}>
+              <fieldset className="grid gap-3">
+                <legend className="mb-2 font-semibold">Organisation branding</legend>
+                <BrandFields brand={brand.data} />
+              </fieldset>
+              <fieldset className="grid gap-3 border-t border-border pt-3">
+                <legend className="pr-2 font-semibold">Sign-in page</legend>
+                <label className="grid gap-1 text-sm">
+                  Sign-in logo
+                  <input
+                    ref={logoInput}
+                    type="file"
+                    accept={organisationLogoAccept}
+                    className={cn(
+                      control,
+                      'w-full p-2 file:mr-2 file:border-0 file:bg-primary-soft file:px-2 file:py-1',
+                    )}
+                    onChange={chooseLogo}
+                  />
+                  <span className="text-xs text-text-muted">
+                    PNG, JPEG, WebP or GIF, under 10 MB.
+                  </span>
+                </label>
+                {logoChange?.error && (
+                  <p className="text-sm text-danger" role="alert">
+                    {logoChange.error}
+                  </p>
+                )}
+                {(brand.data.logoUrl || logoChange) && (
+                  <div className="flex flex-wrap gap-2">
+                    {brand.data.logoUrl && !logoChange?.remove && (
+                      <button
+                        type="button"
+                        className={button('secondary', 'sm')}
+                        onClick={() => changeStoredLogo(true)}
+                      >
+                        Remove logo
+                      </button>
+                    )}
+                    {logoChange && (
+                      <button
+                        type="button"
+                        className={button('secondary', 'sm')}
+                        onClick={() => changeStoredLogo(false)}
+                      >
+                        Cancel logo change
+                      </button>
+                    )}
+                  </div>
+                )}
+                <Input
+                  label="Sign-in heading"
+                  name="title"
+                  defaultValue={brand.data.loginPage?.title}
+                  placeholder="Sign in"
+                  maxLength={60}
+                  required={false}
+                />
+                <Input
+                  label="Sign-in instructions"
+                  name="message"
+                  defaultValue={brand.data.loginPage?.message}
+                  maxLength={160}
+                  required={false}
+                />
+                <p className="text-xs text-text-muted">
+                  Leave the heading or instructions blank to use the default.
+                </p>
+                <div className="grid grid-cols-2 gap-3">
+                  <Input
+                    label="Side panel colour"
+                    name="panelColor"
+                    type="color"
+                    defaultValue={brand.data.loginPage?.panelColor || DEFAULT_LOGIN_PANEL_COLOR}
+                  />
+                  <Input
+                    label="Sign-in button colour"
+                    name="accentColor"
+                    type="color"
+                    defaultValue={brand.data.loginPage?.accentColor || DEFAULT_LOGIN_ACCENT_COLOR}
+                  />
+                </div>
+              </fieldset>
+              <button
+                type="submit"
+                className={button('primary')}
+                disabled={Boolean(logoChange?.error)}
+              >
+                {saving ? 'Saving…' : 'Save branding'}
+              </button>
+            </fieldset>
+          </form>
+          <LoginPagePreview
+            branding={draft ?? brand.data}
+            fallbackName={brand.data.name}
+            logoUrl={logoChange?.remove ? '' : (logoPreview ?? brand.data.logoUrl)}
+          />
+        </div>
       )}
       <p role="status">{message || brand.error?.message || usage.error?.message}</p>
       {usage.data && <Usage data={usage.data} />}

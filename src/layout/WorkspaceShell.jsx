@@ -33,14 +33,14 @@ export function WorkspaceShell({
   return (
     <div
       className={cn(
-        'grid min-h-screen transition-[grid-template-columns] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none max-[860px]:grid-cols-[minmax(0,1fr)] max-[860px]:transition-none',
+        'workspace-shell grid min-h-screen transition-[grid-template-columns] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none max-[860px]:grid-cols-[minmax(0,1fr)] max-[860px]:grid-rows-[auto_1fr] max-[860px]:transition-none',
         collapsed
           ? 'grid-cols-[var(--spacing-sidebar-collapsed)_minmax(0,1fr)]'
           : 'grid-cols-[var(--spacing-sidebar)_minmax(0,1fr)]',
       )}
     >
       <a
-        className="absolute -top-12 left-3 z-100 rounded-sm bg-text px-3 py-2 text-white focus:top-3"
+        className="absolute -top-12 left-3 z-100 bg-text px-3 py-2 text-white focus:top-3"
         href="#main"
       >
         Skip to content

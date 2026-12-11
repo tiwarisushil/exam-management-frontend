@@ -5,6 +5,9 @@ import { toQueryString } from './client-core.js';
 
 export const authApi = {
   login: (credentials) => api.post('/auth/login', credentials, { auth: false }),
+  requestIndividualCode: (email) => api.post('/auth/otp/request', { email }, { auth: false }),
+  registerIndividual: (payload) => api.post('/auth/register', payload, { auth: false }),
+  individualGoogleUrl: (from) => API_BASE_URL + '/auth/google/start' + toQueryString({ from }),
   forgotPassword: (payload) => api.post('/auth/forgot-password', payload, { auth: false }),
   resetPassword: (payload) => api.post('/auth/reset-password', payload, { auth: false }),
   logout: () => api.post('/auth/logout'),
@@ -93,7 +96,7 @@ export const classApi = {
 };
 
 export const batchApi = {
-  list: () => api.get('/batches'),
+  list: (query) => api.get('/batches', { query }),
   create: (name, classIds = []) => api.post('/batches', { name, classIds }),
   rename: (currentName, name, classIds) =>
     api.patch('/batches', { name, classIds }, { query: { name: currentName } }),
@@ -113,7 +116,7 @@ export const userApi = {
   remove: (id) => api.delete(`/users/${id}`),
   sessions: (id) => api.get(`/users/${id}/sessions`),
   revokeSessions: (id) => api.post(`/users/${id}/revoke-sessions`),
-  attemptHistory: (id) => api.get(`/users/${id}/attempt-history`),
+  attemptHistory: (id, query) => api.get(`/users/${id}/attempt-history`, { query }),
 };
 
 export const adminApi = {
@@ -137,6 +140,8 @@ export const attemptApi = {
   mine: () => api.get('/attempts/mine'),
   catalog: () => api.get('/attempts/catalog'),
   myResults: () => api.get('/attempts/results/mine'),
+  myAnalytics: (query) => api.get('/analytics', { query }),
+  myStudentAnalytics: (query) => api.get('/attempts/analytics/mine', { query }),
   apply: (examId, payload = {}) => api.post(`/attempts/applications/${examId}`, payload),
   enrolMock: (mockExamId) => api.post(`/attempts/mock/${mockExamId}/enrol`),
   start: (examId) => api.post(`/attempts/${examId}/start`),
@@ -151,6 +156,14 @@ export const attemptApi = {
   result: (attemptId) => api.get(`/attempts/${attemptId}/result`),
 };
 
+function publicationBody({ thumbnail, audience }) {
+  if (!thumbnail) return { audience };
+  const form = new FormData();
+  form.set('thumbnail', thumbnail);
+  form.set('audience', JSON.stringify(audience));
+  return form;
+}
+
 export const examApi = {
   list: (query) => api.get('/exams', { query }),
   summary: () => api.get('/exams/summary'),
@@ -162,7 +175,8 @@ export const examApi = {
   setAssignments: (id, payload) =>
     api.request(`/exams/${id}/assignments`, { method: 'PUT', body: payload }),
   batches: () => api.get('/exams/batches'),
-  publish: (id) => api.post(`/exams/${id}/publish`),
+  publish: (id, publication) => api.post(`/exams/${id}/publish`, publicationBody(publication)),
+  replaceThumbnail: (id, body) => api.request(`/exams/${id}/thumbnail`, { method: 'PUT', body }),
   unpublish: (id) => api.post(`/exams/${id}/unpublish`),
   remove: (id) => api.delete(`/exams/${id}`),
   results: (id, query) => api.get(`/exams/${id}/results`, { query }),
@@ -201,7 +215,9 @@ export const mockExamApi = {
   create: (payload) => api.post('/mock-exams', payload),
   update: (id, payload) => api.patch(`/mock-exams/${id}`, payload),
   setPaper: (id, paper) => api.request(`/mock-exams/${id}/paper`, { method: 'PUT', body: paper }),
-  publish: (id) => api.post(`/mock-exams/${id}/publish`),
+  publish: (id, publication) => api.post(`/mock-exams/${id}/publish`, publicationBody(publication)),
+  replaceThumbnail: (id, body) =>
+    api.request(`/mock-exams/${id}/thumbnail`, { method: 'PUT', body }),
   unpublish: (id) => api.post(`/mock-exams/${id}/unpublish`),
   setLanding: (id, payload) => api.patch(`/mock-exams/${id}/landing`, payload),
   remove: (id) => api.delete(`/mock-exams/${id}`),

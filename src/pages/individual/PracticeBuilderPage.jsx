@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { ArrowRight, BookOpen, CircleAlert, Search, SlidersHorizontal } from 'lucide-react';
+import { ArrowRight, BookOpen, Search, SlidersHorizontal } from 'lucide-react';
 import { useRef, useState } from 'react';
 import { useNavigate } from 'react-router';
 
@@ -8,6 +8,7 @@ import { EmptyState } from '../../components/EmptyState.jsx';
 import { ErrorNotice } from '../../components/ErrorNotice.jsx';
 import { Field } from '../../components/Field.jsx';
 import { FullPageState } from '../../components/FullPageState.jsx';
+import { SquareAlert } from '../../components/SquareIcons.jsx';
 import { Spinner } from '../../components/Spinner.jsx';
 import {
   button,
@@ -32,9 +33,8 @@ const MAX_TOPICS = 100;
 const MAX_QUESTIONS = 100;
 const DEFAULT_SUBJECT_COUNT = '10';
 const difficulties = ['Easy', 'Medium', 'Hard'];
-const panel = 'min-w-0 rounded-xl border border-border bg-surface shadow-xs';
-const sectionIcon =
-  'grid size-9 shrink-0 place-items-center rounded-md bg-primary-soft text-primary-ink';
+const panel = 'min-w-0 border border-border bg-surface shadow-xs';
+const sectionIcon = 'grid size-9 shrink-0 place-items-center bg-primary-soft text-primary-ink';
 
 export function PracticeBuilderPage() {
   const navigate = useNavigate();
@@ -284,8 +284,8 @@ function TopicPicker({
             {visibleGroups.map((subject) => {
               const hasTopics = activeSubjects.has(subject._id);
               return (
-                <div key={subject._id} className="rounded-lg border border-border bg-surface">
-                  <div className="flex items-center gap-2 rounded-t-lg border-b border-border bg-surface-muted/55 px-3 py-2">
+                <div key={subject._id} className="border border-border bg-surface">
+                  <div className="flex items-center gap-2 border-b border-border bg-surface-muted/55 px-3 py-2">
                     <h3 className="min-w-0 flex-1 wrap-break-word text-sm font-semibold">
                       {subject.name}
                     </h3>
@@ -321,7 +321,7 @@ function TopicPicker({
                         <li key={topic._id}>
                           <label
                             className={cn(
-                              'flex min-h-10 items-center gap-2.5 rounded-sm px-2.5 py-1.5 text-sm leading-snug focus-within:outline-2 focus-within:outline-primary',
+                              'flex min-h-10 items-center gap-2.5 px-2.5 py-1.5 text-sm leading-snug focus-within:outline-2 focus-within:outline-primary',
                               checked
                                 ? 'bg-primary-soft font-medium text-primary-ink'
                                 : 'hover:bg-surface-muted',
@@ -330,7 +330,7 @@ function TopicPicker({
                           >
                             <input
                               type="checkbox"
-                              className="size-4 shrink-0 accent-primary"
+                              className="size-4 shrink-0"
                               checked={checked}
                               disabled={disabled}
                               onChange={() => toggle(topic._id)}
@@ -411,7 +411,7 @@ function MockSettings({
       <fieldset className="grid gap-5 p-4 sm:p-5" disabled={busy}>
         <fieldset className="grid gap-2">
           <legend className={cn(fieldLabel, 'mb-2')}>Difficulty</legend>
-          <div className="grid grid-cols-3 gap-1.5 rounded-md border border-border bg-surface-muted p-1">
+          <div className="grid grid-cols-3 gap-1.5 border border-border bg-surface-muted p-1">
             {difficulties.map((label) => (
               <label key={label} className="min-w-0">
                 <input
@@ -422,7 +422,7 @@ function MockSettings({
                   checked={settings.difficulty === label.toLowerCase()}
                   onChange={(event) => onChange('difficulty', event.target.value)}
                 />
-                <span className="flex min-h-9 cursor-pointer items-center justify-center rounded-sm border border-transparent px-1 text-sm font-medium text-text-muted hover:bg-surface peer-checked:border-primary-soft-border peer-checked:bg-surface peer-checked:text-primary-ink peer-checked:shadow-xs peer-focus-visible:outline-2 peer-focus-visible:outline-primary peer-disabled:cursor-default">
+                <span className="flex min-h-9 cursor-pointer items-center justify-center border border-transparent px-1 text-sm font-medium text-text-muted hover:bg-surface peer-checked:border-primary-soft-border peer-checked:bg-surface peer-checked:text-primary-ink peer-checked:shadow-xs peer-focus-visible:outline-2 peer-focus-visible:outline-primary peer-disabled:cursor-default">
                   {label}
                 </span>
               </label>
@@ -466,10 +466,10 @@ function MockSettings({
         </div>
       </fieldset>
 
-      <div className="flex flex-col gap-3 rounded-b-xl border-t border-border bg-surface-muted/45 p-4 sm:p-5">
+      <div className="flex flex-col gap-3 border-t border-border bg-surface-muted/45 p-4 sm:p-5">
         {shortages.length > 0 ? (
           <div className={cn(notice.warning, 'text-sm')} role="alert">
-            <CircleAlert size={16} aria-hidden="true" />
+            <SquareAlert size={16} aria-hidden="true" />
             <div className="flex flex-col items-start gap-2">
               {shortages.map(({ subjectId, availableCount, requestedCount }) => {
                 const name =

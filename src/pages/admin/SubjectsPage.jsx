@@ -8,6 +8,7 @@ import { ErrorNotice } from '../../components/ErrorNotice.jsx';
 import { Field } from '../../components/Field.jsx';
 import { FormDialog } from '../../components/FormDialog.jsx';
 import { FullPageState } from '../../components/FullPageState.jsx';
+import { Pagination } from '../../components/Pagination.jsx';
 import { StatusBadge } from '../../components/StatusBadge.jsx';
 import { useToast } from '../../components/useToast.js';
 import {
@@ -52,7 +53,7 @@ export function SubjectsPage() {
   const visible = showArchived ? all : all.filter((subject) => subject.isActive);
 
   return (
-    <div className={page}>
+    <div className={cn(page, 'min-w-0 max-sm:gap-4')}>
       <header className={pageHead}>
         <div>
           <h1 className={pageTitle}>Subjects</h1>
@@ -62,7 +63,11 @@ export function SubjectsPage() {
               : 'The catalog that scopes the question bank and teacher access.'}
           </p>
         </div>
-        <button type="button" className={button('primary')} onClick={() => setCreating(true)}>
+        <button
+          type="button"
+          className={cn(button('primary'), 'max-sm:h-11 max-sm:w-full')}
+          onClick={() => setCreating(true)}
+        >
           <Plus size={18} aria-hidden="true" />
           Add subject
         </button>
@@ -71,9 +76,10 @@ export function SubjectsPage() {
       <ErrorNotice error={metrics.error} title="Couldn't load subjects" onRetry={metrics.refetch} />
 
       {archivedCount > 0 && (
-        <label className={checkLine}>
+        <label className={cn(checkLine, 'max-sm:min-h-11 max-sm:wrap-anywhere')}>
           <input
             type="checkbox"
+            className="shrink-0"
             checked={showArchived}
             onChange={(event) => setShowArchived(event.target.checked)}
           />
@@ -100,18 +106,23 @@ export function SubjectsPage() {
           />
         </div>
       ) : (
-        <ul className="grid grid-cols-[repeat(auto-fill,minmax(260px,1fr))] gap-3">
+        <ul className="grid min-w-0 grid-cols-1 gap-3 sm:grid-cols-[repeat(auto-fill,minmax(260px,1fr))]">
           {visible.map((subject) => (
-            <li key={subject.id}>
+            <li key={subject.id} className="min-w-0">
               <Link
                 to={`/admin/subjects/${subject.id}`}
                 className={cn(
-                  'flex h-full flex-col gap-2 rounded-lg border border-border p-4 transition-[border-color,box-shadow] duration-[120ms] hover:border-border-strong hover:shadow-sm',
+                  'flex h-full min-w-0 flex-col gap-2 border border-border p-4 transition-[border-color,box-shadow] duration-[120ms] hover:border-border-strong hover:shadow-sm max-sm:p-3',
                   subject.isActive ? 'bg-surface' : 'bg-surface-muted',
                 )}
               >
-                <div className="flex items-center gap-2">
-                  <span className={cn('rounded-full px-2 py-0.5 text-xs font-bold', tone.blue)}>
+                <div className="flex min-w-0 flex-wrap items-center gap-2">
+                  <span
+                    className={cn(
+                      'max-w-full px-2 py-0.5 text-xs font-bold wrap-anywhere',
+                      tone.blue,
+                    )}
+                  >
                     {subject.code}
                   </span>
                   {!subject.isActive && <StatusBadge status="archivedSubject" />}
@@ -119,11 +130,11 @@ export function SubjectsPage() {
                     <span className={cn(badge, tone.amber)}>No teacher</span>
                   )}
                 </div>
-                <p className="text-[15px] font-[650]">{subject.name}</p>
+                <p className="text-[15px] font-[650] wrap-anywhere">{subject.name}</p>
                 {subject.description && (
-                  <p className={cn(muted, small, clamp2)}>{subject.description}</p>
+                  <p className={cn(muted, small, clamp2, 'wrap-anywhere')}>{subject.description}</p>
                 )}
-                <div className="mt-auto flex gap-4 border-t border-border pt-2 text-[12.5px] text-text-muted">
+                <div className="mt-auto flex flex-wrap gap-x-4 gap-y-1 border-t border-border pt-2 text-[12.5px] text-text-muted">
                   {!isPlatform && (
                     <span>
                       <span className={strong}>{subject.teacherCount}</span>{' '}
@@ -135,7 +146,7 @@ export function SubjectsPage() {
                   </span>
                 </div>
                 {!isPlatform && subject.teachers.length > 0 && (
-                  <p className={cn(muted, small, 'line-clamp-1')}>
+                  <p className={cn(muted, small, 'line-clamp-1 wrap-anywhere max-sm:line-clamp-2')}>
                     {subject.teachers.map((teacher) => teacher.fullName).join(', ')}
                   </p>
                 )}
@@ -239,7 +250,11 @@ function CreateSubjectDialog({ open, onClose, onCreated }) {
       onClose={close}
     >
       {!isPlatform && (
-        <div className="flex flex-wrap gap-2">
+        <div
+          className="flex flex-wrap gap-2 max-sm:grid max-sm:grid-cols-2"
+          role="group"
+          aria-label="How to add the subject"
+        >
           {[
             ['catalog', 'Browse catalog'],
             ['new', 'Enter a new subject'],
@@ -248,7 +263,10 @@ function CreateSubjectDialog({ open, onClose, onCreated }) {
               key={value}
               type="button"
               aria-pressed={mode === value}
-              className={button(mode === value ? 'primary' : 'secondary')}
+              className={cn(
+                button(mode === value ? 'primary' : 'secondary'),
+                'max-sm:h-auto max-sm:min-h-11 max-sm:px-2 max-sm:py-2 max-sm:leading-tight max-sm:whitespace-normal',
+              )}
               onClick={() => {
                 setMode(value);
                 setErrors({});
@@ -286,50 +304,35 @@ function CreateSubjectDialog({ open, onClose, onCreated }) {
           ) : available.length === 0 && !suggestions.error ? (
             <p className={muted}>No available subjects match. You can enter a new subject.</p>
           ) : (
-            <fieldset className="max-h-60 space-y-2 overflow-y-auto">
+            <fieldset className="min-w-0 max-h-60 space-y-2 overflow-y-auto">
               <legend className="sr-only">Available subjects</legend>
               {available.map((subject) => (
-                <label className={checkLine} key={subject.id}>
+                <label
+                  className={cn(checkLine, 'max-sm:min-h-11 max-sm:items-start')}
+                  key={subject.id}
+                >
                   <input
                     type="radio"
+                    className="shrink-0 max-sm:mt-1"
                     name="catalog-subject"
                     checked={selected?.id === subject.id}
                     onChange={() => setSelected(subject)}
                   />
-                  {subject.name} <span className={muted}>{subject.code}</span>
+                  <span className="min-w-0 wrap-anywhere">
+                    {subject.name} <span className={cn(muted, 'max-sm:block')}>{subject.code}</span>
+                  </span>
                 </label>
               ))}
             </fieldset>
           )}
-          {suggestions.data?.meta?.totalPages > 1 && (
-            <div className="flex items-center justify-between gap-2">
-              <button
-                type="button"
-                className={button('secondary')}
-                disabled={catalogPage === 1}
-                onClick={() => {
-                  setCatalogPage(catalogPage - 1);
-                  setSelected(null);
-                }}
-              >
-                Previous
-              </button>
-              <span className={muted}>
-                Page {catalogPage} of {suggestions.data.meta.totalPages}
-              </span>
-              <button
-                type="button"
-                className={button('secondary')}
-                disabled={catalogPage >= suggestions.data.meta.totalPages}
-                onClick={() => {
-                  setCatalogPage(catalogPage + 1);
-                  setSelected(null);
-                }}
-              >
-                Next
-              </button>
-            </div>
-          )}
+          <Pagination
+            page={catalogPage}
+            totalPages={suggestions.data?.meta?.totalPages}
+            onChange={(next) => {
+              setCatalogPage(next);
+              setSelected(null);
+            }}
+          />
         </>
       ) : (
         <>

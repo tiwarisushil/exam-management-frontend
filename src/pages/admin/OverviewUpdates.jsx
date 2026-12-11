@@ -64,7 +64,7 @@ export function OverviewUpdates({ compact = false }) {
     return (
       <section
         aria-label="Organisation updates"
-        className="divide-y divide-border rounded-lg border border-border bg-surface px-5"
+        className="divide-y divide-border border border-border bg-surface px-5"
       >
         {next && (
           <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1 py-3">
@@ -110,10 +110,13 @@ export function OverviewUpdates({ compact = false }) {
   }
 
   return (
-    <div className="grid min-w-0 gap-4 md:grid-cols-2 xl:grid-cols-3">
-      <section className={card} aria-labelledby="overview-updates">
+    <div className="grid min-w-0 gap-4 max-sm:divide-y max-sm:divide-border md:grid-cols-2 xl:grid-cols-3">
+      <section
+        className={cn(card, 'min-w-0 max-sm:gap-2 max-sm:border-0 max-sm:p-0')}
+        aria-labelledby="overview-updates"
+      >
         <h2 id="overview-updates" className="flex items-center gap-2.5 text-base font-semibold">
-          <span className={cn('inline-grid size-8 place-items-center rounded-sm', tone.amber)}>
+          <span className={cn('inline-grid size-8 shrink-0 place-items-center', tone.amber)}>
             <Bell size={17} aria-hidden="true" />
           </span>
           Needs attention
@@ -122,7 +125,7 @@ export function OverviewUpdates({ compact = false }) {
           <ul className="divide-y divide-border">
             {notices.map(({ label, detail, to }) => (
               <li key={label} className="py-2.5 first:pt-0 last:pb-0">
-                <div className="font-medium">
+                <div className="font-medium wrap-anywhere">
                   {to ? (
                     <Link className="text-primary-ink hover:underline" to={to}>
                       {label}
@@ -131,7 +134,7 @@ export function OverviewUpdates({ compact = false }) {
                     label
                   )}
                 </div>
-                <p className="mt-0.5 text-sm text-text-muted">{detail}</p>
+                <p className="mt-0.5 text-sm wrap-anywhere text-text-muted">{detail}</p>
               </li>
             ))}
           </ul>
@@ -139,19 +142,25 @@ export function OverviewUpdates({ compact = false }) {
           <p className="text-sm text-text-muted">No items need attention right now.</p>
         )}
       </section>
-      <section className={card} aria-labelledby="overview-upcoming">
+      <section
+        className={cn(
+          card,
+          'min-w-0 max-sm:gap-2 max-sm:border-0 max-sm:px-0 max-sm:pt-0 max-sm:pb-3',
+        )}
+        aria-labelledby="overview-upcoming"
+      >
         <h2 id="overview-upcoming" className="flex items-center gap-2.5 text-base font-semibold">
-          <span className={cn('inline-grid size-8 place-items-center rounded-sm', tone.blue)}>
+          <span className={cn('inline-grid size-8 shrink-0 place-items-center', tone.blue)}>
             <CalendarClock size={17} aria-hidden="true" />
           </span>
           Exam schedule
         </h2>
         {schedule.length ? (
-          <ul className="max-h-64 divide-y divide-border overflow-y-auto pr-1">
+          <ul className="divide-y divide-border sm:max-h-64 sm:overflow-y-auto sm:pr-1">
             {schedule.map((exam) => (
               <li key={exam.id}>
                 <Link
-                  className="flex items-center justify-between gap-3 rounded-sm py-2.5 hover:text-primary-ink"
+                  className="flex items-center justify-between gap-3 py-2.5 hover:text-primary-ink"
                   to={canManageExams ? '/exams/' + exam.id : '/admin/overview/exams/' + exam.id}
                 >
                   <span className="min-w-0">
@@ -170,11 +179,14 @@ export function OverviewUpdates({ compact = false }) {
         )}
       </section>
       <section
-        className={cn(card, 'md:col-span-2 xl:col-span-1')}
+        className={cn(
+          card,
+          'min-w-0 max-sm:gap-2 max-sm:border-0 max-sm:p-0 md:col-span-2 xl:col-span-1',
+        )}
         aria-labelledby="overview-coverage"
       >
         <h2 id="overview-coverage" className="flex items-center gap-2.5 text-base font-semibold">
-          <span className={cn('inline-grid size-8 place-items-center rounded-sm', tone.green)}>
+          <span className={cn('inline-grid size-8 shrink-0 place-items-center', tone.green)}>
             <BookOpen size={17} aria-hidden="true" />
           </span>
           Teaching readiness
@@ -195,7 +207,10 @@ export function OverviewUpdates({ compact = false }) {
               '/admin/subjects',
             ],
           ].map(([label, count, total, to]) => (
-            <div key={label} className="grid grid-cols-[1fr_auto] items-baseline gap-x-3 gap-y-1.5">
+            <div
+              key={label}
+              className="grid grid-cols-[minmax(0,1fr)_auto] items-baseline gap-x-2 gap-y-1.5"
+            >
               <dt>
                 <Link className="text-sm hover:underline" to={to}>
                   {label}
@@ -204,12 +219,9 @@ export function OverviewUpdates({ compact = false }) {
               <dd className="text-sm font-semibold tabular-nums">
                 {total ? count.toLocaleString() + ' / ' + total.toLocaleString() : '—'}
               </dd>
-              <div
-                aria-hidden="true"
-                className="col-span-2 h-1.5 overflow-hidden rounded-full bg-surface-muted"
-              >
+              <div aria-hidden="true" className="col-span-2 h-1.5 overflow-hidden bg-surface-muted">
                 <span
-                  className="block h-full rounded-full bg-teal-600"
+                  className="block h-full bg-teal-600"
                   style={{ width: (total ? (100 * count) / total : 0) + '%' }}
                 />
               </div>

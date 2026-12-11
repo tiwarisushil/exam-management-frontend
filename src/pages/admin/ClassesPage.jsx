@@ -14,6 +14,7 @@ import { FullPageState } from '../../components/FullPageState.jsx';
 import { StatusBadge } from '../../components/StatusBadge.jsx';
 import { isPlatform } from '../../config/organisation.js';
 import { useToast } from '../../components/useToast.js';
+import { MobileTableLabel } from '../../features/admin/MobileTableLabel.jsx';
 import {
   useClassMetrics,
   useDeleteClass,
@@ -46,6 +47,9 @@ import {
 } from '../../lib/ui.js';
 
 const fieldGridCode = 'grid grid-cols-[minmax(0,1fr)_minmax(0,2fr)] gap-4 max-sm:grid-cols-1';
+const classMetric = cn(num, 'max-md:flex max-md:flex-col max-md:justify-between max-md:text-left');
+const classAction = cn(iconButton, 'max-md:size-11');
+const metricLink = cn(linkQuiet, 'max-md:inline-block max-md:min-w-8 max-md:underline');
 
 /**
  * Classes are created by admins like subjects: school classes ("Class 10")
@@ -89,7 +93,7 @@ export function ClassesPage() {
   }
 
   return (
-    <div className={page}>
+    <div className={cn(page, 'min-w-0 max-sm:gap-4')}>
       <header className={pageHead}>
         <div>
           <h1 className={pageTitle}>{isPlatform ? 'Class/Course' : 'Classes/Courses'}</h1>
@@ -99,16 +103,20 @@ export function ClassesPage() {
               : 'Manage school classes and preparation courses. Questions, exams and teacher assignments use these options.'}
           </p>
         </div>
-        <button type="button" className={button('primary')} onClick={() => setEditing('new')}>
+        <button
+          type="button"
+          className={cn(button('primary'), 'max-sm:h-11 max-sm:w-full')}
+          onClick={() => setEditing('new')}
+        >
           <Plus size={18} aria-hidden="true" />
-          {isPlatform ? 'Add Class/Course' : 'Add Class/Course'}
+          Add Class/Course
         </button>
       </header>
 
       <ErrorNotice error={metrics.error} title="Couldn't load classes" onRetry={metrics.refetch} />
 
       {archivedCount > 0 && (
-        <label className={checkLine}>
+        <label className={cn(checkLine, 'max-sm:min-h-11')}>
           <input
             type="checkbox"
             checked={showArchived}
@@ -138,73 +146,104 @@ export function ClassesPage() {
         </div>
       ) : (
         <section className={cardFlush}>
-          <div className="overflow-x-auto">
-            <table className={table}>
-              <thead>
-                <tr>
-                  <th scope="col">Class/Course</th>
-                  <th scope="col" className={num}>
+          <div className="min-w-0 md:overflow-x-auto">
+            <table
+              role="table"
+              className={cn(
+                table,
+                'max-md:block max-md:min-w-0! max-md:[&_td]:border-0! max-md:[&_td]:p-0!',
+              )}
+            >
+              <thead role="rowgroup" className="max-md:sr-only">
+                <tr role="row">
+                  <th scope="col" role="columnheader">
+                    Class/Course
+                  </th>
+                  <th scope="col" role="columnheader" className={num}>
                     Order
                   </th>
                   {!isPlatform && (
-                    <th scope="col" className={num}>
+                    <th scope="col" role="columnheader" className={num}>
                       Teachers
                     </th>
                   )}
-                  <th scope="col" className={num}>
+                  <th scope="col" role="columnheader" className={num}>
                     Active questions
                   </th>
-                  <th scope="col" className={num}>
+                  <th scope="col" role="columnheader" className={num}>
                     {isPlatform ? 'Platform mocks' : 'Exams'}
                   </th>
-                  <th scope="col">Status</th>
-                  <th scope="col">
+                  <th scope="col" role="columnheader">
+                    Status
+                  </th>
+                  <th scope="col" role="columnheader">
                     <span className="sr-only">Actions</span>
                   </th>
                 </tr>
               </thead>
-              <tbody>
+              <tbody role="rowgroup" className="max-md:block max-md:divide-y max-md:divide-border">
                 {pagination.rows.map((item) => (
-                  <tr key={item.id}>
-                    <td>
+                  <tr
+                    key={item.id}
+                    role="row"
+                    className="max-md:grid max-md:grid-cols-[minmax(0,1fr)_minmax(9.25rem,1fr)] max-md:gap-3 max-md:p-3"
+                  >
+                    <td role="cell" className="max-md:col-span-2">
                       <span className={personText}>
-                        <span className={personName}>
-                          <span className={cn(codeChip, tone.blue)}>{item.code}</span> {item.name}
+                        <span
+                          className={cn(
+                            personName,
+                            'max-md:whitespace-normal max-md:wrap-anywhere',
+                          )}
+                        >
+                          <span className={cn(codeChip, tone.blue, 'max-w-full wrap-anywhere')}>
+                            {item.code}
+                          </span>{' '}
+                          {item.name}
                         </span>
                         {item.description && (
-                          <span className={cn(muted, small)}>{item.description}</span>
+                          <span className={cn(muted, small, 'max-md:wrap-anywhere')}>
+                            {item.description}
+                          </span>
                         )}
                       </span>
                     </td>
-                    <td className={num}>{item.order}</td>
+                    <td role="cell" className={classMetric}>
+                      <MobileTableLabel>Order</MobileTableLabel>
+                      <span>{item.order}</span>
+                    </td>
                     {!isPlatform && (
-                      <td className={num}>
-                        <Link to={'/admin/teachers?classId=' + item.id} className={linkQuiet}>
+                      <td role="cell" className={classMetric}>
+                        <MobileTableLabel>Teachers</MobileTableLabel>
+                        <Link to={'/admin/teachers?classId=' + item.id} className={metricLink}>
                           {item.teacherCount}
                         </Link>
                       </td>
                     )}
-                    <td className={num}>
-                      <Link to={`/question-bank?classId=${item.id}`} className={linkQuiet}>
+                    <td role="cell" className={classMetric}>
+                      <MobileTableLabel>Active questions</MobileTableLabel>
+                      <Link to={`/question-bank?classId=${item.id}`} className={metricLink}>
                         {item.activeQuestionCount}
                       </Link>
                     </td>
-                    <td className={num}>
+                    <td role="cell" className={classMetric}>
+                      <MobileTableLabel>{isPlatform ? 'Platform mocks' : 'Exams'}</MobileTableLabel>
                       <Link
                         to={(isPlatform ? '/mock-exams' : '/exams') + '?classId=' + item.id}
-                        className={linkQuiet}
+                        className={metricLink}
                       >
                         {item.examCount}
                       </Link>
                     </td>
-                    <td>
+                    <td role="cell" className="max-md:col-start-1 max-md:self-center">
+                      <MobileTableLabel>Status</MobileTableLabel>
                       <StatusBadge status={item.isActive ? 'active' : 'archivedSubject'} />
                     </td>
-                    <td>
-                      <span className={rowEnd}>
+                    <td role="cell" className="max-md:col-start-2 max-md:self-center">
+                      <span className={cn(rowEnd, 'max-md:flex-wrap max-md:gap-1')}>
                         <button
                           type="button"
-                          className={iconButton}
+                          className={classAction}
                           onClick={() => setEditing(item)}
                           aria-label={`Edit ${item.code}`}
                           title="Edit"
@@ -213,7 +252,7 @@ export function ClassesPage() {
                         </button>
                         <button
                           type="button"
-                          className={iconButton}
+                          className={classAction}
                           onClick={() => toggle(item)}
                           disabled={setActive.isPending}
                           aria-label={
@@ -225,7 +264,7 @@ export function ClassesPage() {
                         </button>
                         <button
                           type="button"
-                          className={cn(iconButton, 'hover:not-disabled:text-danger')}
+                          className={cn(classAction, 'hover:not-disabled:text-danger')}
                           onClick={() => setDeleting(item)}
                           aria-label={`Delete ${item.code}`}
                           title="Delete"
