@@ -20,6 +20,7 @@ export function MarkingRulesFields({
   onSave,
   onCancel,
   actionLabel,
+  showActions = true,
 }) {
   const errors = validatePaper(draft);
   const invalid = Object.keys(errors).length > 0;
@@ -171,7 +172,7 @@ export function MarkingRulesFields({
           </button>
         </>
       )}
-      {onSave && (
+      {showActions && onSave && (
         <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border pt-3">
           <span role="status">
             {invalid

@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 
-import { attemptApi } from '../../api/endpoints.js';
+import { attemptApi, directAttemptApi } from '../../api/endpoints.js';
 import { clearDraft, readDraft, writeDraft } from './draft-store.js';
 
 const DEBOUNCE_MS = 1_500;
@@ -11,7 +11,7 @@ const DEBOUNCE_MS = 1_500;
  */
 export function useAutosave(
   attemptId,
-  { initialAnswers = [], enabled = true, ready = false } = {},
+  { initialAnswers = [], enabled = true, ready = false, directToken } = {},
 ) {
   const [answers, setAnswers] = useState({});
   const [flaggedIds, setFlaggedIds] = useState(() => new Set());
@@ -112,7 +112,9 @@ export function useAutosave(
           setSaveState('offline');
           return { ok: false };
         }
-        const { data } = await attemptApi.saveAnswers(attemptId, payload);
+        const { data } = await (directToken
+          ? directAttemptApi.saveAnswers(attemptId, payload, directToken)
+          : attemptApi.saveAnswers(attemptId, payload));
         for (const [id, editedAt] of edits) {
           if (dirtyRef.current.get(id) === editedAt) dirtyRef.current.delete(id);
         }
@@ -136,7 +138,7 @@ export function useAutosave(
 
     flushInFlight.current = run;
     return run;
-  }, [attemptId, enabled, persistDraft]);
+  }, [attemptId, directToken, enabled, persistDraft]);
 
   flushRef.current = flush;
 

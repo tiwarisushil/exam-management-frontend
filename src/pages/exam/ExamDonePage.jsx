@@ -1,4 +1,4 @@
-import { Link, useParams } from 'react-router';
+import { Link, useLocation, useParams } from 'react-router';
 
 import { SquareClock } from '../../components/SquareIcons.jsx';
 import { useBreadcrumbTitle } from '../../layout/breadcrumb-title.js';
@@ -25,7 +25,10 @@ import './attempt-result.css';
 
 export function ExamDonePage() {
   const { attemptId } = useParams();
+  const direct = useLocation().pathname.startsWith('/direct-attempts/');
+  const directToken = direct ? sessionStorage.getItem(`ems.direct-attempt.${attemptId}`) : null;
   const statusQuery = useAttemptStatus(attemptId, {
+    directToken,
     refetchInterval: (query) => {
       const status = query.state.data?.status;
       if (status === 'submitted') return 4_000;
@@ -35,7 +38,7 @@ export function ExamDonePage() {
 
   const status = statusQuery.data;
   const scoreReady = status?.status === 'graded' && status?.score != null;
-  const resultQuery = useAttemptResult(attemptId, { enabled: scoreReady });
+  const resultQuery = useAttemptResult(attemptId, { enabled: scoreReady, directToken });
   useBreadcrumbTitle(resultQuery.data?.title ?? status?.examTitle);
 
   if (statusQuery.isPending) {
@@ -64,14 +67,14 @@ export function ExamDonePage() {
             Retake mock
           </Link>
         ) : null}
-        <Link
+        {!direct && <Link
           to="/exam/results"
           className={button(
             status?.sourceType === 'mock_exam' && status?.mockExamId ? 'secondary' : 'primary',
           )}
         >
           My results
-        </Link>
+        </Link>}
       </div>
     </AttemptResultView>
   );

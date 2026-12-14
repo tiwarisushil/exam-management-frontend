@@ -37,7 +37,7 @@ const SECTIONS = [
       {
         to: '/exam/catalog',
         color: 'violet',
-        label: isIndividual ? 'Mock catalog' : 'Practice & apply',
+        label: 'Mock catalog',
         icon: Search,
       },
       ...(isIndividual

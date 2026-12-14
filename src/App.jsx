@@ -94,6 +94,9 @@ const ExamAttemptPage = lazy(() =>
     default: module.ExamAttemptPage,
   })),
 );
+const DirectExamGatePage = lazy(() =>
+  import('./pages/exam/DirectExamGatePage.jsx').then((module) => ({ default: module.DirectExamGatePage })),
+);
 const ExamDonePage = lazy(() =>
   import('./pages/exam/ExamDonePage.jsx').then((module) => ({ default: module.ExamDonePage })),
 );
@@ -224,6 +227,11 @@ const tenantRoutes = [
     children: [
       { path: '/', element: isIndividual ? <Navigate to="/exam" replace /> : <LandingPage /> },
       ...(!isIndividual ? [{ path: '/login', element: <LoginPage /> }] : []),
+      ...(!isIndividual ? [{ path: '/direct-exam/:linkToken', element: <StudentSuspense><DirectExamGatePage /></StudentSuspense> }] : []),
+      ...(!isIndividual ? [
+        { path: '/direct-attempts/:attemptId/done', element: <StudentSuspense><ExamDonePage /></StudentSuspense> },
+        { path: '/direct-attempts/:attemptId', element: <StudentSuspense><ExamAttemptPage /></StudentSuspense> },
+      ] : []),
       {
         path: '/register',
         element: isIndividual ? <IndividualSignupPage /> : <Navigate to="/login" replace />,

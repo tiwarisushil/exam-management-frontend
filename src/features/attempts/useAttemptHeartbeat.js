@@ -1,11 +1,11 @@
 import { useEffect, useState } from 'react';
 
-import { attemptApi } from '../../api/endpoints.js';
+import { attemptApi, directAttemptApi } from '../../api/endpoints.js';
 
 const INTERVAL_MS = 35_000;
 
 /** Poll status while the attempt is live — connectivity + timer sync. */
-export function useAttemptHeartbeat(attemptId, { enabled = true, onStatus } = {}) {
+export function useAttemptHeartbeat(attemptId, { enabled = true, onStatus, directToken } = {}) {
   const [online, setOnline] = useState(typeof navigator === 'undefined' ? true : navigator.onLine);
   const [lastOkAt, setLastOkAt] = useState(null);
   const [error, setError] = useState(null);
@@ -32,7 +32,9 @@ export function useAttemptHeartbeat(attemptId, { enabled = true, onStatus } = {}
         return;
       }
       try {
-        const { data } = await attemptApi.status(attemptId);
+        const { data } = await (directToken
+          ? directAttemptApi.status(attemptId, directToken)
+          : attemptApi.status(attemptId));
         if (cancelled) return;
         setLastOkAt(new Date());
         setError(null);
@@ -50,7 +52,7 @@ export function useAttemptHeartbeat(attemptId, { enabled = true, onStatus } = {}
       cancelled = true;
       window.clearInterval(id);
     };
-  }, [attemptId, enabled, onStatus]);
+  }, [attemptId, directToken, enabled, onStatus]);
 
   return { online, lastOkAt, error };
 }

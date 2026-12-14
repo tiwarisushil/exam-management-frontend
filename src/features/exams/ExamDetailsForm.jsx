@@ -81,6 +81,20 @@ export function ExamDetailsForm({
         )}
       </Field>
 
+      {scheduled && (
+        <fieldset className="flex flex-col gap-2 border border-border p-3" disabled={readOnly}>
+          <legend className={fieldLabel}>Student access</legend>
+          <label className="flex items-start gap-2">
+            <input type="radio" name="exam-access-mode" checked={(form.accessMode ?? 'platform') === 'platform'} onChange={() => set('accessMode', 'platform')} />
+            <span><strong>Platform exam</strong><span className={cn(muted, small, 'block')}>Students open it from their exam list after signing in.</span></span>
+          </label>
+          <label className="flex items-start gap-2">
+            <input type="radio" name="exam-access-mode" checked={form.accessMode === 'direct_link'} onChange={() => set('accessMode', 'direct_link')} />
+            <span><strong>Direct link</strong><span className={cn(muted, small, 'block')}>Assigned students enter with registration number and date of birth.</span></span>
+          </label>
+        </fieldset>
+      )}
+
       <Field
         label="Instructions"
         optional

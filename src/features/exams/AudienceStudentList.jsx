@@ -53,7 +53,13 @@ export function AudienceStudentList({
       {visibleStudents.length ? (
         <ul className="divide-y divide-border">
           {visibleStudents.map((student) => (
-            <li key={student.id} className="flex items-center justify-between gap-2 py-1.5">
+            <li
+              key={student.id}
+              className={cn(
+                'flex items-center justify-between gap-2 py-2',
+                student.banned && 'border-l-4 border-danger-border bg-danger-soft pl-2.5 text-danger-ink',
+              )}
+            >
               <div className="flex min-w-0 items-start gap-2">
                 {selection && (
                   <input
@@ -67,6 +73,11 @@ export function AudienceStudentList({
                 )}
                 <span className="min-w-0 break-words">
                   {student.fullName}
+                  {student.banned && (
+                    <span className="ml-2 inline-flex border border-danger-border bg-surface px-1.5 py-0.5 align-middle text-[10px] font-bold uppercase tracking-wide text-danger-ink">
+                      Banned
+                    </span>
+                  )}
                   {student.status === 'disabled' && (
                     <span className="text-xs text-text-muted"> · Disabled</span>
                   )}

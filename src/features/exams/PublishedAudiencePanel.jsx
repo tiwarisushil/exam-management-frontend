@@ -12,7 +12,6 @@ import { examKeys } from './queries.js';
 
 const modeLabels = {
   assigned: 'Assigned students, batches and classes',
-  self_enrolment: 'Self-enrolment is open to organisation students',
   all: 'All organisation students',
   groups: 'Selected batches and classes',
   platform: 'Learners who meet the mock’s plan and academic requirements',

@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
-import { attemptApi } from '../../api/endpoints.js';
+import { attemptApi, directAttemptApi } from '../../api/endpoints.js';
 
 export const attemptKeys = {
   mine: ['attempts', 'mine'],
@@ -48,29 +48,29 @@ export function useMyAnalytics(userId, isIndividual, params) {
   });
 }
 
-export function useAttemptPaper(attemptId, { enabled = true } = {}) {
+export function useAttemptPaper(attemptId, { enabled = true, directToken } = {}) {
   return useQuery({
     queryKey: attemptKeys.paper(attemptId),
-    queryFn: async () => (await attemptApi.paper(attemptId)).data,
+    queryFn: async () => (await (directToken ? directAttemptApi.paper(attemptId, directToken) : attemptApi.paper(attemptId))).data,
     enabled: Boolean(attemptId) && enabled,
     staleTime: Infinity,
     refetchOnWindowFocus: false,
   });
 }
 
-export function useAttemptStatus(attemptId, { enabled = true, refetchInterval } = {}) {
+export function useAttemptStatus(attemptId, { enabled = true, refetchInterval, directToken } = {}) {
   return useQuery({
     queryKey: attemptKeys.status(attemptId),
-    queryFn: async () => (await attemptApi.status(attemptId)).data,
+    queryFn: async () => (await (directToken ? directAttemptApi.status(attemptId, directToken) : attemptApi.status(attemptId))).data,
     enabled: Boolean(attemptId) && enabled,
     refetchInterval,
   });
 }
 
-export function useAttemptResult(attemptId, { enabled = true } = {}) {
+export function useAttemptResult(attemptId, { enabled = true, directToken } = {}) {
   return useQuery({
     queryKey: attemptKeys.result(attemptId),
-    queryFn: async () => (await attemptApi.result(attemptId)).data,
+    queryFn: async () => (await (directToken ? directAttemptApi.result(attemptId, directToken) : attemptApi.result(attemptId))).data,
     enabled: Boolean(attemptId) && enabled,
   });
 }
@@ -100,14 +100,6 @@ export function useStartMockAttempt() {
   });
 }
 
-export function useApplyToExam() {
-  const queryClient = useQueryClient();
-  return useMutation({
-    mutationFn: async ({ examId, note }) => (await attemptApi.apply(examId, { note })).data,
-    onSuccess: () => invalidateStudentExamQueries(queryClient),
-  });
-}
-
 export function useEnrolMockExam() {
   const queryClient = useQueryClient();
   return useMutation({
@@ -116,10 +108,10 @@ export function useEnrolMockExam() {
   });
 }
 
-export function useSubmitAttempt(attemptId) {
+export function useSubmitAttempt(attemptId, directToken) {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: async (payload) => (await attemptApi.submit(attemptId, payload)).data,
+    mutationFn: async (payload) => (await (directToken ? directAttemptApi.submit(attemptId, payload, directToken) : attemptApi.submit(attemptId, payload))).data,
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: attemptKeys.mine });
       queryClient.invalidateQueries({ queryKey: attemptKeys.status(attemptId) });
@@ -130,10 +122,10 @@ export function useSubmitAttempt(attemptId) {
   });
 }
 
-export function useRecordIntegrityWarning(attemptId) {
+export function useRecordIntegrityWarning(attemptId, directToken) {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: async (payload) => (await attemptApi.integrityWarning(attemptId, payload)).data,
+    mutationFn: async (payload) => (await (directToken ? directAttemptApi.integrityWarning(attemptId, payload, directToken) : attemptApi.integrityWarning(attemptId, payload))).data,
     onSuccess: (data) => {
       queryClient.setQueryData(attemptKeys.paper(attemptId), (current) =>
         current

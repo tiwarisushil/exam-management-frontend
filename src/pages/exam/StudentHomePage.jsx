@@ -9,6 +9,7 @@ import { SquareClock } from '../../components/SquareIcons.jsx';
 import { StudentHomeAnalytics } from '../../features/analytics/StudentHomeAnalytics.jsx';
 import { useMyExams } from '../../features/attempts/queries.js';
 import { PaperThumbnail } from '../../features/exams/PaperThumbnail.jsx';
+import { ExamCardCountdown } from '../../features/exams/ExamCardCountdown.jsx';
 import { firstName, formatDateTime, formatDuration, greetingFor } from '../../lib/format.js';
 import {
   badge,
@@ -146,7 +147,7 @@ export function StudentHomePage() {
                 description="Assigned exams and enrolled mocks appear here."
                 action={
                   <Link to="/exam/catalog" className={button('primary')}>
-                    Practice &amp; apply
+                    Mock catalog
                   </Link>
                 }
               />
@@ -172,6 +173,11 @@ export function StudentHomePage() {
                           ? 'Start any time'
                           : formatDateTime(exam.scheduleStart)}
                       </p>
+                      {exam.kind !== 'mock_exam' && <ExamCardCountdown
+                        scheduleStart={exam.scheduleStart}
+                        scheduleEnd={exam.scheduleEnd}
+                        completed={exam.attempt?.status === 'submitted' || exam.attempt?.status === 'graded'}
+                      />}
                     </div>
                     <div>
                       <PhaseChip exam={exam} />

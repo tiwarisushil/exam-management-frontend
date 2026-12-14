@@ -26,6 +26,8 @@ const blank = () => ({
   boardId: '',
   classes: [],
   newBatch: '',
+  registrationNumber: '',
+  dateOfBirth: '',
 });
 
 export function CreateStudentDialog({ open, onClose, onCreated }) {
@@ -58,10 +60,14 @@ export function CreateStudentDialog({ open, onClose, onCreated }) {
   async function submit() {
     const found = {};
     if (values.fullName.trim().length < 2) found.fullName = 'Enter the student’s full name';
-    if (!/^\S+@\S+\.\S+$/.test(values.email.trim())) found.email = 'Enter a valid email';
-    if (!meetsPasswordPolicy(values.password)) {
+    if (values.email.trim() && !/^\S+@\S+\.\S+$/.test(values.email.trim())) found.email = 'Enter a valid email';
+    if (values.email.trim() && !meetsPasswordPolicy(values.password)) {
       found.password = 'Use 10+ characters with upper and lower case letters and a number';
     }
+    if (!values.email.trim() && !(values.registrationNumber.trim() && values.dateOfBirth)) {
+      found.email = 'Add email for platform sign-in, or registration number and date of birth for direct exams';
+    }
+    if (values.dateOfBirth && !values.registrationNumber.trim()) found.registrationNumber = 'Required when date of birth is set';
     const batch = resolvedBatch();
     if (values.batch === '__new' && !batch) found.batch = 'Enter a new batch name';
     setErrors(found);
@@ -71,18 +77,21 @@ export function CreateStudentDialog({ open, onClose, onCreated }) {
       const student = await create.mutateAsync({
         role: 'student',
         fullName: values.fullName.trim(),
-        email: values.email.trim().toLowerCase(),
-        password: values.password,
+        ...(values.email.trim() && { email: values.email.trim().toLowerCase(), password: values.password }),
         batch,
         classes: values.classes,
+        ...(values.registrationNumber.trim() && { registrationNumber: values.registrationNumber.trim() }),
+        ...(values.dateOfBirth && { dateOfBirth: values.dateOfBirth }),
         ...(values.boardId && { boardId: values.boardId }),
       });
-      toast.success('Student account created', 'Share the temporary password securely.');
+      toast.success('Student account created', values.email.trim() ? 'Share the temporary password securely.' : 'This account can enter assigned direct-link exams.');
       setValues(blank());
       onCreated?.(student);
     } catch (error) {
       if (error instanceof ApiError && error.code === 'EMAIL_TAKEN') {
         setErrors({ email: 'An account with this email already exists' });
+      } else if (error instanceof ApiError && error.code === 'REGISTRATION_NUMBER_TAKEN') {
+        setErrors({ registrationNumber: 'This registration number already exists' });
       } else {
         setErrors(error.fieldErrors ?? {});
         setFormError(error.message);
@@ -106,7 +115,7 @@ export function CreateStudentDialog({ open, onClose, onCreated }) {
       open={open}
       title="Add a student"
       size="wide"
-      description="They take exams in the student app. Batch membership controls which exams they can be assigned."
+      description="Email and password are needed for platform sign-in. Registration number and date of birth enable direct-link exams."
       submitLabel="Create student"
       busy={create.isPending}
       error={formError}
@@ -126,7 +135,7 @@ export function CreateStudentDialog({ open, onClose, onCreated }) {
             />
           )}
         </Field>
-        <Field label="Email" error={errors.email}>
+        <Field label="Email" optional error={errors.email}>
           {(props) => (
             <input
               {...props}
@@ -140,7 +149,16 @@ export function CreateStudentDialog({ open, onClose, onCreated }) {
         </Field>
       </div>
 
-      <Field
+      <div className={fieldGrid}>
+        <Field label="Registration number" optional error={errors.registrationNumber}>
+          {(props) => <input {...props} className={input} value={values.registrationNumber} onChange={(event) => set('registrationNumber', event.target.value)} maxLength={40} />}
+        </Field>
+        <Field label="Date of birth" optional error={errors.dateOfBirth} hint="Used only to verify direct-link exam access.">
+          {(props) => <input {...props} className={input} type="date" value={values.dateOfBirth} onChange={(event) => set('dateOfBirth', event.target.value)} />}
+        </Field>
+      </div>
+
+      {values.email.trim() && <Field
         label="Temporary password"
         error={errors.password}
         hint="Generated for you. Copy it before creating the account."
@@ -174,7 +192,7 @@ export function CreateStudentDialog({ open, onClose, onCreated }) {
             </button>
           </div>
         )}
-      </Field>
+      </Field>}
 
       <Field label="Board" optional error={errors.boardId || boards.error?.message}>
         {(props) => (

@@ -165,21 +165,3 @@ export function useExportExamResults(examId) {
     mutationFn: async (query) => examApi.exportResults(examId, query),
   });
 }
-
-export function useSetApplicationsOpen(id) {
-  const queryClient = useQueryClient();
-  return useMutation({
-    mutationFn: async (applicationsOpen) =>
-      (await examApi.setApplicationsOpen(id, applicationsOpen)).data,
-    onSuccess: (data) => {
-      queryClient.setQueryData(examKeys.detail(id), (current) =>
-        current ? { ...current, applicationsOpen: data.applicationsOpen } : current,
-      );
-      return Promise.all([
-        queryClient.invalidateQueries({ queryKey: examKeys.detail(id) }),
-        queryClient.invalidateQueries({ queryKey: examKeys.assignments(id) }),
-        queryClient.invalidateQueries({ queryKey: examKeys.audience(id) }),
-      ]);
-    },
-  });
-}

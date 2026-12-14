@@ -1,4 +1,4 @@
-import { api, API_BASE_URL } from './client.js';
+import { api, API_BASE_URL, ApiError } from './client.js';
 import { toQueryString } from './client-core.js';
 
 /** One function per backend operation used by the workspace. */
@@ -112,6 +112,7 @@ export const userApi = {
   list: (query) => api.get('/users', { query }),
   get: (id) => api.get(`/users/${id}`),
   create: (payload) => api.post('/users', payload),
+  bulkCreateStudents: (payload) => api.post('/users/bulk-students', payload),
   update: (id, payload) => api.patch(`/users/${id}`, payload),
   remove: (id) => api.delete(`/users/${id}`),
   sessions: (id) => api.get(`/users/${id}/sessions`),
@@ -142,7 +143,6 @@ export const attemptApi = {
   myResults: () => api.get('/attempts/results/mine'),
   myAnalytics: (query) => api.get('/analytics', { query }),
   myStudentAnalytics: (query) => api.get('/attempts/analytics/mine', { query }),
-  apply: (examId, payload = {}) => api.post(`/attempts/applications/${examId}`, payload),
   enrolMock: (mockExamId) => api.post(`/attempts/mock/${mockExamId}/enrol`),
   start: (examId) => api.post(`/attempts/${examId}/start`),
   startMock: (mockExamId) => api.post(`/attempts/mock/${mockExamId}/start`),
@@ -154,6 +154,42 @@ export const attemptApi = {
     api.post(`/attempts/${attemptId}/integrity-warnings`, payload),
   status: (attemptId) => api.get(`/attempts/${attemptId}/status`),
   result: (attemptId) => api.get(`/attempts/${attemptId}/result`),
+};
+
+async function directRequest(path, token, method = 'GET', body) {
+  const response = await fetch(`${API_BASE_URL}${path}`, {
+    method,
+    headers: {
+      Accept: 'application/json',
+      Authorization: `Bearer ${token}`,
+      ...(body !== undefined && { 'Content-Type': 'application/json' }),
+    },
+    ...(body !== undefined && { body: JSON.stringify(body) }),
+  });
+  const payload = await response.json().catch(() => null);
+  if (!response.ok || payload?.success !== true) {
+    throw new ApiError({
+      status: response.status,
+      code: payload?.error?.code ?? 'HTTP_ERROR',
+      message: payload?.error?.message ?? `Request failed with status ${response.status}`,
+      details: payload?.error?.details,
+    });
+  }
+  return { data: payload.data };
+}
+
+export const directExamApi = {
+  verify: (token, payload) => api.post(`/direct-exams/${encodeURIComponent(token)}/verify`, payload, { auth: false }),
+  start: (examId, token) => directRequest(`/direct-attempts/${examId}/start`, token, 'POST', {}),
+};
+
+export const directAttemptApi = {
+  paper: (id, token) => directRequest(`/direct-attempts/${id}/paper`, token),
+  saveAnswers: (id, payload, token) => directRequest(`/direct-attempts/${id}/answers`, token, 'PUT', payload),
+  submit: (id, payload, token) => directRequest(`/direct-attempts/${id}/submit`, token, 'POST', payload),
+  integrityWarning: (id, payload, token) => directRequest(`/direct-attempts/${id}/integrity-warnings`, token, 'POST', payload),
+  status: (id, token) => directRequest(`/direct-attempts/${id}/status`, token),
+  result: (id, token) => directRequest(`/direct-attempts/${id}/result`, token),
 };
 
 function publicationBody({ thumbnail, audience }) {
@@ -181,8 +217,6 @@ export const examApi = {
   remove: (id) => api.delete(`/exams/${id}`),
   results: (id, query) => api.get(`/exams/${id}/results`, { query }),
   publishResults: (id) => api.post(`/exams/${id}/publish-results`),
-  setApplicationsOpen: (id, applicationsOpen) =>
-    api.patch(`/exams/${id}/applications-open`, { applicationsOpen }),
   /** CSV download — bypasses the JSON envelope client. */
   exportResults: async (id, query) => {
     const token = api.getAccessToken();

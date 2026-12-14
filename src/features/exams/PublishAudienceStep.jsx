@@ -44,6 +44,8 @@ export function PublishAudienceStep({
   platform = false,
   assignedBatches = [],
   currentAudienceReady = true,
+  fixedAudience = false,
+  audienceCount = 0,
   description,
   busy,
   ready,
@@ -54,7 +56,9 @@ export function PublishAudienceStep({
   const kind = isMock ? 'mock-exams' : 'exams';
   const initialAudience = paper.organisationAudience;
   const [mode, setMode] = useState(
-    isMock && !platform
+    fixedAudience
+      ? 'current'
+      : isMock && !platform
       ? initialAudience?.batches?.length || initialAudience?.classIds?.length
         ? 'groups'
         : 'all'
@@ -141,7 +145,22 @@ export function PublishAudienceStep({
         disabled={busy}
       >
         <div className="grid min-w-0 content-start gap-4 lg:overflow-y-auto">
-          {platform ? (
+          {fixedAudience ? (
+            <div className="grid gap-2">
+              <p>
+                Students are selected in the <strong>Students</strong> tab. This exam will use the
+                saved assignments.
+              </p>
+              {audienceCount > 0 && (
+                <p className="text-text-muted">{audienceCount} students are currently assigned.</p>
+              )}
+              {!currentAudienceReady && (
+                <p className="text-text-muted">
+                  No students are assigned yet. Add students in the Students tab before publishing.
+                </p>
+              )}
+            </div>
+          ) : platform ? (
             <p>Audience follows the plans and academic eligibility in the Access tab.</p>
           ) : (
             <label className="grid gap-1 font-semibold" htmlFor={modeId}>
@@ -161,16 +180,16 @@ export function PublishAudienceStep({
               </select>
             </label>
           )}
-          {mode === 'current' && !currentAudienceReady && (
+          {!fixedAudience && mode === 'current' && !currentAudienceReady && (
             <p className="text-text-muted">
-              Assign students, open self-enrolment, or choose batches and classes.
+              Assign students or choose batches and classes.
             </p>
           )}
-          {choosingGroups && (
+          {!fixedAudience && choosingGroups && (
             <>
               {!isMock && (
                 <p className="text-text-muted">
-                  This replaces existing assignments and closes self-enrolment for this exam.
+                  This replaces existing assignments for this exam.
                 </p>
               )}
               <ErrorNotice
@@ -223,7 +242,7 @@ export function PublishAudienceStep({
             </>
           )}
         </div>
-        {choosingGroups && (
+        {!fixedAudience && choosingGroups && (
           <div className="flex min-h-0 min-w-0 flex-col gap-3 border-t border-border pt-4 lg:border-t-0 lg:border-l lg:pt-0 lg:pl-6">
             <h3 className="font-semibold">Students</h3>
             {haveOptions && !haveGroups && (
@@ -276,9 +295,11 @@ export function PublishAudienceStep({
           type="button"
           className={button('primary')}
           disabled={!ready || !audienceReady || busy}
-          onClick={() =>
-            onPublish(choosingGroups ? { mode, ...groups, excludedStudentIds } : { mode })
-          }
+          onClick={() => onPublish(fixedAudience
+            ? { mode: 'current' }
+            : choosingGroups
+              ? { mode, ...groups, excludedStudentIds }
+              : { mode })}
         >
           {busy ? 'Publishing…' : isMock ? 'Publish mock exam' : 'Publish exam'}
         </button>

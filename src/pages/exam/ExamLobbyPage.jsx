@@ -7,6 +7,7 @@ import { Spinner } from '../../components/Spinner.jsx';
 import { SquareClock } from '../../components/SquareIcons.jsx';
 import { useMyExams } from '../../features/attempts/queries.js';
 import { PaperThumbnail } from '../../features/exams/PaperThumbnail.jsx';
+import { ExamCardCountdown } from '../../features/exams/ExamCardCountdown.jsx';
 import { formatDateTime, formatDuration } from '../../lib/format.js';
 import {
   badge,
@@ -48,10 +49,10 @@ export function ExamLobbyPage() {
           <EmptyState
             icon={ClipboardList}
             title="No exams yet"
-            description="Assigned exams and enrolled mocks appear here. Use Practice & apply to request a seat or enrol in practice papers."
+            description="Assigned exams and enrolled mocks appear here. Browse mock practice papers in the Mock catalog."
             action={
               <Link to="/exam/catalog" className={button('primary')}>
-                Practice &amp; apply
+                Mock catalog
               </Link>
             }
           />
@@ -150,6 +151,7 @@ function ExamCard({ exam }) {
             </>
           ) : null}
         </p>
+        {!isMock && <ExamCardCountdown scheduleStart={exam.scheduleStart} scheduleEnd={exam.scheduleEnd} completed={finished} />}
       </div>
       <div className="flex flex-wrap gap-2">
         {exam.canPreview && (

@@ -2,7 +2,7 @@ import { ExamCameraPreview } from '../../features/attempts/ExamCameraPreview.jsx
 import { RichText } from '../../components/RichText.jsx';
 import { AlertTriangle, Flag, X } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { useBlocker, useNavigate, useParams } from 'react-router';
+import { useBlocker, useLocation, useNavigate, useParams } from 'react-router';
 
 import { useBreadcrumbTitle } from '../../layout/breadcrumb-title.js';
 import { EXAM_CAMERA_PREVIEW_ENABLED, EXAM_LOCKDOWN_ENABLED } from '../../config/feature-flags.js';
@@ -28,14 +28,16 @@ const DEFAULT_WARNING_LIMIT = 3;
 
 export function ExamAttemptPage() {
   const { attemptId } = useParams();
+  const direct = useLocation().pathname.startsWith('/direct-attempts/');
+  const directToken = direct ? sessionStorage.getItem(`ems.direct-attempt.${attemptId}`) : null;
   const navigate = useNavigate();
   const toast = useToast();
-  const paperQuery = useAttemptPaper(attemptId);
+  const paperQuery = useAttemptPaper(attemptId, { directToken });
   const paper = paperQuery.data;
   useBreadcrumbTitle(paper?.title);
 
-  const submit = useSubmitAttempt(attemptId);
-  const recordWarning = useRecordIntegrityWarning(attemptId);
+  const submit = useSubmitAttempt(attemptId, directToken);
+  const recordWarning = useRecordIntegrityWarning(attemptId, directToken);
   const [confirmSubmit, setConfirmSubmit] = useState(false);
   const [autoSubmitting, setAutoSubmitting] = useState(false);
   const [allowNavigation, setAllowNavigation] = useState(false);
@@ -55,15 +57,16 @@ export function ExamAttemptPage() {
       if (lockedOut || allowNavigation) return;
       if (status?.status === 'submitted' || status?.status === 'graded') {
         setAllowNavigation(true);
-        navigate(`/exam/attempts/${attemptId}/done`, { replace: true });
+        navigate(`${direct ? '/direct-attempts' : '/exam/attempts'}/${attemptId}/done`, { replace: true });
       }
     },
-    [allowNavigation, attemptId, lockedOut, navigate],
+    [allowNavigation, attemptId, direct, lockedOut, navigate],
   );
 
   const heartbeat = useAttemptHeartbeat(attemptId, {
     enabled: paper?.status === 'in_progress' && !lockedOut,
     onStatus,
+    directToken,
   });
 
   const accessError = heartbeat.error?.code === 'PAPER_ACCESS_REVOKED' ? heartbeat.error : null;
@@ -95,6 +98,7 @@ export function ExamAttemptPage() {
     initialAnswers: seedAnswers,
     enabled: inProgress,
     ready: Boolean(paper),
+    directToken,
   });
 
   const finish = useCallback(
@@ -129,7 +133,7 @@ export function ExamAttemptPage() {
         }
 
         if (EXAM_LOCKDOWN_ENABLED) await lockdownRef.current?.exitFullscreen?.();
-        navigate(`/exam/attempts/${attemptId}/done`, { replace: true });
+        navigate(`${direct ? '/direct-attempts' : '/exam/attempts'}/${attemptId}/done`, { replace: true });
       } catch (caught) {
         submittingRef.current = false;
         autoSubmitStarted.current = false;
@@ -153,7 +157,7 @@ export function ExamAttemptPage() {
         );
       }
     },
-    [attemptId, discardDraft, flushNow, navigate, submit, toast],
+    [attemptId, direct, discardDraft, flushNow, navigate, submit, toast],
   );
 
   const onExpire = useCallback(() => {
@@ -254,9 +258,9 @@ export function ExamAttemptPage() {
     if (lockedOut || allowNavigation) return;
     if (paper.status === 'submitted' || paper.status === 'graded') {
       setAllowNavigation(true);
-      navigate(`/exam/attempts/${attemptId}/done`, { replace: true });
+      navigate(`${direct ? '/direct-attempts' : '/exam/attempts'}/${attemptId}/done`, { replace: true });
     }
-  }, [paper, attemptId, navigate, lockedOut, allowNavigation]);
+  }, [paper, attemptId, direct, navigate, lockedOut, allowNavigation]);
 
   // If the paper loads already past serverEndAt, finalize immediately.
   useEffect(() => {
@@ -340,7 +344,7 @@ export function ExamAttemptPage() {
           onDismissWarning={!lockdown.needsFullscreen ? () => setExitWarningOpen(false) : undefined}
           onViewSummary={() => {
             setAllowNavigation(true);
-            navigate(`/exam/attempts/${attemptId}/done`, { replace: true });
+            navigate(`${direct ? '/direct-attempts' : '/exam/attempts'}/${attemptId}/done`, { replace: true });
           }}
         />
       ) : null}

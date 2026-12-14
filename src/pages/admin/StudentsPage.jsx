@@ -1,7 +1,7 @@
 import { DateRangeFilter } from '../../components/DateRangeFilter.jsx';
 import { DATE_OPTIONS, readDateRange } from '../../lib/date-range.js';
 import { readPageSize } from '../../lib/pagination.js';
-import { Plus, Search } from 'lucide-react';
+import { ChevronDown, Plus, Search } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router';
 
@@ -9,6 +9,7 @@ import { ErrorNotice } from '../../components/ErrorNotice.jsx';
 import { Pagination } from '../../components/Pagination.jsx';
 import { Spinner } from '../../components/Spinner.jsx';
 import { CreateStudentDialog } from '../../features/admin/CreateStudentDialog.jsx';
+import { BulkStudentUploadDialog } from '../../features/admin/BulkStudentUploadDialog.jsx';
 import { useClassCatalog, useOrgBatches, useUsers } from '../../features/admin/queries.js';
 import { UsersTable } from '../../features/admin/UsersTable.jsx';
 import {
@@ -53,6 +54,8 @@ export function StudentsPage() {
   const unassigned = params.get('unassignedBatch') === 'true';
   const classId = params.get('classId') ?? '';
   const creating = params.get('create') === '1';
+  const bulkCreating = params.get('bulk') === '1';
+  const [addMenu, setAddMenu] = useState(false);
 
   const [search, setSearch] = useState(params.get('q') ?? '');
   const debounced = useDebouncedValue(search.trim(), 300);
@@ -106,14 +109,42 @@ export function StudentsPage() {
             Accounts and batches used for exam assignment. Students take exams in a separate app.
           </p>
         </div>
-        <button
-          type="button"
-          className={cn(button('primary'), 'max-sm:h-11 max-sm:w-full')}
-          onClick={() => update({ create: 1 })}
-        >
-          <Plus size={18} aria-hidden="true" />
-          Add student
-        </button>
+        <div className="relative max-sm:w-full">
+          <button
+            type="button"
+            className={cn(button('primary'), 'max-sm:h-11 max-sm:w-full')}
+            aria-expanded={addMenu}
+            onClick={() => setAddMenu((open) => !open)}
+          >
+            <Plus size={18} aria-hidden="true" />
+            Add student
+            <ChevronDown size={16} aria-hidden="true" />
+          </button>
+          {addMenu && (
+            <div className="absolute right-0 z-20 mt-1 min-w-48 border border-border bg-surface p-1 shadow-lg max-sm:left-0">
+              <button
+                type="button"
+                className="w-full px-3 py-2 text-left hover:bg-surface-muted"
+                onClick={() => {
+                  setAddMenu(false);
+                  update({ create: 1 });
+                }}
+              >
+                Add one student
+              </button>
+              <button
+                type="button"
+                className="w-full px-3 py-2 text-left hover:bg-surface-muted"
+                onClick={() => {
+                  setAddMenu(false);
+                  update({ bulk: 1 });
+                }}
+              >
+                Bulk upload
+              </button>
+            </div>
+          )}
+        </div>
       </header>
 
       <DateRangeFilter
@@ -223,6 +254,10 @@ export function StudentsPage() {
         open={creating}
         onClose={() => update({ create: '' })}
         onCreated={(student) => navigate(`/admin/students/${student.id}`)}
+      />
+      <BulkStudentUploadDialog
+        open={bulkCreating}
+        onClose={() => update({ bulk: '' })}
       />
     </div>
   );

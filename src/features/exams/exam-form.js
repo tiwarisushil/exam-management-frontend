@@ -60,7 +60,7 @@ export function emptyExamForm(now = new Date()) {
   const end = new Date(start.getTime() + 2 * 3_600_000);
 
   return updateExamWindow(
-    { ...emptyMockExamForm(), settings: { ...DEFAULT_SETTINGS } },
+    { ...emptyMockExamForm(), settings: { ...DEFAULT_SETTINGS }, accessMode: 'platform' },
     { scheduleStart: toLocalInput(start), scheduleEnd: toLocalInput(end) },
   );
 }
@@ -74,6 +74,7 @@ export function examFormFromExam(exam, { scheduled = true } = {}) {
   if (!scheduled) delete settings.graceSeconds;
   return {
     title: exam.title,
+    accessMode: exam.accessMode ?? 'platform',
     description: sanitizeRichText(exam.description).html,
     subjectIds: exam.subjectIds.map((subject) => subject.id ?? subject),
     subjectQuestionCounts: Object.fromEntries(
@@ -169,6 +170,21 @@ export function examPayloadFromForm(form) {
     }),
     durationMinutes: Number(form.durationMinutes),
     settings: { ...settings, ...(scheduled && { graceSeconds: Number(graceSeconds) }) },
+    ...(scheduled && { accessMode: form.accessMode ?? 'platform' }),
+    markingScheme: form.markingScheme ?? 'section',
+    ...(form.markingScheme === 'paper'
+      ? {
+          marksPerQuestion: Number(form.marksPerQuestion ?? 1),
+          negativeMarksPerQuestion: Number(form.negativeMarksPerQuestion ?? 0),
+        }
+      : {
+          sections: (form.markingSections ?? [newSection(0)]).map((section) => ({
+            title: section.title,
+            marksPerQuestion: Number(section.marksPerQuestion ?? 1),
+            negativeMarksPerQuestion: Number(section.negativeMarksPerQuestion ?? 0),
+            questions: [],
+          })),
+        }),
   };
 }
 

@@ -6,30 +6,28 @@ import {
   FileText,
   Megaphone,
   Rocket,
-  Send,
   Settings2,
   Trash2,
   Undo2,
   Users,
 } from 'lucide-react';
-import { useRef, useState } from 'react';
+import { useState } from 'react';
 import { useNavigate, useParams, useSearchParams } from 'react-router';
 
 import { useBreadcrumbTitle } from '../../layout/breadcrumb-title.js';
 import { PERMISSIONS, useAuth } from '../../auth/useAuth.js';
 import { PublishedAudiencePanel } from '../../features/exams/PublishedAudiencePanel.jsx';
-import { PublishAudienceStep } from '../../features/exams/PublishAudienceStep.jsx';
 import { ConfirmDialog } from '../../components/ConfirmDialog.jsx';
 import { PaperThumbnailEditor } from '../../features/exams/PaperThumbnailEditor.jsx';
 import { useThumbnailSelection } from '../../features/exams/useThumbnailSelection.js';
 import { DetailEditToggle } from '../../components/DetailEditToggle.jsx';
 import { EmptyState } from '../../components/EmptyState.jsx';
+import { ErrorNotice } from '../../components/ErrorNotice.jsx';
 import { FullPageState } from '../../components/FullPageState.jsx';
 import { StatusBadge } from '../../components/StatusBadge.jsx';
 import { Tabs } from '../../components/Tabs.jsx';
 import { useToast } from '../../components/useToast.js';
 import { useClassCatalog, useSubjectCatalog } from '../../features/admin/queries.js';
-import { ApplicationsPanel } from '../../features/exams/ApplicationsPanel.jsx';
 import { AssignmentsPanel } from '../../features/exams/AssignmentsPanel.jsx';
 import { ExamDetailsForm } from '../../features/exams/ExamDetailsForm.jsx';
 import {
@@ -49,6 +47,7 @@ import {
   useUpdateExam,
 } from '../../features/exams/queries.js';
 import { formatDateTime, formatDuration, pluralize } from '../../lib/format.js';
+import { slug } from '../../config/organisation.js';
 import {
   button,
   card,
@@ -66,7 +65,7 @@ import {
   tone,
 } from '../../lib/ui.js';
 
-const TAB_VALUES = ['details', 'paper', 'students', 'applications', 'publish', 'results'];
+const TAB_VALUES = ['details', 'paper', 'students', 'publish', 'results'];
 
 export function ExamDetailPage() {
   const { id } = useParams();
@@ -112,12 +111,6 @@ function ExamWorkspace({ exam, assignments }) {
       badge: tab === 'paper' ? undefined : exam.questionCount,
     },
     { value: 'students', label: 'Students', icon: Users, badge: assignments.reachableStudents },
-    {
-      value: 'applications',
-      label: 'Self-enrol',
-      icon: Send,
-      badge: exam.applicationsOpen ? 'Open' : undefined,
-    },
     {
       value: 'publish',
       label: isDraft ? 'Publish' : 'Published',
@@ -205,13 +198,9 @@ function ExamWorkspace({ exam, assignments }) {
           canEdit={exam.status !== 'archived' && !windowClosed}
         />
       </div>
-      <div hidden={tab !== 'applications'}>
-        <ApplicationsPanel exam={exam} />
-      </div>
       <div hidden={tab !== 'publish'}>
         <PublishPanel
           exam={exam}
-          assignedBatches={assignments.data?.batches}
           goTo={(value) => setParams({ tab: value }, { replace: true })}
         />
       </div>
@@ -324,33 +313,33 @@ const CHECK_TARGETS = {
   SUBJECT_QUESTION_TARGETS: 'paper',
   HAS_QUESTIONS: 'paper',
   QUESTIONS_AVAILABLE: 'paper',
-  HAS_STUDENTS: 'applications',
+  HAS_STUDENTS: 'students',
   STARTS_IN_FUTURE: 'details',
   DURATION_FITS: 'details',
 };
 
-function PublishPanel({ exam, assignedBatches, goTo }) {
+function PublishPanel({ exam, goTo }) {
   const { can } = useAuth();
   const toast = useToast();
   const publish = usePublishExam(exam.id);
   const replaceThumbnail = useReplaceExamThumbnail(exam.id);
   const unpublish = useUnpublishExam(exam.id);
   const [view, setView] = useState(null);
-  const restoreReviewFocus = useRef(false);
   const thumbnail = useThumbnailSelection();
   const hasThumbnail = !thumbnail.error && Boolean(thumbnail.file || exam.thumbnailUrl);
+  const directUrl = exam.directLinkToken
+    && new Date(exam.scheduleEnd) > new Date()
+    ? `${window.location.origin}/${slug}/direct-exam/${exam.directLinkToken}`
+    : '';
 
   const isDraft = exam.status === 'draft';
   const started = new Date(exam.scheduleStart) <= new Date();
   const canPublish = can(PERMISSIONS.EXAM_PUBLISH);
 
-  const readyForAudience =
-    canPublish &&
-    hasThumbnail &&
-    exam.readiness.checks.every(({ code, passed }) => code === 'HAS_STUDENTS' || passed);
+  const readyToPublish = canPublish && hasThumbnail && exam.readiness.ready;
 
-  function publishPaper(audience) {
-    publish.mutate({ thumbnail: thumbnail.file, audience }, {
+  function publishPaper() {
+    publish.mutate({ thumbnail: thumbnail.file, audience: { mode: 'current' } }, {
       onSuccess: (result) => {
         if (thumbnail.file && !result.thumbnailUrl) {
           toast.error('Exam published without a thumbnail', 'Add the image from the Published tab.');
@@ -383,25 +372,6 @@ function PublishPanel({ exam, assignedBatches, goTo }) {
     }
   }
 
-  if (isDraft && canPublish && view === 'audience') {
-    return (
-      <PublishAudienceStep
-        paper={exam}
-        assignedBatches={assignedBatches?.map(({ batch }) => batch)}
-        currentAudienceReady={exam.readiness.ready}
-        description={`${pluralize(exam.questionCount, 'question')}, ${exam.totalMarks} marks. Publishing freezes the paper until you unpublish.`}
-        ready={readyForAudience}
-        busy={publish.isPending}
-        error={publish.error}
-        onPublish={publishPaper}
-        onBack={() => {
-          restoreReviewFocus.current = true;
-          setView(null);
-        }}
-      />
-    );
-  }
-
   return (
     <section className={card} aria-labelledby="publish-heading">
       <h2 id="publish-heading" className={sectionTitle}>
@@ -414,8 +384,7 @@ function PublishPanel({ exam, assignedBatches, goTo }) {
           {isDraft ? (
             <>
               <p className={cn(muted, small)}>
-                Choose batches and classes when you publish, or use the assignments and
-                self-enrolment settings already saved for this exam.
+                The saved assignments in the Students tab determine who can take this exam.
               </p>
               <ul className="flex flex-col gap-2">
                 {exam.readiness.checks.map((check) => (
@@ -435,7 +404,7 @@ function PublishPanel({ exam, assignedBatches, goTo }) {
                     )}
                     <span>
                       {check.code === 'HAS_STUDENTS' && !check.passed
-                        ? 'Choose an audience when publishing or set up self-enrolment'
+                        ? 'Assign students in the Students tab'
                         : check.label}
                     </span>
                     {!check.passed && (
@@ -467,6 +436,23 @@ function PublishPanel({ exam, assignedBatches, goTo }) {
                   <dd>{formatDateTime(exam.scheduleStart)}</dd>
                 </div>
               </dl>
+              {exam.accessMode === 'direct_link' && canPublish && directUrl && (
+                <div className="flex flex-wrap items-center gap-2 border border-border p-3">
+                  <div className="min-w-0 flex-1">
+                    <p className="font-semibold">Direct exam link</p>
+                    <p className={cn(muted, small, 'break-all')}>{directUrl}</p>
+                    <p className={cn(muted, small)}>This link stops working when the exam window closes.</p>
+                  </div>
+                  <button type="button" className={button('secondary')} onClick={async () => {
+                    try {
+                      await navigator.clipboard.writeText(directUrl);
+                      toast.success('Exam link copied');
+                    } catch {
+                      toast.error('Could not copy link', 'Select the link and copy it manually.');
+                    }
+                  }}>Copy link</button>
+                </div>
+              )}
               <div className={rowBetween}>
                 <span className={cn(muted, small)}>
                   {started
@@ -497,24 +483,20 @@ function PublishPanel({ exam, assignedBatches, goTo }) {
         />
       </div>
 
+      <ErrorNotice error={publish.error} title="Could not publish exam" />
+
       {isDraft && (
         <div className={rowEnd}>
           <button
             type="button"
-            ref={(element) => {
-              if (element && restoreReviewFocus.current) {
-                restoreReviewFocus.current = false;
-                element.focus();
-              }
-            }}
             className={button('primary')}
             onClick={() => {
               publish.reset();
-              setView('audience');
+              publishPaper();
             }}
-            disabled={!readyForAudience || publish.isPending}
+            disabled={!readyToPublish || publish.isPending}
           >
-            Choose audience
+            {publish.isPending ? 'Publishing…' : 'Publish exam'}
           </button>
         </div>
       )}

@@ -228,6 +228,13 @@ export function useCreateUser() {
   );
 }
 
+export function useBulkCreateStudents() {
+  return useAdminMutation(
+    async (payload) => (await userApi.bulkCreateStudents(payload)).data,
+    [userKeys.all, ['batches'], ['exams', 'batches']],
+  );
+}
+
 export function useUpdateUser(id) {
   return useAdminMutation(
     async (payload) => (await userApi.update(id, payload)).data,

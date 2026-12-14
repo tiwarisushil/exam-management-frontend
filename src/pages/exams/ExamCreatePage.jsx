@@ -5,9 +5,12 @@ import { FullPageState } from '../../components/FullPageState.jsx';
 import { useToast } from '../../components/useToast.js';
 import { useClassCatalog, useSubjectCatalog } from '../../features/admin/queries.js';
 import { ExamDetailsForm } from '../../features/exams/ExamDetailsForm.jsx';
+import { MarkingRulesFields } from '../../features/exams/MarkingRulesFields.jsx';
 import {
+  newSection,
   emptyExamForm,
   examPayloadFromForm,
+  validatePaper,
   validateExamForm,
 } from '../../features/exams/exam-form.js';
 import { useCreateExam } from '../../features/exams/queries.js';
@@ -31,6 +34,12 @@ export function ExamCreatePage() {
   const create = useCreateExam();
 
   const [form, setForm] = useState(emptyExamForm);
+  const [paper, setPaper] = useState(() => ({
+    markingScheme: 'section',
+    marksPerQuestion: '1',
+    negativeMarksPerQuestion: '0',
+    sections: [newSection(0)],
+  }));
   const [errors, setErrors] = useState({});
   const [formError, setFormError] = useState(null);
 
@@ -39,14 +48,21 @@ export function ExamCreatePage() {
   async function submit(event) {
     event.preventDefault();
     const found = validateExamForm(form);
+    const markingErrors = validatePaper(paper);
     setErrors(found);
-    if (Object.keys(found).length > 0) {
+    if (Object.keys(found).length > 0 || Object.keys(markingErrors).length > 0) {
       setFormError('Fix the highlighted fields.');
       return;
     }
 
     try {
-      const exam = await create.mutateAsync(examPayloadFromForm(form));
+      const exam = await create.mutateAsync(examPayloadFromForm({
+        ...form,
+        markingScheme: paper.markingScheme,
+        marksPerQuestion: paper.marksPerQuestion,
+        negativeMarksPerQuestion: paper.negativeMarksPerQuestion,
+        markingSections: paper.sections,
+      }));
       toast.success('Draft exam created', 'Next, choose the questions for its paper.');
       navigate(`/exams/${exam.id}?tab=paper`, { replace: true });
     } catch (error) {
@@ -76,6 +92,14 @@ export function ExamCreatePage() {
           errors={errors}
           subjects={subjects.data ?? []}
           classes={classes.data ?? []}
+        />
+
+        <MarkingRulesFields
+          draft={paper}
+          setDraft={setPaper}
+          saving={create.isPending}
+          dirty
+          showActions={false}
         />
 
         <div className={rowBetween}>

@@ -64,11 +64,11 @@ const staffRoutes = [
   ['/profile', 'Profile'],
 ];
 
-function learnerRoutes(individual) {
+function learnerRoutes() {
   return [
     ['/exam', 'Home'],
     ['/exam/exams', 'My papers'],
-    ['/exam/catalog', individual ? 'Mock catalog' : 'Practice & apply'],
+    ['/exam/catalog', 'Mock catalog'],
     ['/exam/practice/new', 'Build a practice mock', '/exam/catalog'],
     ['/exam/practice/:id/paper', 'Practice paper', '/exam/exams'],
     ['/exam/academic-profile', 'Academic profile'],
@@ -106,7 +106,7 @@ export function buildBreadcrumbs({
   const routes = {
     platform: platformRoutes,
     staff: staffRoutes,
-    learner: learnerRoutes(individual),
+    learner: learnerRoutes(),
     auth: authRoutes,
   }[area];
   const home = homePath ?? (area === 'learner' ? '/exam' : '/');

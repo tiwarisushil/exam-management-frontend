@@ -1,4 +1,4 @@
-import { ClipboardList, GraduationCap, Send } from 'lucide-react';
+import { GraduationCap } from 'lucide-react';
 import { Link } from 'react-router';
 
 import { isIndividual } from '../../config/organisation.js';
@@ -8,11 +8,7 @@ import { CatalogPaperCard } from '../../features/exams/CatalogPaperCard.jsx';
 import { ErrorNotice } from '../../components/ErrorNotice.jsx';
 import { Spinner } from '../../components/Spinner.jsx';
 import { useToast } from '../../components/useToast.js';
-import {
-  useApplyToExam,
-  useEnrolMockExam,
-  useExamCatalog,
-} from '../../features/attempts/queries.js';
+import { useEnrolMockExam, useExamCatalog } from '../../features/attempts/queries.js';
 import {
   badge,
   button,
@@ -29,23 +25,9 @@ import {
 export function ExamCatalogPage() {
   const toast = useToast();
   const catalog = useExamCatalog();
-  const apply = useApplyToExam();
   const enrol = useEnrolMockExam();
 
-  const exams = catalog.data?.exams ?? [];
   const mocks = catalog.data?.mocks ?? [];
-
-  async function handleApply(examId) {
-    try {
-      await apply.mutateAsync({ examId });
-      toast.success('Enrolled', 'You can open the exam from My papers when the window starts.');
-    } catch (error) {
-      toast.error(
-        'Could not enrol',
-        error instanceof ApiError ? error.message : 'Try again in a moment.',
-      );
-    }
-  }
 
   async function handleEnrol(mockExamId) {
     try {
@@ -63,11 +45,11 @@ export function ExamCatalogPage() {
     <div className={page}>
       <header className={pageHead}>
         <div>
-          <h1 className={pageTitle}>{isIndividual ? 'Mock catalog' : 'Practice & apply'}</h1>
+          <h1 className={pageTitle}>Mock catalog</h1>
           <p className={pageSubtitle}>
             {isIndividual
               ? 'Take a Super Admin mock or build a practice paper using topics you choose.'
-              : 'Enrol in open exams or mock practice papers. Find your papers under My papers.'}
+              : 'Enrol in mock practice papers. Assigned exams appear under My papers.'}
           </p>
         </div>
         {isIndividual && (
@@ -89,51 +71,6 @@ export function ExamCatalogPage() {
         </div>
       ) : (
         <>
-          {!isIndividual && (
-            <section className="flex flex-col gap-3">
-              <h2 className="text-[15px] font-semibold tracking-[-0.02em]">Scheduled exams</h2>
-              {exams.length === 0 ? (
-                <div className={card}>
-                  <EmptyState
-                    icon={ClipboardList}
-                    title="No open exams"
-                    description="When staff open self-enrolment on a published exam, it will show up here."
-                  />
-                </div>
-              ) : (
-                <ul className={paperGrid}>
-                  {exams.map((exam) => (
-                    <li key={exam.id} className="min-w-0">
-                      <CatalogPaperCard
-                        paper={exam}
-                        actions={
-                          exam.assigned ? (
-                            <>
-                              <span className={cn(badge, tone.green)}>Enrolled</span>
-                              <Link to={`/exam/${exam.id}`} className={button('primary', 'sm')}>
-                                Open gate
-                              </Link>
-                            </>
-                          ) : (
-                            <button
-                              type="button"
-                              className={button('primary', 'sm')}
-                              disabled={!exam.canApply || apply.isPending}
-                              onClick={() => handleApply(exam.id)}
-                            >
-                              <Send size={14} aria-hidden="true" />
-                              Enrol
-                            </button>
-                          )
-                        }
-                      />
-                    </li>
-                  ))}
-                </ul>
-              )}
-            </section>
-          )}
-
           <section className="flex flex-col gap-3">
             <h2 className="text-[15px] font-semibold tracking-[-0.02em]">Mock exams</h2>
             {mocks.length === 0 ? (

@@ -90,6 +90,9 @@ function AccountDetail({ account, listPath, role }) {
   const [fullName, setFullName] = useState(account.fullName);
   const [batch, setBatch] = useState(account.batch ?? '');
   const [classIds, setClassIds] = useState(() => account.classes?.map(({ id }) => id) ?? []);
+  const [registrationNumber, setRegistrationNumber] = useState(account.registrationNumber ?? '');
+  const [dateOfBirth, setDateOfBirth] = useState('');
+  const [clearDateOfBirth, setClearDateOfBirth] = useState(false);
   const [newBatch, setNewBatch] = useState('');
   const [confirm, setConfirm] = useState(null);
   const [newPassword, setNewPassword] = useState(null);
@@ -102,11 +105,16 @@ function AccountDetail({ account, listPath, role }) {
     role === 'student' &&
     (classIds.length !== currentClasses.length ||
       classIds.some((id) => !currentClasses.includes(id)));
+  const registrationChanged = role === 'student' && registrationNumber.trim() !== (account.registrationNumber ?? '');
+  const directIdentityChanged = registrationChanged || Boolean(dateOfBirth) || clearDateOfBirth;
 
   function cancelEditing() {
     setFullName(account.fullName);
     setBatch(account.batch ?? '');
     setClassIds(currentClasses);
+    setRegistrationNumber(account.registrationNumber ?? '');
+    setDateOfBirth('');
+    setClearDateOfBirth(false);
     setNewBatch('');
     setEditing(false);
   }
@@ -116,6 +124,9 @@ function AccountDetail({ account, listPath, role }) {
     if (nameChanged) payload.fullName = fullName.trim();
     if (batchChanged) payload.batch = resolvedBatch;
     if (classesChanged) payload.classes = classIds;
+    if (registrationChanged) payload.registrationNumber = registrationNumber.trim() || null;
+    if (dateOfBirth) payload.dateOfBirth = dateOfBirth;
+    if (clearDateOfBirth) payload.dateOfBirth = null;
 
     try {
       await update.mutateAsync(payload);
@@ -207,7 +218,10 @@ function AccountDetail({ account, listPath, role }) {
         </span>
         <div className="flex min-w-0 flex-col gap-0.5">
           <p className="text-lg font-[650]">{account.fullName}</p>
-          <p className={muted}>{account.email}</p>
+          <p className={muted}>{account.email || 'Direct-link account · no platform sign-in'}</p>
+          {role === 'student' && account.registrationNumber && (
+            <p className={muted}>Registration number {account.registrationNumber}</p>
+          )}
           <p className="mt-1.5 flex flex-wrap items-center gap-x-3.5 gap-y-1.5">
             <span className="inline-flex items-center bg-hero px-[9px] py-0.5 text-[11px] font-semibold whitespace-nowrap text-hero-text">
               {ROLE_LABELS[account.role] ?? account.role}
@@ -250,6 +264,16 @@ function AccountDetail({ account, listPath, role }) {
 
           {role === 'student' && (
             <>
+              <Field label="Registration number" optional>
+                {(props) => <input {...props} className={input} value={registrationNumber} onChange={(event) => setRegistrationNumber(event.target.value)} maxLength={40} />}
+              </Field>
+              <Field label="Date of birth" optional hint={account.hasDateOfBirth ? 'A date of birth is already saved. Leave blank to keep it.' : 'Used to verify direct-link exams.'}>
+                {(props) => <input {...props} className={input} type="date" value={dateOfBirth} onChange={(event) => { setDateOfBirth(event.target.value); setClearDateOfBirth(false); }} />}
+              </Field>
+              {account.hasDateOfBirth && <label className="flex items-center gap-2 text-sm">
+                <input type="checkbox" checked={clearDateOfBirth} onChange={(event) => { setClearDateOfBirth(event.target.checked); setDateOfBirth(''); }} />
+                Clear saved date of birth
+              </label>}
               <Field
                 label="Batch"
                 hint="Restricted batches are available when the student has a matching Class/Course."
@@ -316,7 +340,7 @@ function AccountDetail({ account, listPath, role }) {
               onClick={saveDetails}
               disabled={
                 update.isPending ||
-                (!nameChanged && !batchChanged && !classesChanged) ||
+                (!nameChanged && !batchChanged && !classesChanged && !directIdentityChanged) ||
                 (batch === '__new' && !resolvedBatch) ||
                 fullName.trim().length < 2
               }

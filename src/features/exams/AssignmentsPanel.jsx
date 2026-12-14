@@ -1,7 +1,9 @@
 import { Check, Search, Users } from 'lucide-react';
+import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
 
 import { PERMISSIONS, useAuth } from '../../auth/useAuth.js';
+import { api } from '../../api/client.js';
 import { ChipSelect } from '../../components/ChipSelect.jsx';
 import { DetailEditToggle } from '../../components/DetailEditToggle.jsx';
 import { ErrorNotice } from '../../components/ErrorNotice.jsx';
@@ -33,6 +35,7 @@ import {
 } from '../../lib/ui.js';
 import { useDebouncedValue } from '../../lib/useDebouncedValue.js';
 import { useUsers } from '../admin/queries.js';
+import { AudienceStudentList } from './AudienceStudentList.jsx';
 import { useAssignableBatches, useSetExamAssignments } from './queries.js';
 
 /** Batches for most cases, plus individual students for admins (who can list accounts). */
@@ -51,10 +54,22 @@ export function AssignmentsPanel({ exam, assignments, canEdit = false, editable 
   const [students, setStudents] = useState(
     () => new Map(assignments.students.map((student) => [student.id, student])),
   );
+  const [excludedStudentIds, setExcludedStudentIds] = useState(
+    () => new Set(assignments.excludedStudentIds ?? []),
+  );
+  const batchRoster = useQuery({
+    queryKey: ['exams', exam.id, 'assignment-roster', selectedBatches],
+    queryFn: async () => (await api.post('/exams/audience-students', {
+      batches: selectedBatches,
+      classIds: [],
+    })).data,
+    enabled: isEditing && selectedBatches.length > 0,
+  });
 
   function cancelEditing() {
     setSelectedBatches(assignments.batches.map((entry) => entry.batch));
     setStudents(new Map(assignments.students.map((student) => [student.id, student])));
+    setExcludedStudentIds(new Set(assignments.excludedStudentIds ?? []));
     setEditing(false);
   }
 
@@ -71,7 +86,20 @@ export function AssignmentsPanel({ exam, assignments, canEdit = false, editable 
   const current = [[...selectedBatches].sort().join(), [...students.keys()].sort().join()].join(
     '|',
   );
-  const dirty = original !== current;
+  const originalExclusions = [...(assignments.excludedStudentIds ?? [])].sort().join();
+  const currentExclusions = [...excludedStudentIds].sort().join();
+  const dirty = original !== current || originalExclusions !== currentExclusions;
+  const currentReachedIds = new Set([
+    ...[...students.values()]
+      .filter((student) => student.status === 'active')
+      .map((student) => student.id),
+    ...(batchRoster.data ?? [])
+      .filter((student) => student.status === 'active')
+      .map((student) => student.id),
+  ]);
+  const currentReachedCount = [...currentReachedIds].filter(
+    (studentId) => !excludedStudentIds.has(studentId),
+  ).length;
 
   // Batches assigned earlier may since have emptied out; keep them visible so they can be removed.
   const batchOptions = [
@@ -90,6 +118,7 @@ export function AssignmentsPanel({ exam, assignments, canEdit = false, editable 
       const result = await save.mutateAsync({
         batches: selectedBatches,
         studentIds: [...students.keys()],
+        excludedStudentIds: [...excludedStudentIds],
       });
       toast.success(
         'Students assigned',
@@ -116,7 +145,10 @@ export function AssignmentsPanel({ exam, assignments, canEdit = false, editable 
         </h2>
         <div className="flex flex-wrap items-center gap-3">
           <span className="whitespace-nowrap text-text-muted">
-            <span className={strong}>{assignments.reachableStudents}</span> students reached
+            <span className={strong} aria-live="polite">
+              {isEditing ? currentReachedCount : assignments.reachableStudents}
+            </span>{' '}
+            students reached
           </span>
           <DetailEditToggle
             editing={editing}
@@ -133,8 +165,7 @@ export function AssignmentsPanel({ exam, assignments, canEdit = false, editable 
         </div>
       </div>
       <p className={cn(muted, small)}>
-        Optional for class/batch papers. Leave empty and open Self-enrol instead if any student may
-        join from the catalog.
+        Assign batches or individual students who may sit this exam.
       </p>
 
       <div className={field}>
@@ -167,6 +198,46 @@ export function AssignmentsPanel({ exam, assignments, canEdit = false, editable 
             admin to change those.
           </p>
         )
+      )}
+
+      {isEditing && selectedBatches.length > 0 && (
+        <div className={field}>
+          <span className={fieldLabel}>Students in selected batches</span>
+          <p className={cn(muted, small)}>
+            Ban individual students here while keeping the rest of their batch assigned.
+          </p>
+          <ErrorNotice error={batchRoster.error} title="Could not load batch students" />
+          {batchRoster.isPending ? (
+            <Spinner label="Loading selected batch students" />
+          ) : batchRoster.data?.length ? (
+            <AudienceStudentList
+              students={batchRoster.data.map((student) => ({
+                ...student,
+                banned: excludedStudentIds.has(student.id),
+              }))}
+              renderAction={(student) => {
+                const banned = excludedStudentIds.has(student.id);
+                return (
+                  <button
+                    type="button"
+                    className={button(banned ? 'secondary' : 'danger', 'sm')}
+                    disabled={save.isPending}
+                    onClick={() => setExcludedStudentIds((currentIds) => {
+                      const next = new Set(currentIds);
+                      if (banned) next.delete(student.id);
+                      else next.add(student.id);
+                      return next;
+                    })}
+                  >
+                    {banned ? 'Unban' : 'Ban'}
+                  </button>
+                );
+              }}
+            />
+          ) : (
+            <p className={cn(muted, small)}>No students found in the selected batches.</p>
+          )}
+        </div>
       )}
 
       {isEditing && (
