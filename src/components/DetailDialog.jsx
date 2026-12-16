@@ -1,8 +1,21 @@
 import { useEffect, useId, useRef } from 'react';
 import { X } from 'lucide-react';
-import { cardHead, cn, dialogLarge, dialogTitle, iconButtonSm } from '../lib/ui.js';
+import {
+  cardHead,
+  cn,
+  dialogExtraWide,
+  dialogLarge,
+  dialogTitle,
+  iconButtonSm,
+} from '../lib/ui.js';
 
-export function DetailDialog({ title, onClose, children }) {
+export function DetailDialog({
+  title,
+  onClose,
+  children,
+  containScroll = false,
+  extraWide = false,
+}) {
   const ref = useRef(null);
   const headingId = useId();
 
@@ -15,15 +28,18 @@ export function DetailDialog({ title, onClose, children }) {
   return (
     <dialog
       ref={ref}
-      className={dialogLarge}
+      className={cn(
+        extraWide ? dialogExtraWide : dialogLarge,
+        containScroll && 'flex-col overflow-hidden open:flex',
+      )}
       aria-labelledby={headingId}
       onCancel={(event) => {
         event.preventDefault();
         onClose();
       }}
     >
-      <div className="flex flex-col gap-4">
-        <div className={cardHead}>
+      <div className={cn('flex flex-col gap-4', containScroll && 'min-h-0')}>
+        <div className={cn(cardHead, containScroll && 'shrink-0')}>
           <h2 id={headingId} className={dialogTitle}>
             {title}
           </h2>

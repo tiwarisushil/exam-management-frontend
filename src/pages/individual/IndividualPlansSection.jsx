@@ -15,12 +15,12 @@ export function IndividualPlansSection() {
   const toast = useToast();
   const plans = useQuery(individualPlansQuery);
   const [draftPlanName, setDraftPlanName] = useState(null);
+  const [editing, setEditing] = useState(null);
+  const [limit, setLimit] = useState('');
   const planNameInput = useRef(null);
   const savePlan = useMutation({
-    mutationFn: ({ plan, name }) =>
-      plan
-        ? api.patch('/plans/' + plan._id, { available: !plan.available })
-        : api.post('/plans', { name }),
+    mutationFn: ({ plan, changes }) =>
+      plan ? api.patch('/plans/' + plan._id, changes) : api.post('/plans', changes),
     onSuccess: async (_result, { plan }) => {
       await Promise.all([
         client.invalidateQueries({ queryKey: individualPlansQuery.queryKey }),
@@ -31,13 +31,20 @@ export function IndividualPlansSection() {
   });
   const planName = draftPlanName?.trim() ?? '';
 
+  function openPlan(plan = null) {
+    savePlan.reset();
+    setEditing(plan);
+    setLimit(String(plan?.monthlyAiQuestionLimit ?? ''));
+    setDraftPlanName(plan?.name ?? '');
+  }
+
   return (
     <>
       <section className={card} aria-labelledby="individual-plans-title">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
             <h2 id="individual-plans-title" className={cardTitle}>
-              Individual plans
+              Individual Plans
             </h2>
             <p className="mt-0.5 text-sm text-text-muted">
               Plans control access to platform mocks that require a plan.
@@ -47,10 +54,7 @@ export function IndividualPlansSection() {
             type="button"
             className={button('primary')}
             disabled={savePlan.isPending}
-            onClick={() => {
-              savePlan.reset();
-              setDraftPlanName('');
-            }}
+            onClick={() => openPlan()}
           >
             <Plus size={18} aria-hidden="true" />
             Create individual plan
@@ -58,11 +62,11 @@ export function IndividualPlansSection() {
         </div>
         <ErrorNotice
           error={plans.error}
-          title="Could not load individual plans"
+          title="Could Not Load Individual Plans"
           onRetry={plans.refetch}
         />
-        {savePlan.variables?.plan && (
-          <ErrorNotice error={savePlan.error} title="Could not update the plan" />
+        {draftPlanName === null && savePlan.variables?.changes.available !== undefined && (
+          <ErrorNotice error={savePlan.error} title="Could Not Update the Plan" />
         )}
         {plans.isPending && <p role="status">Loading individual plans…</p>}
         {plans.data?.length === 0 && (
@@ -77,17 +81,33 @@ export function IndividualPlansSection() {
               >
                 <span className="flex flex-wrap items-center gap-2 font-medium">
                   {plan.name}
+                  <span className="text-sm font-normal text-text-muted">
+                    {plan.monthlyAiQuestionLimit ?? 'Unlimited'} AI questions per learner per month
+                  </span>
                   {!plan.available && <span className={tag}>Archived</span>}
                 </span>
-                <button
-                  type="button"
-                  className={button('secondary', 'sm')}
-                  aria-label={(plan.available ? 'Archive ' : 'Restore ') + plan.name}
-                  disabled={savePlan.isPending}
-                  onClick={() => savePlan.mutate({ plan })}
-                >
-                  {plan.available ? 'Archive' : 'Restore'}
-                </button>
+                <div className="flex gap-2">
+                  <button
+                    type="button"
+                    className={button('secondary', 'sm')}
+                    aria-label={'Edit ' + plan.name}
+                    disabled={savePlan.isPending}
+                    onClick={() => openPlan(plan)}
+                  >
+                    Edit
+                  </button>
+                  <button
+                    type="button"
+                    className={button('secondary', 'sm')}
+                    aria-label={(plan.available ? 'Archive ' : 'Restore ') + plan.name}
+                    disabled={savePlan.isPending}
+                    onClick={() =>
+                      savePlan.mutate({ plan, changes: { available: !plan.available } })
+                    }
+                  >
+                    {plan.available ? 'Archive' : 'Restore'}
+                  </button>
+                </div>
               </li>
             ))}
           </ul>
@@ -95,15 +115,30 @@ export function IndividualPlansSection() {
       </section>
       <FormDialog
         open={draftPlanName !== null}
-        title="Create individual plan"
+        title={editing ? 'Edit Individual Plan' : 'Create Individual Plan'}
         initialFocusRef={planNameInput}
-        submitLabel="Create individual plan"
-        submitDisabled={planName.length < 2}
+        submitLabel={editing ? 'Save changes' : 'Create individual plan'}
+        submitDisabled={
+          planName.length < 2 ||
+          (limit === '' && (!editing || editing.monthlyAiQuestionLimit != null)) ||
+          !Number.isInteger(Number(limit)) ||
+          Number(limit) < 0 ||
+          Number(limit) > 1000000
+        }
         busy={savePlan.isPending}
         error={savePlan.error?.message}
         onClose={() => setDraftPlanName(null)}
         onSubmit={() =>
-          savePlan.mutate({ name: planName }, { onSuccess: () => setDraftPlanName(null) })
+          savePlan.mutate(
+            {
+              plan: editing,
+              changes: {
+                name: planName,
+                ...(limit !== '' && { monthlyAiQuestionLimit: Number(limit) }),
+              },
+            },
+            { onSuccess: () => setDraftPlanName(null) },
+          )
         }
       >
         <Field label="Plan name" hint="Use 2 to 80 characters.">
@@ -117,6 +152,28 @@ export function IndividualPlansSection() {
               disabled={savePlan.isPending}
               required
               maxLength={80}
+            />
+          )}
+        </Field>
+        <Field
+          label="AI-generated questions per UTC month"
+          hint="Each learner can use this allowance for mock tests only. Each generated question counts once. Enter 0 to disable AI generation."
+        >
+          {(props) => (
+            <input
+              {...props}
+              className={input}
+              type="number"
+              required={!editing || editing.monthlyAiQuestionLimit != null}
+              placeholder={
+                editing && editing.monthlyAiQuestionLimit == null ? 'Unlimited' : undefined
+              }
+              min="0"
+              max="1000000"
+              step="1"
+              value={limit}
+              onChange={(event) => setLimit(event.target.value)}
+              disabled={savePlan.isPending}
             />
           )}
         </Field>

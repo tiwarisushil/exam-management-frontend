@@ -12,6 +12,7 @@ import { ErrorNotice } from '../../components/ErrorNotice.jsx';
 import { Field } from '../../components/Field.jsx';
 import { FullPageState } from '../../components/FullPageState.jsx';
 import { StatusBadge } from '../../components/StatusBadge.jsx';
+import { UserAvatar } from '../../components/UserAvatar.jsx';
 import { useToast } from '../../components/useToast.js';
 import { ROLE_LABELS } from '../../config/brand.js';
 import {
@@ -23,10 +24,18 @@ import {
   useUser,
   useUserSessions,
 } from '../../features/admin/queries.js';
-import { describeDevice, formatDate, formatRelativeDay, initials } from '../../lib/format.js';
+import {
+  teacherProfileChanges,
+  teacherProfileErrors,
+  teacherProfileValues,
+} from '../../features/admin/teacher-profile.js';
+import {
+  TeacherProfileFields,
+  TeacherProfileSummary,
+} from '../../features/admin/TeacherProfileFields.jsx';
+import { describeDevice, formatDate, formatRelativeDay } from '../../lib/format.js';
 import { generateTemporaryPassword } from '../../lib/password.js';
 import {
-  avatar,
   button,
   card,
   cn,
@@ -51,7 +60,7 @@ export function TeacherDetailPage() {
   const user = useUser(id);
   useBreadcrumbTitle(user.data?.fullName);
 
-  if (user.isPending) return <FullPageState loading title="Loading teacher" />;
+  if (user.isPending) return <FullPageState loading title="Loading Teacher" />;
 
   if (user.error) {
     return (
@@ -59,7 +68,7 @@ export function TeacherDetailPage() {
         <div className={card}>
           <EmptyState
             icon={UserX}
-            title={user.error.status === 404 ? 'Teacher not found' : 'Could not load this account'}
+            title={user.error.status === 404 ? 'Teacher Not Found' : 'Could Not Load This Account'}
             description={
               user.error.status === 404 ? 'The account may have been removed.' : user.error.message
             }
@@ -85,6 +94,9 @@ function TeacherDetail({ account }) {
 
   const [editing, setEditing] = useState(false);
   const [fullName, setFullName] = useState(account.fullName);
+  const [profile, setProfile] = useState(() => teacherProfileValues(account));
+  const [profileErrors, setProfileErrors] = useState({});
+  const [photoPending, setPhotoPending] = useState(false);
   const [subjectIds, setSubjectIds] = useState(
     (account.subjects ?? []).map((subject) => subject.id ?? subject),
   );
@@ -94,6 +106,9 @@ function TeacherDetail({ account }) {
 
   function resetDetails() {
     setFullName(account.fullName);
+    setProfile(teacherProfileValues(account));
+    setProfileErrors({});
+    setPhotoPending(false);
     setSubjectIds((account.subjects ?? []).map((subject) => subject.id ?? subject));
     setClassIds((account.classes ?? []).map((item) => item.id ?? item));
   }
@@ -113,6 +128,8 @@ function TeacherDetail({ account }) {
     .join();
   const subjectsChanged = [...subjectIds].sort().join() !== originalSubjects;
   const nameChanged = fullName.trim() !== account.fullName;
+  const profileChanges = isTeacher ? teacherProfileChanges(profile, account) : {};
+  const profileChanged = Object.keys(profileChanges).length > 0;
 
   const activeClassIds = new Set(
     (classes.data ?? []).filter((item) => item.isActive).map((item) => item.id),
@@ -124,7 +141,11 @@ function TeacherDetail({ account }) {
   const classesChanged = [...classIds].sort().join() !== originalClasses;
 
   async function saveDetails() {
-    const payload = {};
+    const errors = teacherProfileErrors(profile);
+    setProfileErrors(errors);
+    if (Object.keys(errors).length) return;
+
+    const payload = { ...profileChanges };
     if (nameChanged) payload.fullName = fullName.trim();
     // The API only accepts active subjects; archived ones cannot be authored in anyway.
     if (subjectsChanged)
@@ -141,6 +162,7 @@ function TeacherDetail({ account }) {
       );
       setEditing(false);
     } catch (error) {
+      setProfileErrors(error.fieldErrors ?? {});
       toast.error('Could not save changes', error.message);
     }
   }
@@ -170,6 +192,19 @@ function TeacherDetail({ account }) {
   }
 
   const disabled = account.status === 'disabled';
+  const nameField = (
+    <Field label="Full name" error={profileErrors.fullName}>
+      {(props) => (
+        <input
+          {...props}
+          className={input}
+          value={editing ? fullName : account.fullName}
+          onChange={(event) => setFullName(event.target.value)}
+          maxLength={120}
+        />
+      )}
+    </Field>
+  );
 
   // What the confirmation dialog says for each action; an empty object while it is closed.
   const copy =
@@ -186,7 +221,7 @@ function TeacherDetail({ account }) {
         label: 'Enable',
       },
       password: {
-        title: `Reset ${account.fullName}'s password?`,
+        title: `Reset ${account.fullName}'s Password?`,
         description:
           'A new temporary password is generated and shown once. Their current sessions end.',
         label: 'Reset password',
@@ -203,9 +238,7 @@ function TeacherDetail({ account }) {
   return (
     <div className={page}>
       <section className="flex flex-row items-center gap-[18px] border border-border bg-surface p-5">
-        <span className={avatar.xl} aria-hidden="true">
-          {initials(account.fullName)}
-        </span>
+        <UserAvatar name={account.fullName} photo={account.photo} />
         <div className="flex min-w-0 flex-col gap-0.5">
           <p className="text-lg font-[650]">{account.fullName}</p>
           <p className={muted}>{account.email}</p>
@@ -225,27 +258,45 @@ function TeacherDetail({ account }) {
       <section className={card} aria-labelledby="details-heading">
         <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
           <h2 id="details-heading" className={sectionTitle}>
-            Details and subjects
+            Details and Subjects
           </h2>
           <DetailEditToggle
             editing={editing}
-            onEdit={() => setEditing(true)}
+            onEdit={() => {
+              resetDetails();
+              setEditing(true);
+            }}
             onCancel={cancelEditing}
           />
         </div>
 
-        <fieldset className="flex flex-col gap-4 border-0 p-0" disabled={!editing}>
-          <Field label="Full name">
-            {(props) => (
-              <input
-                {...props}
-                className={input}
-                value={fullName}
-                onChange={(event) => setFullName(event.target.value)}
-                maxLength={120}
-              />
-            )}
-          </Field>
+        <fieldset
+          className="flex min-w-0 flex-col gap-4 border-0 p-0"
+          disabled={!editing || update.isPending}
+        >
+          {isTeacher && editing ? (
+            <TeacherProfileFields
+              name={fullName}
+              values={profile}
+              errors={profileErrors}
+              photoPending={photoPending}
+              setPhotoPending={setPhotoPending}
+              onChange={(field, value) => {
+                setProfile((current) => ({ ...current, [field]: value }));
+                setProfileErrors((current) => ({ ...current, [field]: undefined }));
+              }}
+            >
+              {nameField}
+              <Field label="Email">
+                {(props) => <input {...props} className={input} value={account.email} readOnly />}
+              </Field>
+            </TeacherProfileFields>
+          ) : (
+            <>
+              {nameField}
+              {isTeacher && <TeacherProfileSummary account={account} />}
+            </>
+          )}
 
           {isTeacher && (
             <div className={field}>
@@ -313,7 +364,8 @@ function TeacherDetail({ account }) {
               onClick={saveDetails}
               disabled={
                 update.isPending ||
-                (!nameChanged && !subjectsChanged && !classesChanged) ||
+                photoPending ||
+                (!nameChanged && !profileChanged && !subjectsChanged && !classesChanged) ||
                 fullName.trim().length < 2
               }
             >
@@ -335,7 +387,7 @@ function TeacherDetail({ account }) {
 
         <div className="flex flex-col">
           <ActionRow
-            title="Reset password"
+            title="Reset Password"
             detail="Sets a new temporary password and signs them out everywhere."
             label="Reset password"
             icon={RefreshCw}
@@ -344,14 +396,14 @@ function TeacherDetail({ account }) {
           />
           {disabled ? (
             <ActionRow
-              title="Re-enable account"
+              title="Re-enable Account"
               detail="They can log in again with their current password."
               label="Enable"
               onClick={() => setConfirm('enable')}
             />
           ) : (
             <ActionRow
-              title="Disable account"
+              title="Disable Account"
               detail="Blocks login and signs them out. Their questions stay in the bank."
               label="Disable"
               danger
@@ -360,7 +412,7 @@ function TeacherDetail({ account }) {
             />
           )}
           <ActionRow
-            title="Delete account"
+            title="Delete Account"
             detail="Signs them out and moves the account to the recycle bin. You can restore it."
             label="Delete"
             icon={Trash2}
@@ -399,7 +451,7 @@ function NewPasswordNotice({ password, onDismiss }) {
     <div className={notice.info} role="status">
       <KeyRound size={18} aria-hidden="true" />
       <div>
-        <p className={noticeTitle}>New temporary password</p>
+        <p className={noticeTitle}>New Temporary Password</p>
         <p className="flex-1">
           Share it securely. It is shown only once:{' '}
           <code className="border border-info-border bg-surface px-1.5 py-0.5 select-all">
@@ -468,12 +520,12 @@ function SessionsCard({ userId }) {
     <section className={card} aria-labelledby="sessions-heading">
       <h2 id="sessions-heading" className={sectionTitle}>
         <Monitor size={18} aria-hidden="true" />
-        Active sessions
+        Active Sessions
       </h2>
 
       <ErrorNotice
         error={sessions.error}
-        title="Couldn't load sessions"
+        title="Couldn't Load Sessions"
         onRetry={sessions.refetch}
       />
 
@@ -515,7 +567,7 @@ function SessionsCard({ userId }) {
 
       <ConfirmDialog
         open={confirm}
-        title="Sign this teacher out everywhere?"
+        title="Sign This Teacher Out Everywhere?"
         description="Their sessions end now. An access token already issued keeps working until it expires (15 minutes by default)."
         confirmLabel="Sign out"
         tone="danger"

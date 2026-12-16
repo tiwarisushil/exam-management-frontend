@@ -1,6 +1,6 @@
 import { SelectionDialog, SelectionTrigger } from '../components/SelectionPicker.jsx';
 import { Archive, ArchiveRestore, Lock, Trash2 } from 'lucide-react';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useRef, useState } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router';
 
 import { useBreadcrumbTitle } from '../layout/breadcrumb-title.js';
@@ -16,6 +16,7 @@ import { RichTextEditor } from '../components/RichTextEditor.jsx';
 import { ImageField } from '../features/media/ImageField.jsx';
 import { useMediaStatus } from '../features/media/useMediaStatus.js';
 import { AnswerEditor } from '../features/questions/AnswerEditor.jsx';
+import { AiGeneratedBadge } from '../features/questions/AiGeneratedBadge.jsx';
 import { QuestionView } from '../features/questions/QuestionView.jsx';
 import { toPlainText } from '../lib/rich-text.js';
 import {
@@ -101,7 +102,7 @@ export function QuestionEditorPage() {
 
   if (!id) {
     if (subjects.isPending || typeSettings.isPending) {
-      return <FullPageState loading title="Loading your subjects" />;
+      return <FullPageState loading title="Loading Your Subjects" />;
     }
 
     const mine = subjects.data ?? [];
@@ -126,7 +127,7 @@ export function QuestionEditorPage() {
     );
   }
 
-  if (question.isPending) return <FullPageState loading title="Loading question" />;
+  if (question.isPending) return <FullPageState loading title="Loading Question" />;
 
   if (question.error) {
     const status = question.error.status;
@@ -137,10 +138,10 @@ export function QuestionEditorPage() {
             icon={Lock}
             title={
               status === 404
-                ? 'Question not found'
+                ? 'Question Not Found'
                 : status === 403
-                  ? 'Not in your subjects'
-                  : 'Could not load question'
+                  ? 'Not in Your Subjects'
+                  : 'Could Not Load Question'
             }
             description={
               status === 404
@@ -166,7 +167,35 @@ export function QuestionEditorPage() {
   );
 }
 
-function QuestionEditor({ mode, question, initialForm, subjects, enabledTypes = TYPE_ORDER }) {
+export function SubjectQuestionEditor({ subject, topic, onClose }) {
+  const settings = useQuestionTypeSettings({ enabled: true });
+  if (settings.isPending) return <FullPageState loading title="Loading question types" />;
+  const enabledTypes = TYPE_ORDER.filter((type) =>
+    (settings.data?.enabledTypes ?? TYPE_ORDER).includes(type),
+  );
+  const initialForm = emptyForm({ subjectId: subject.id, type: enabledTypes[0] });
+  initialForm.topicIds = [refId(topic.parentId), topic.id].filter(Boolean);
+  return (
+    <QuestionEditor
+      mode="create"
+      initialForm={initialForm}
+      subjects={[subject]}
+      enabledTypes={enabledTypes}
+      onClose={onClose}
+    />
+  );
+}
+
+function QuestionEditor({
+  mode,
+  question,
+  initialForm,
+  subjects,
+  enabledTypes = TYPE_ORDER,
+  onClose,
+}) {
+  const [discard, setDiscard] = useState(false);
+  const editorStart = useRef(null);
   const navigate = useNavigate();
   const toast = useToast();
   const { can } = useAuth();
@@ -194,36 +223,35 @@ function QuestionEditor({ mode, question, initialForm, subjects, enabledTypes = 
       .filter((item) => item?.id && !(boards.data ?? []).some((active) => active.id === item.id))
       .map((item) => ({ value: item.id, label: item.name, title: item.code, disabled: true })),
   ];
-  const topicLabelCache = useRef(new Map());
   const topics = useTopicCatalog({
     subjectId: form.subjectId || undefined,
     enabled: Boolean(form.subjectId),
-    limit: 100,
+    allPages: true,
+    includeArchived: true,
   });
-
-  useEffect(() => {
-    for (const item of topics.data ?? []) {
-      topicLabelCache.current.set(item.id, item.name);
-    }
-    for (const item of question?.topicIds ?? []) {
-      if (item?.id && item.name) topicLabelCache.current.set(item.id, item.name);
-    }
-  }, [topics.data, question?.topicIds]);
-
-  // Keep labels for already-selected topics even when they fall outside the current search page.
-  const topicOptions = useMemo(() => {
-    const fromSearch = (topics.data ?? []).map((item) => ({
-      value: item.id,
-      label: item.name,
-    }));
-    const known = new Map(fromSearch.map((item) => [item.value, item]));
-    for (const id of form.topicIds ?? []) {
-      if (known.has(id)) continue;
-      const label = topicLabelCache.current.get(id);
-      if (label) known.set(id, { value: id, label });
-    }
-    return [...known.values()];
-  }, [topics.data, form.topicIds]);
+  const catalog = !form.subjectId || topics.isPlaceholderData ? [] : (topics.data ?? []);
+  const byId = new Map(catalog.map((row) => [row.id, row]));
+  // Older questions and links from the bank can supply a topic or subtopic tag.
+  const legacyTopics = form.primaryTopicId
+    ? []
+    : form.topicIds.map((id) => byId.get(id)).filter(Boolean);
+  const legacyRoots = new Set(legacyTopics.map((topic) => refId(topic.parentId) || topic.id));
+  const legacyChildren = legacyTopics.filter((topic) => topic.parentId);
+  const primary = form.primaryTopicId || (legacyRoots.size === 1 ? [...legacyRoots][0] : '');
+  const secondary = form.primaryTopicId
+    ? form.primarySubtopicId || ''
+    : primary && legacyChildren.length === 1
+      ? legacyChildren[0].id
+      : '';
+  const selectedIds = [primary, secondary].filter(Boolean);
+  const roots = catalog.filter(
+    (topic) => !topic.parentId && (topic.isActive || topic.id === primary),
+  );
+  const children = primary
+    ? catalog.filter(
+        (topic) => refId(topic.parentId) === primary && (topic.isActive || topic.id === secondary),
+      )
+    : [];
   const myClasses = useMyClasses();
   // Tags the caller cannot assign (e.g. set by another teacher) stay visible, locked.
   const classOptions = [
@@ -274,8 +302,13 @@ function QuestionEditor({ mode, question, initialForm, subjects, enabledTypes = 
   function setField(field, value) {
     if (field === 'subjectId' && value !== form.subjectId) {
       // Topics belong to a subject; changing subject drops any chosen topics.
-      topicLabelCache.current = new Map();
-      setForm((current) => ({ ...current, subjectId: value, topicIds: [] }));
+      setForm((current) => ({
+        ...current,
+        subjectId: value,
+        topicIds: [],
+        primaryTopicId: '',
+        primarySubtopicId: '',
+      }));
       setErrors((current) => ({ ...current, subjectId: undefined, topicIds: undefined }));
       return;
     }
@@ -312,7 +345,19 @@ function QuestionEditor({ mode, question, initialForm, subjects, enabledTypes = 
   }
 
   async function save({ addAnother = false } = {}) {
-    const found = validateForm(form);
+    const curriculum = {
+      primaryTopicId: primary,
+      primarySubtopicId: secondary,
+      topicIds: selectedIds,
+    };
+    const found = validateForm({ ...form, ...curriculum });
+    if (!primary || !roots.some((topic) => topic.id === primary && topic.isActive))
+      found.topicIds = 'Choose an active topic.';
+    else if (secondary && !children.some((topic) => topic.id === secondary && topic.isActive))
+      found.topicIds = 'Choose an active subtopic or select Topic only.';
+    if (form.subjectId && (topics.isPending || topics.isPlaceholderData))
+      found.topicIds = 'Wait for topics to load.';
+    if (topics.isError && !topics.data) found.topicIds = 'Could not load topics. Try again.';
     setErrors(found);
     if (Object.keys(found).length > 0) {
       setFormError('Fix the highlighted fields and save again.');
@@ -320,7 +365,7 @@ function QuestionEditor({ mode, question, initialForm, subjects, enabledTypes = 
     }
 
     try {
-      const payload = payloadFromForm(form, { mode });
+      const payload = payloadFromForm({ ...form, ...curriculum }, { mode });
 
       if (isCreate) {
         const created = await create.mutateAsync(payload);
@@ -335,13 +380,17 @@ function QuestionEditor({ mode, question, initialForm, subjects, enabledTypes = 
             optionsInImage: form.optionsInImage,
             classIds: form.classIds,
             boardIds: form.boardIds,
-            topicIds: form.topicIds,
+            primaryTopicId: primary,
+            primarySubtopicId: secondary,
+            topicIds: selectedIds,
             difficulty: form.difficulty,
             tags: form.tags,
           });
-          window.scrollTo({ top: 0, behavior: 'smooth' });
+          if (onClose) editorStart.current?.scrollIntoView({ behavior: 'smooth' });
+          else window.scrollTo({ top: 0, behavior: 'smooth' });
         } else {
-          navigate(`/question-bank/${created.id}`, { replace: true });
+          if (onClose) onClose();
+          else navigate(`/question-bank/${created.id}`, { replace: true });
         }
       } else {
         await update.mutateAsync(payload);
@@ -388,10 +437,10 @@ function QuestionEditor({ mode, question, initialForm, subjects, enabledTypes = 
     .map((id) => boardOptions.find((item) => item.value === id))
     .filter(Boolean)
     .map((item) => ({ id: item.value, label: item.label }));
-  const topicLabels = form.topicIds
-    .map((id) => topicOptions.find((item) => item.value === id))
-    .filter(Boolean)
-    .map((item) => ({ id: item.value, label: item.label }));
+  const topicLabels = selectedIds.flatMap((id) => {
+    const topic = byId.get(id);
+    return topic ? [{ id, label: topic.name }] : [];
+  });
   const classLabels = form.classIds
     .map((id) => classOptions.find((item) => item.value === id))
     .filter(Boolean)
@@ -399,11 +448,14 @@ function QuestionEditor({ mode, question, initialForm, subjects, enabledTypes = 
 
   return (
     <div className={page}>
-      <header className={pageHead}>
+      <header ref={editorStart} className={cn(pageHead, 'scroll-mt-20')}>
         <div>
-          <h1 className={pageTitle}>
-            {isCreate ? 'New question' : editing ? 'Edit question' : 'Question'}
-          </h1>
+          <div className="flex flex-wrap items-center gap-2">
+            <h1 className={pageTitle}>
+              {isCreate ? 'New Question' : editing ? 'Edit Question' : 'Question'}
+            </h1>
+            {question?.aiGenerated && <AiGeneratedBadge />}
+          </div>
           {!isCreate && (
             <p className={pageSubtitle}>
               Added by {question.createdBy?.fullName ?? 'unknown'} on{' '}
@@ -495,7 +547,7 @@ function QuestionEditor({ mode, question, initialForm, subjects, enabledTypes = 
           <section className={EDITOR_SECTION} aria-labelledby="setup-heading">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <h2 id="setup-heading" className={sectionTitle}>
-                Question setup
+                Question Setup
               </h2>
               {isPlatform && (
                 <Link to="/curriculum" className={button('secondary', 'sm')}>
@@ -507,7 +559,7 @@ function QuestionEditor({ mode, question, initialForm, subjects, enabledTypes = 
             <div className="grid gap-3 md:grid-cols-2">
               {isCreate ? (
                 <fieldset className="flex flex-col gap-1.5 border border-border bg-surface-muted/40 p-3.5">
-                  <legend className={fieldLabel}>Question type</legend>
+                  <legend className={fieldLabel}>Question Type</legend>
                   <select
                     className={select}
                     value={form.type}
@@ -565,6 +617,7 @@ function QuestionEditor({ mode, question, initialForm, subjects, enabledTypes = 
                         {...props}
                         className={select}
                         value={form.subjectId}
+                        disabled={Boolean(onClose)}
                         onChange={(event) => setField('subjectId', event.target.value)}
                       >
                         <option value="">Choose a subject</option>
@@ -580,28 +633,76 @@ function QuestionEditor({ mode, question, initialForm, subjects, enabledTypes = 
               )}
             </div>
 
-            <div className="grid gap-3 lg:grid-cols-3">
-              <SelectionCard
-                title="Topics"
-                hint="Choose at least one topic from this subject."
-                error={errors.topicIds}
+            <div className="grid gap-3 md:grid-cols-2">
+              <Field
+                label="Topic"
+                hint={
+                  !form.subjectId
+                    ? 'Choose a subject first.'
+                    : 'Used to group this question in performance reports.'
+                }
+                error={topics.error?.message || errors.topicIds}
               >
-                <SelectionTrigger
-                  label="topics"
-                  selected={topicLabels}
-                  disabled={readOnly || !form.subjectId}
-                  loading={topics.isFetching}
-                  emptyText={
-                    !form.subjectId
-                      ? 'Choose a subject first to see its topics.'
-                      : 'No topics are available for this subject.'
-                  }
-                  onClick={() => {
-                    setSelectionSearch('');
-                    setSelectionModal('topics');
-                  }}
-                />
-              </SelectionCard>
+                {(props) => (
+                  <select
+                    {...props}
+                    required
+                    disabled={readOnly || !form.subjectId}
+                    className={select}
+                    value={primary}
+                    onChange={(event) => {
+                      const topicId = event.target.value;
+                      setForm({
+                        ...form,
+                        primaryTopicId: topicId,
+                        primarySubtopicId: '',
+                        topicIds: [topicId].filter(Boolean),
+                      });
+                      setErrors((current) => ({ ...current, topicIds: undefined }));
+                    }}
+                  >
+                    <option value="">Choose topic</option>
+                    {roots.map((topic) => (
+                      <option key={topic.id} value={topic.id} disabled={!topic.isActive}>
+                        {topic.name}
+                        {!topic.isActive && ' (archived)'}
+                      </option>
+                    ))}
+                  </select>
+                )}
+              </Field>
+              <Field
+                label="Subtopic"
+                optional
+                hint={primary && !children.length ? 'This topic has no subtopics.' : undefined}
+              >
+                {(props) => (
+                  <select
+                    {...props}
+                    disabled={readOnly || !primary || !children.length}
+                    className={select}
+                    value={secondary}
+                    onChange={(event) => {
+                      const subtopicId = event.target.value;
+                      setForm({
+                        ...form,
+                        primaryTopicId: primary,
+                        primarySubtopicId: subtopicId,
+                        topicIds: [primary, subtopicId].filter(Boolean),
+                      });
+                      setErrors((current) => ({ ...current, topicIds: undefined }));
+                    }}
+                  >
+                    <option value="">Topic only</option>
+                    {children.map((topic) => (
+                      <option key={topic.id} value={topic.id} disabled={!topic.isActive}>
+                        {topic.name}
+                        {!topic.isActive && ' (archived)'}
+                      </option>
+                    ))}
+                  </select>
+                )}
+              </Field>
               <SelectionCard
                 title="Boards"
                 hint="Choose every board this question suits."
@@ -764,7 +865,7 @@ function QuestionEditor({ mode, question, initialForm, subjects, enabledTypes = 
 
             {form.optionsInImage ? (
               <fieldset className={field} disabled={readOnly}>
-                <legend className={fieldLabel}>Correct answer</legend>
+                <legend className={fieldLabel}>Correct Answer</legend>
                 <div className="flex flex-wrap gap-2">
                   {Array.from({ length: form.imageOptionCount }, (_, index) => {
                     const key = String.fromCharCode(97 + index);
@@ -792,7 +893,7 @@ function QuestionEditor({ mode, question, initialForm, subjects, enabledTypes = 
                 )}
                 <details className={small}>
                   <summary className="w-fit cursor-pointer text-text-muted">
-                    Add or remove options
+                    Add or Remove Options
                   </summary>
                   <label className="mt-2 flex w-fit items-center gap-2">
                     Number of options
@@ -902,7 +1003,16 @@ function QuestionEditor({ mode, question, initialForm, subjects, enabledTypes = 
               </span>
             )}
             <div className="flex flex-wrap justify-end gap-2 max-[760px]:justify-stretch max-[760px]:[&>*]:flex-1">
-              {isCreate ? (
+              {onClose ? (
+                <button
+                  type="button"
+                  className={button('secondary')}
+                  disabled={saving}
+                  onClick={() => (dirty ? setDiscard(true) : onClose())}
+                >
+                  Cancel
+                </button>
+              ) : isCreate ? (
                 <Link to="/question-bank" className={button('secondary')}>
                   Cancel
                 </Link>
@@ -936,7 +1046,7 @@ function QuestionEditor({ mode, question, initialForm, subjects, enabledTypes = 
       {!isCreate && (
         <ConfirmDialog
           open={confirmActive}
-          title={question.isActive ? 'Deactivate this question?' : 'Reactivate this question?'}
+          title={question.isActive ? 'Deactivate This Question?' : 'Reactivate This Question?'}
           description={
             question.isActive
               ? 'It stays in exams that already use it but can no longer be added to new ones. You can reactivate it later.'
@@ -953,7 +1063,7 @@ function QuestionEditor({ mode, question, initialForm, subjects, enabledTypes = 
       {!isCreate && (
         <ConfirmDialog
           open={confirmDelete}
-          title="Delete this question?"
+          title="Delete This Question?"
           description="It moves to the recycle bin and disappears from the question bank and exam pickers. Published exams are not affected. An admin can restore it. To only keep it out of new exams, deactivate it instead."
           confirmLabel="Move to recycle bin"
           tone="danger"
@@ -966,42 +1076,19 @@ function QuestionEditor({ mode, question, initialForm, subjects, enabledTypes = 
       {selectionModal && (
         <SelectionDialog
           title={
-            selectionModal === 'topics'
-              ? 'Choose topics'
-              : selectionModal === 'boards'
-                ? 'Choose boards'
-                : isPlatform
-                  ? 'Choose a class/course'
-                  : 'Choose classes/courses'
+            selectionModal === 'boards'
+              ? 'Choose Boards'
+              : isPlatform
+                ? 'Choose a Class/Course'
+                : 'Choose Classes/Courses'
           }
-          description={
-            selectionModal === 'topics'
-              ? 'Topics shown belong to the selected subject.'
-              : 'Select all options that apply to this question.'
-          }
-          options={
-            selectionModal === 'topics'
-              ? topicOptions
-              : selectionModal === 'boards'
-                ? boardOptions
-                : classOptions
-          }
-          selectedIds={
-            selectionModal === 'topics'
-              ? form.topicIds
-              : selectionModal === 'boards'
-                ? form.boardIds
-                : form.classIds
-          }
+          description="Select all options that apply to this question."
+          options={selectionModal === 'boards' ? boardOptions : classOptions}
+          selectedIds={selectionModal === 'boards' ? form.boardIds : form.classIds}
           search={selectionSearch}
           onSearchChange={setSelectionSearch}
           onToggle={(id) => {
-            const field =
-              selectionModal === 'topics'
-                ? 'topicIds'
-                : selectionModal === 'boards'
-                  ? 'boardIds'
-                  : 'classIds';
+            const field = selectionModal === 'boards' ? 'boardIds' : 'classIds';
             const current = form[field] ?? [];
             setField(
               field,
@@ -1013,13 +1100,13 @@ function QuestionEditor({ mode, question, initialForm, subjects, enabledTypes = 
       )}
 
       <ConfirmDialog
-        open={blocker.state === 'blocked'}
-        title="Discard unsaved changes?"
+        open={discard || blocker.state === 'blocked'}
+        title="Discard Unsaved Changes?"
         description="Your edits to this question have not been saved."
         confirmLabel="Discard"
         tone="danger"
-        onConfirm={() => blocker.proceed?.()}
-        onCancel={() => blocker.reset?.()}
+        onConfirm={() => (discard ? onClose() : blocker.proceed?.())}
+        onCancel={() => (discard ? setDiscard(false) : blocker.reset?.())}
       />
     </div>
   );

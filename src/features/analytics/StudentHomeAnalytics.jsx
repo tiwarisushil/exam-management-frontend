@@ -47,7 +47,7 @@ export function StudentHomeAnalytics() {
         onChange={onDatesChange}
         heading={
           <h2 id="home-analytics-heading" className="text-lg font-semibold">
-            My analytics
+            My Analytics
           </h2>
         }
         actions={
@@ -72,7 +72,7 @@ export function StudentHomeAnalytics() {
 
       <ErrorNotice
         error={analytics.error}
-        title="Could not load your analytics"
+        title="Could Not Load Your Analytics"
         onRetry={analytics.refetch}
       />
 
@@ -86,10 +86,10 @@ export function StudentHomeAnalytics() {
             icon={ChartNoAxesCombined}
             title={
               filtered
-                ? 'No attempts match your filters'
+                ? 'No Attempts Match Your Filters'
                 : isIndividual
-                  ? 'No mock attempts yet'
-                  : 'No attempts yet'
+                  ? 'No Mock Attempts Yet'
+                  : 'No Attempts Yet'
             }
             description={
               filtered

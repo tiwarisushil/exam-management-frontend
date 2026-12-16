@@ -14,9 +14,9 @@ import './overview-people.css';
 
 const limit = 5;
 const recordNames = {
-  questions: 'Questions created',
-  mocks: 'Mocks created',
-  enrolments: 'Mocks enrolled',
+  questions: 'Questions Created',
+  mocks: 'Mocks Created',
+  enrolments: 'Mocks Enrolled',
 };
 const linkStyle = 'font-medium text-primary-ink hover:underline';
 
@@ -70,7 +70,7 @@ function RecordList({ person, kind }) {
                 thumbnailUrl={item.thumbnailUrl}
                 to={
                   kind === 'mocks'
-                    ? '/admin/overview/exams/' + item.id + '?source=mock_exam'
+                    ? '/analytics/mock/' + item.id
                     : undefined
                 }
                 heading="h4"
@@ -146,7 +146,7 @@ function BatchAssignment({ person, batches, onClose }) {
           )}
         </div>
       </fieldset>
-      <ErrorNotice error={save.error} title="Could not save batches" />
+      <ErrorNotice error={save.error} title="Could Not Save Batches" />
       <div className="flex flex-wrap gap-2">
         <button type="submit" disabled={save.isPending} className={button('primary', 'sm')}>
           Save batches
@@ -189,7 +189,7 @@ function PeopleList({ role, batches }) {
     return (
       <ErrorNotice
         error={query.error}
-        title={'Could not load ' + role + 's'}
+        title={teacher ? 'Could Not Load Teachers' : 'Could Not Load Students'}
         onRetry={query.refetch}
       />
     );
@@ -308,7 +308,7 @@ export function OverviewPeople({ batches }) {
     <section className={card + ' min-w-0 max-sm:p-3!'} aria-labelledby="overview-people">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h2 className="text-lg font-semibold" id="overview-people">
-          Teachers and students
+          Teachers and Students
         </h2>
         <div
           className="flex gap-1 max-sm:grid max-sm:w-full max-sm:grid-cols-2"

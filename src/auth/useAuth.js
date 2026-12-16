@@ -29,6 +29,8 @@ export const PERMISSIONS = Object.freeze({
   EXAM_ASSIGN: 'exam:assign',
   MOCK_EXAM_MANAGE: 'mock_exam:manage',
   MOCK_EXAM_PUBLISH: 'mock_exam:publish',
+  MOCK_EXAM_PUBLISH_OWN: 'mock_exam:publish_own',
+  MOCK_EXAM_RESULTS_OWN: 'mock_exam:results_own',
   MOCK_EXAM_LANDING: 'mock_exam:landing',
   RESULT_READ_ALL: 'result:read_all',
   RESULT_READ_OWN: 'result:read_own',

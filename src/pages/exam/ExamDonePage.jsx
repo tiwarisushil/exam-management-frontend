@@ -6,7 +6,10 @@ import { ErrorNotice } from '../../components/ErrorNotice.jsx';
 import { RichText } from '../../components/RichText.jsx';
 import { Spinner } from '../../components/Spinner.jsx';
 import { QuestionMedia } from '../../features/attempts/AnswerWidgets.jsx';
-import { SubjectPerformancePanel } from '../../features/attempts/SubjectPerformance.jsx';
+import {
+  SubjectPerformancePanel,
+  TopicPerformancePanel,
+} from '../../features/attempts/SubjectPerformance.jsx';
 import { useAttemptResult, useAttemptStatus } from '../../features/attempts/queries.js';
 import { formatDateTime } from '../../lib/format.js';
 import {
@@ -53,7 +56,7 @@ export function ExamDonePage() {
     return (
       <ErrorNotice
         error={statusQuery.error}
-        title="Couldn't load attempt status"
+        title="Couldn't Load Attempt Status"
         onRetry={statusQuery.refetch}
       />
     );
@@ -67,14 +70,16 @@ export function ExamDonePage() {
             Retake mock
           </Link>
         ) : null}
-        {!direct && <Link
-          to="/exam/results"
-          className={button(
-            status?.sourceType === 'mock_exam' && status?.mockExamId ? 'secondary' : 'primary',
-          )}
-        >
-          My results
-        </Link>}
+        {!direct && (
+          <Link
+            to="/exam/results"
+            className={button(
+              status?.sourceType === 'mock_exam' && status?.mockExamId ? 'secondary' : 'primary',
+            )}
+          >
+            My results
+          </Link>
+        )}
       </div>
     </AttemptResultView>
   );
@@ -99,7 +104,7 @@ export function AttemptResultView({ status, resultQuery, learnerName, children }
           <h1 className={cn(pageTitle, 'wrap-anywhere')}>
             {result?.title ??
               status?.examTitle ??
-              (inProgress ? 'Exam in progress' : 'Exam submitted')}
+              (inProgress ? 'Exam in Progress' : 'Exam Submitted')}
           </h1>
           {learnerName && <p className={cn(muted, small, 'mt-1')}>{learnerName}</p>}
         </div>
@@ -123,6 +128,7 @@ export function AttemptResultView({ status, resultQuery, learnerName, children }
         >
           <AttemptSummary status={status} result={result} />
           {scoreReady && <SubjectPerformancePanel subjects={result?.subjectPerformance} compact />}
+          {scoreReady && <TopicPerformancePanel topics={result?.topicPerformance} compact />}
         </aside>
 
         {scoreReady && (
@@ -132,7 +138,7 @@ export function AttemptResultView({ status, resultQuery, learnerName, children }
           >
             <div className="sticky top-0 z-10 flex shrink-0 flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5 border-b border-border bg-surface px-3 py-2.5 max-[860px]:top-14 sm:px-4 xl:static [.student-exam-shell_&]:top-14">
               <h2 id="review-heading" className="font-semibold">
-                Question review
+                Question Review
               </h2>
               {items.length > 0 && (
                 <p className={cn(muted, small)}>
@@ -149,7 +155,7 @@ export function AttemptResultView({ status, resultQuery, learnerName, children }
               <div className="p-3">
                 <ErrorNotice
                   error={resultQuery.error}
-                  title="Couldn't load question review"
+                  title="Couldn't Load Question Review"
                   onRetry={resultQuery.refetch}
                 />
               </div>
@@ -188,7 +194,7 @@ function AttemptSummary({ status, result }) {
   return (
     <section className="flex min-w-0 flex-col gap-2.5 border border-border bg-surface p-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h2 className="font-semibold">Attempt summary</h2>
+        <h2 className="font-semibold">Attempt Summary</h2>
         <span
           className={cn(
             badge,
@@ -215,7 +221,13 @@ function AttemptSummary({ status, result }) {
           <Count label="Unanswered" value={result.unansweredCount} toneClass="text-warning" />
         </dl>
       )}
-      {status?.status === 'submitted' && <p className={cn(muted, small)}>Grading in progress…</p>}
+      {status?.status === 'submitted' && (
+        <p role="status" className={cn(muted, small)}>
+          {Date.now() - Date.parse(status.submittedAt) > 60000
+            ? 'Grading is taking longer than usual. Your submission is recorded. You can check Results later or contact support if the delay continues.'
+            : 'Submission recorded. Grading in progress…'}
+        </p>
+      )}
       {status?.status === 'graded' && status.score == null && (
         <p className={cn(muted, small)}>Waiting for results to be published.</p>
       )}
@@ -279,7 +291,7 @@ function QuestionReviewItem({ item, number, answerLabel }) {
         item.explanation?.text ||
         item.explanation?.media?.length > 0) && (
         <div className="flex flex-col gap-1.5">
-          <h3 className={strong}>Answer explanation</h3>
+          <h3 className={strong}>Answer Explanation</h3>
           {item.explanation.html ? (
             <RichText html={item.explanation.html} />
           ) : item.explanation.text ? (

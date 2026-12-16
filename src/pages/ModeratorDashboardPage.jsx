@@ -50,7 +50,7 @@ export function ModeratorDashboardPage() {
   const recent = useExams({ sort: '-updatedAt', limit: 5 });
 
   if (summary.isPending || stats.isPending) {
-    return <FullPageState loading title="Loading your overview" />;
+    return <FullPageState loading title="Loading Your Overview" />;
   }
 
   const counts = summary.data?.counts ?? {};
@@ -80,7 +80,7 @@ export function ModeratorDashboardPage() {
 
       <ErrorNotice
         error={summary.error ?? stats.error}
-        title="Couldn't load the overview"
+        title="Couldn't Load the Overview"
         onRetry={() => {
           summary.refetch();
           stats.refetch();
@@ -90,7 +90,7 @@ export function ModeratorDashboardPage() {
       <section className={card} aria-labelledby="stages-heading">
         <div className={cardHead}>
           <h2 id="stages-heading" className={cardTitle}>
-            Exams by stage
+            Exams by Stage
           </h2>
         </div>
         <div className="grid grid-cols-3 gap-3 max-sm:grid-cols-1">
@@ -104,7 +104,7 @@ export function ModeratorDashboardPage() {
         <section className={card} aria-labelledby="upcoming-heading">
           <div className={cardHead}>
             <h2 id="upcoming-heading" className={cardTitle}>
-              Next up
+              Next Up
             </h2>
             <span className={muted}>{pluralize(upcoming.length, 'published exam')}</span>
           </div>
@@ -140,7 +140,7 @@ export function ModeratorDashboardPage() {
         <section className={card} aria-labelledby="bank-heading">
           <div className={cardHead}>
             <h2 id="bank-heading" className={cardTitle}>
-              Question bank
+              Question Bank
             </h2>
             <Link to="/question-bank" className={linkQuiet}>
               Open
@@ -167,7 +167,7 @@ export function ModeratorDashboardPage() {
       <section className={card} aria-labelledby="recent-heading">
         <div className={cardHead}>
           <h2 id="recent-heading" className={cardTitle}>
-            Recently updated
+            Recently Updated
           </h2>
           <Link to="/exams" className={linkQuiet}>
             All exams

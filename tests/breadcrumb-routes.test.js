@@ -8,7 +8,7 @@ test('platform curriculum details use the sidebar group and the subject name', (
     buildBreadcrumbs({ area: 'platform', pathname: '/admin/subjects/123', title: 'Mathematics' }),
     [
       { label: 'Overview', to: '/' },
-      { label: 'Global curriculum' },
+      { label: 'Global Curriculum' },
       { label: 'Subjects', to: '/admin/subjects' },
       { label: 'Mathematics' },
     ],
@@ -20,7 +20,7 @@ test('staff creation and detail URLs link to their list and role home', () => {
     buildBreadcrumbs({ area: 'staff', homePath: '/dashboard', pathname: '/question-bank/new' }),
     [
       { label: 'Overview', to: '/dashboard' },
-      { label: 'Question bank', to: '/question-bank' },
+      { label: 'Question Bank', to: '/question-bank' },
       { label: 'New question' },
     ],
   );
@@ -79,35 +79,27 @@ test('platform analytics details link to their directory and use the record name
   });
 });
 
-test('staff analytics detail breadcrumbs link to the filtered list', () => {
-  assert.deepEqual(
-    buildBreadcrumbs({
-      area: 'staff',
-      homePath: '/admin',
-      pathname: '/admin/overview/exams/123',
-      search: '?source=mock_exam&page=2',
-      title: 'Algebra mock',
-    }),
-    [
-      { label: 'Overview', to: '/admin' },
-      { label: 'Exams and mocks', to: '/admin/overview/exams?source=mock_exam' },
-      { label: 'Algebra mock' },
-    ],
-  );
-  for (const [view, label] of [
-    ['students', 'Students'],
-    ['teachers', 'Teachers'],
-  ]) {
+test('staff analytics detail breadcrumbs link back to the analytics home', () => {
+  for (const path of ['students/123', 'batch/123', 'class/123', 'exam/123', 'mock/123']) {
     assert.deepEqual(
       buildBreadcrumbs({
         area: 'staff',
         homePath: '/admin',
-        pathname: '/admin/overview/' + view + '/123',
-        title: 'Asha Rao',
+        pathname: '/analytics/' + path,
+        title: 'Algebra mock',
       }).slice(1),
-      [{ label, to: '/admin/overview/' + view }, { label: 'Asha Rao' }],
+      [{ label: 'Analytics', to: '/analytics' }, { label: 'Algebra mock' }],
     );
   }
+  assert.deepEqual(
+    buildBreadcrumbs({
+      area: 'staff',
+      homePath: '/admin',
+      pathname: '/admin/overview/teachers/123',
+      title: 'Asha Rao',
+    }).slice(1),
+    [{ label: 'Teachers', to: '/admin/overview/teachers' }, { label: 'Asha Rao' }],
+  );
 });
 
 test('learner practice and attempt results use the relevant navigation pages', () => {
@@ -115,7 +107,7 @@ test('learner practice and attempt results use the relevant navigation pages', (
     buildBreadcrumbs({ area: 'learner', pathname: '/exam/practice/new', individual: true }),
     [
       { label: 'Home', to: '/exam' },
-      { label: 'Mock catalog', to: '/exam/catalog' },
+      { label: 'Mock Catalog', to: '/exam/catalog' },
       { label: 'Build a practice mock' },
     ],
   );
@@ -127,7 +119,7 @@ test('learner practice and attempt results use the relevant navigation pages', (
     }),
     [
       { label: 'Home', to: '/exam' },
-      { label: 'My papers', to: '/exam/exams' },
+      { label: 'My Papers', to: '/exam/exams' },
       { label: 'Practice paper' },
     ],
   );

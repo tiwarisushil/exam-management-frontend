@@ -426,38 +426,28 @@
   opacity: 0.65;
 }
 
+/*
+ * Organisation Settings preview: the real sign-in page rendered at desktop size
+ * and scaled down to fit its card. The inline scale is set from the card width.
+ */
 .organisation-login-preview {
-  display: grid;
-  grid-template-columns: minmax(0, 0.86fr) minmax(0, 1.14fr);
+  position: relative;
+  overflow: hidden;
   border: 1px solid var(--color-border);
-  overflow-wrap: anywhere;
 }
 
-.organisation-login-preview__panel,
-.organisation-login-preview__form {
-  display: grid;
-  align-content: start;
-  gap: 0.5rem;
-  padding: clamp(0.55rem, 2vw, 0.9rem);
-  font-size: 0.8125rem;
+.organisation-login-preview__stage {
+  position: absolute;
+  top: 0;
+  left: 0;
+  transform-origin: top left;
+  pointer-events: none;
+  user-select: none;
 }
 
-.organisation-login-preview__panel {
-  background: var(--login-panel-color, #17342f);
-  color: var(--login-panel-text, #fff9ec);
-}
-
-.organisation-login-preview__form {
-  background: #fffefa;
-  color: #1d302d;
-}
-
-.organisation-login-preview__button {
-  padding: 0.4rem;
-  background: var(--login-button-color, #245b4a);
-  color: var(--login-button-text, #fffefa);
-  text-align: center;
-  font-weight: 700;
+.organisation-login-preview__stage .auth-page {
+  min-height: 0;
+  height: 100%;
 }
 
 .auth-page :is(a, button, input, select):focus-visible {

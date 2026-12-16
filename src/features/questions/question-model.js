@@ -113,6 +113,8 @@ export function formFromQuestion(question) {
     ...base,
     classIds: (question.classIds ?? []).map(refId).filter(Boolean),
     boardIds: (question.boardIds ?? []).map(refId).filter(Boolean),
+    primaryTopicId: refId(question.primaryTopicId),
+    primarySubtopicId: refId(question.primarySubtopicId),
     topicIds: (question.topicIds ?? []).map(refId).filter(Boolean),
     stem: question.stem ?? '',
     media: (question.media ?? []).map(toMediaState),
@@ -284,6 +286,10 @@ export function payloadFromForm(form, { mode = 'create' } = {}) {
   const payload = {
     classIds: form.classIds ?? [],
     boardIds: form.boardIds ?? [],
+    ...(form.primaryTopicId && {
+      primaryTopicId: form.primaryTopicId,
+      primarySubtopicId: form.primarySubtopicId || null,
+    }),
     topicIds: form.topicIds ?? [],
     stem: form.optionsInImage ? '' : sanitizeRichText(form.stem).html,
     media: form.media.map(mediaPayload),

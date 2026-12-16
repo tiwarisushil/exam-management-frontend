@@ -7,6 +7,7 @@ export const DATE_OPTIONS = {
   mocks: [
     ['createdAt', 'Created'],
     ['publishedAt', 'Published'],
+    ['startAt', 'Attempted'],
   ],
   accounts: [
     ['createdAt', 'Account created'],

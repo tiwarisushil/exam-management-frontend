@@ -54,7 +54,9 @@ export function StaffAccountDetailPage({ role, listPath }) {
   const user = useUser(id);
   useBreadcrumbTitle(user.data?.role === role ? user.data.fullName : undefined);
 
-  if (user.isPending) return <FullPageState loading title={`Loading ${role}`} />;
+  if (user.isPending) {
+    return <FullPageState loading title={`Loading ${ROLE_LABELS[role] ?? role}`} />;
+  }
 
   if (user.error || (user.data && user.data.role !== role)) {
     const missing = user.error?.status === 404 || (user.data && user.data.role !== role);
@@ -63,7 +65,7 @@ export function StaffAccountDetailPage({ role, listPath }) {
         <div className={card}>
           <EmptyState
             icon={UserX}
-            title={missing ? 'Account not found' : 'Could not load this account'}
+            title={missing ? 'Account Not Found' : 'Could Not Load This Account'}
             description={
               missing
                 ? 'The account may have been removed or is a different role.'
@@ -180,7 +182,7 @@ function AccountDetail({ account, listPath, role }) {
         label: 'Enable',
       },
       password: {
-        title: `Reset ${account.fullName}'s password?`,
+        title: `Reset ${account.fullName}'s Password?`,
         description:
           'A new temporary password is generated and shown once. Their current sessions end.',
         label: 'Reset password',
@@ -365,7 +367,7 @@ function AccountDetail({ account, listPath, role }) {
 
         <div className="flex flex-col">
           <ActionRow
-            title="Reset password"
+            title="Reset Password"
             detail="Sets a new temporary password and signs them out everywhere."
             label="Reset password"
             icon={RefreshCw}
@@ -373,14 +375,14 @@ function AccountDetail({ account, listPath, role }) {
           />
           {disabled ? (
             <ActionRow
-              title="Re-enable account"
+              title="Re-enable Account"
               detail="They can log in again with their current password."
               label="Enable"
               onClick={() => setConfirm('enable')}
             />
           ) : (
             <ActionRow
-              title="Disable account"
+              title="Disable Account"
               detail="Blocks login and signs them out."
               label="Disable"
               danger
@@ -388,7 +390,7 @@ function AccountDetail({ account, listPath, role }) {
             />
           )}
           <ActionRow
-            title="Delete account"
+            title="Delete Account"
             detail="Signs them out and moves the account to the recycle bin."
             label="Delete"
             icon={Trash2}
@@ -426,7 +428,7 @@ function NewPasswordNotice({ password, onDismiss }) {
     <div className={notice.info} role="status">
       <KeyRound size={18} aria-hidden="true" />
       <div>
-        <p className={noticeTitle}>New temporary password</p>
+        <p className={noticeTitle}>New Temporary Password</p>
         <p className="flex-1">
           Share it securely. It is shown only once:{' '}
           <code className="border border-info-border bg-surface px-1.5 py-0.5 select-all">
@@ -495,12 +497,12 @@ function SessionsCard({ userId, label }) {
     <section className={card} aria-labelledby="sessions-heading">
       <h2 id="sessions-heading" className={sectionTitle}>
         <Monitor size={18} aria-hidden="true" />
-        Active sessions
+        Active Sessions
       </h2>
 
       <ErrorNotice
         error={sessions.error}
-        title="Couldn't load sessions"
+        title="Couldn't Load Sessions"
         onRetry={sessions.refetch}
       />
 
@@ -542,7 +544,7 @@ function SessionsCard({ userId, label }) {
 
       <ConfirmDialog
         open={confirm}
-        title={`Sign this ${label.toLowerCase()} out everywhere?`}
+        title={`Sign This ${label} Out Everywhere?`}
         description="Their sessions end now. An access token already issued keeps working until it expires."
         confirmLabel="Sign out"
         tone="danger"

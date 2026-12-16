@@ -1,7 +1,7 @@
 import { button, notice, noticeTitle } from '../lib/ui.js';
 import { SquareAlert } from './SquareIcons.jsx';
 
-export function ErrorNotice({ error, title = 'Something went wrong', onRetry }) {
+export function ErrorNotice({ error, title = 'Something Went Wrong', onRetry }) {
   if (!error) return null;
 
   return (

@@ -1,3 +1,4 @@
+import { SubjectResults } from '../../features/analytics/SubjectResults.jsx';
 import { useQuery } from '@tanstack/react-query';
 import { BookCopy, Building2, CalendarDays, GraduationCap, Library, Users } from 'lucide-react';
 import { useState } from 'react';
@@ -27,7 +28,7 @@ import { OverviewUpdates } from './OverviewUpdates.jsx';
 const views = {
   overview: 'Overview',
   students: 'Students',
-  exams: 'Exams and mocks',
+  exams: 'Exams and Mocks',
   teachers: 'Teachers',
   curriculum: 'Curriculum',
 };
@@ -96,7 +97,7 @@ function Breakdown({ breakdown, labels = {} }) {
             key={key}
             title={
               {
-                types: 'Question types',
+                types: 'Question Types',
                 difficulty: 'Difficulty',
                 subjects: 'Subjects',
                 boards: 'Boards',
@@ -109,125 +110,6 @@ function Breakdown({ breakdown, labels = {} }) {
         );
       })}
     </div>
-  );
-}
-
-function Activity({ attempts, results }) {
-  return (
-    <Metrics
-      values={[
-        ['Attempts started', attempts.status.reduce((n, r) => n + r.attempts, 0)],
-        ['Completed attempts', attempts.status.reduce((n, r) => n + r.completed, 0)],
-        ['Unique learners', attempts.uniqueLearners],
-        ['Integrity warnings', attempts.status.reduce((n, r) => n + r.warnings, 0)],
-        ['Results graded', results.graded ?? 0],
-        ['Results published', results.published ?? 0],
-        ['Average graded score', formatPercent(results.average)],
-      ]}
-    />
-  );
-}
-
-function SubjectResults({ subjects, items, mock, pagination }) {
-  return (
-    <section className={card + ' min-w-0'}>
-      <div>
-        <h2 className="font-semibold">Student results by subject</h2>
-        <p className="mt-1 text-xs text-text-muted">
-          R = right · W = wrong · T = total questions. Unanswered questions count toward T.
-          {mock && ' Showing each student’s latest attempt in the selected period.'}
-        </p>
-      </div>
-      {!items.length ? (
-        <p className="text-sm text-text-muted">No attempts in the selected period.</p>
-      ) : (
-        <div
-          className="relative overflow-auto border border-border"
-          tabIndex={0}
-          role="region"
-          aria-label="Student subject results"
-        >
-          <table className="w-full border-separate border-spacing-0 text-sm tabular-nums">
-            <thead className="bg-surface-muted">
-              <tr>
-                <th
-                  scope="col"
-                  rowSpan={2}
-                  className="sticky left-0 z-10 min-w-40 border-r border-b border-border bg-surface-muted px-3 py-3 text-left"
-                >
-                  Student
-                </th>
-                {subjects.map((subject) => (
-                  <th
-                    key={subject.id}
-                    scope="colgroup"
-                    colSpan={3}
-                    className="min-w-40 border-r border-b border-border px-3 py-2 text-center last:border-r-0"
-                  >
-                    {subject.name}
-                  </th>
-                ))}
-              </tr>
-              <tr>
-                {subjects.flatMap((subject) =>
-                  [
-                    ['R', 'Right'],
-                    ['W', 'Wrong'],
-                    ['T', 'Total questions'],
-                  ].map(([short, label]) => (
-                    <th
-                      key={subject.id + short}
-                      scope="col"
-                      className={
-                        short === 'T'
-                          ? 'border-r border-b border-border px-3 py-2 last:border-r-0'
-                          : 'border-b border-border px-3 py-2'
-                      }
-                    >
-                      <span aria-hidden="true">{short}</span>
-                      <span className="sr-only">{label}</span>
-                    </th>
-                  )),
-                )}
-              </tr>
-            </thead>
-            <tbody>
-              {items.map((row) => (
-                <tr key={row.studentId} className="odd:bg-surface even:bg-surface-muted">
-                  <th
-                    scope="row"
-                    className="sticky left-0 z-10 border-r border-b border-border bg-inherit px-3 py-2.5 text-left font-medium"
-                  >
-                    {row.name}
-                    <span className="block text-xs font-normal text-text-muted">
-                      {row.status === 'graded'
-                        ? row.startAt?.slice(0, 10)
-                        : row.status.replaceAll('_', ' ')}
-                    </span>
-                  </th>
-                  {subjects.flatMap(({ id }) => {
-                    const cells = row.bySubject[id];
-                    return [cells?.right, cells?.wrong, cells?.total].map((value, index) => (
-                      <td
-                        key={id + index}
-                        className={
-                          index === 2
-                            ? 'border-r border-b border-border px-3 py-2 text-center font-medium last:border-r-0'
-                            : 'border-b border-border px-3 py-2 text-center'
-                        }
-                      >
-                        {value ?? '—'}
-                      </td>
-                    ));
-                  })}
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      )}
-      {pagination}
-    </section>
   );
 }
 
@@ -268,13 +150,13 @@ function PaperDirectory({ source, pageNumber, limit, onSourceChange, onPageChang
     <section className="grid min-w-0 gap-3" aria-labelledby="overview-papers">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <h2 id="overview-papers" className="text-lg font-semibold">
-          Exams and mocks
+          Exams and Mocks
         </h2>
         <PaperTypeFilter value={source} onChange={onSourceChange} />
       </div>
-      {query.isPending && <FullPageState loading title="Loading papers" />}
+      {query.isPending && <FullPageState loading title="Loading Papers" />}
       {query.isError && (
-        <ErrorNotice error={query.error} title="Could not load papers" onRetry={query.refetch} />
+        <ErrorNotice error={query.error} title="Could Not Load Papers" onRetry={query.refetch} />
       )}
       {papers && source === 'mock_exam' && (
         <>
@@ -285,7 +167,7 @@ function PaperDirectory({ source, pageNumber, limit, onSourceChange, onPageChang
                   <PaperCard
                     title={paper.title}
                     thumbnailUrl={paper.thumbnailUrl}
-                    to={'/admin/overview/exams/' + paper._id + '?source=mock_exam'}
+                    to={'/analytics/mock/' + paper._id}
                   >
                     <div className="flex flex-wrap items-center gap-2">
                       <StatusBadge status={paper.status} />
@@ -309,7 +191,7 @@ function PaperDirectory({ source, pageNumber, limit, onSourceChange, onPageChang
             cells: [
               <Link
                 className="font-medium wrap-anywhere text-primary-ink hover:underline"
-                to={'/admin/overview/exams/' + paper._id + '?source=' + source}
+                to={(source === 'mock_exam' ? '/analytics/mock/' : '/analytics/exam/') + paper._id}
               >
                 {paper.title}
               </Link>,
@@ -337,7 +219,7 @@ function StudentDistribution({ data }) {
   return (
     <section className={card + ' min-w-0 max-sm:p-3!'} aria-labelledby="student-distribution">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h2 id="student-distribution" className="text-lg font-semibold">Student distribution</h2>
+        <h2 id="student-distribution" className="text-lg font-semibold">Student Distribution</h2>
         <div className="flex flex-wrap gap-2 max-sm:w-full" role="group" aria-label="Group students by">
           {Object.entries({ classes: 'Class/Course', batches: 'Batch', boards: 'Board' }).map(([key, label]) => (
             <button key={key} type="button" aria-pressed={group === key}
@@ -397,7 +279,7 @@ function OrganisationActivity({ data, days, scoreDistribution }) {
       />
       <div className="grid min-w-0 gap-4 lg:grid-cols-2">
         <BarChart
-          title="Student participation"
+          title="Student Participation"
           subtitle={days === 7 ? 'Daily · UTC' : 'Weekly · UTC · * Partial week'}
           buckets={started || joined ? buckets : []}
           labels={['Attempt starts', 'Students joined']}
@@ -427,90 +309,13 @@ function OrganisationActivity({ data, days, scoreDistribution }) {
   );
 }
 
-function OrganisationContent({ data, view, id, source, days, pagination, scoreDistribution }) {
+function OrganisationContent({ data, view, days }) {
   if (view === 'curriculum') return <Breakdown {...data} />;
-  if (view === 'teachers')
-    return (
-      <>
-        <h2 className="text-lg font-semibold">{data.teacher.fullName}</h2>
-        <Chart title="Questions authored by day" points={data.trend} days={days} />
-        <Breakdown {...data} />
-      </>
-    );
-  if (view === 'students')
-    return (
-      <>
-        <h2 className="text-lg font-semibold">{data.student.fullName}</h2>
-        <Link className="text-primary-ink underline" to={'/admin/students/' + id}>
-          Open student and full history
-        </Link>
-        <Chart title="Average graded score by day" points={data.scoreTrend} scores days={days} />
-        <Rows
-          title="Lifetime subject proficiency"
-          columns={['Subject', 'Attempts', 'Proficiency']}
-          rows={data.summary.subjectPerformance.map((row) => ({
-            key: row.subjectId,
-            cells: [row.name, row.attempts, formatPercent(row.proficiencyPercent)],
-          }))}
-        />
-        <Rows
-          title="Attempt history"
-          columns={['Paper', 'Started (UTC)', 'Status', 'Score', 'Warnings']}
-          rows={data.items.map((row) => ({
-            key: row.attemptId,
-            cells: [
-              row.title,
-              row.startAt?.slice(0, 10),
-              row.status,
-              formatPercent(row.percent),
-              row.integrityWarningCount,
-            ],
-          }))}
-        />
-      </>
-    );
   return (
     <>
-      <div className="flex flex-wrap items-baseline justify-between gap-2">
-        <h2 className="text-lg font-semibold">{data.exam.title}</h2>
-        <Link
-          className="text-sm text-primary-ink underline"
-          to={(source === 'mock_exam' ? '/mock-exams/' : '/exams/') + id}
-        >
-          Open paper
-        </Link>
-      </div>
-      <nav
-        aria-label="Jump to exam analytics"
-        className="sticky top-0 z-20 flex flex-wrap gap-x-5 gap-y-2 border-y border-border bg-surface px-4 py-3 text-sm font-medium"
-      >
-        <a className="text-primary-ink hover:underline" href="#student-results">
-          Student results ({data.total})
-        </a>
-        <a className="text-primary-ink hover:underline" href="#exam-summary">
-          Score summary
-        </a>
-      </nav>
-      <div id="student-results" className="min-w-0 scroll-mt-24" tabIndex={-1}>
-        <SubjectResults
-          subjects={data.subjects}
-          items={data.items}
-          mock={source === 'mock_exam'}
-          pagination={pagination}
-        />
-      </div>
-      <section
-        id="exam-summary"
-        className="grid min-w-0 scroll-mt-24 gap-4"
-        tabIndex={-1}
-        aria-labelledby="exam-summary-title"
-      >
-        <h2 id="exam-summary-title" className="text-lg font-semibold">
-          Score summary
-        </h2>
-        <Activity {...data} />
-        <ScoreDistribution results={data.results} {...scoreDistribution} />
-      </section>
+      <h2 className="text-lg font-semibold">{data.teacher.fullName}</h2>
+      <Chart title="Questions Authored by Day" points={data.trend} days={days} />
+      <Breakdown {...data} />
     </>
   );
 }
@@ -588,7 +393,7 @@ function PlatformOverviewContent({ totals, growth, participation, coverage }) {
   return (
     <section className="grid min-w-0 gap-4">
       <TotalsPanel
-        title="Platform totals"
+        title="Platform Totals"
         values={[
           ['Platform mocks created', totals.mocks, BookCopy, tone.blue],
           ['Global bank questions', totals.questions, Library, tone.amber],
@@ -616,7 +421,7 @@ function PlatformOverviewContent({ totals, growth, participation, coverage }) {
       <div className="grid min-w-0 gap-4 lg:grid-cols-2">
         <CoverageChart subjects={coverage} />
         <BarChart
-          title="Platform growth"
+          title="Platform Growth"
           subtitle={`Last ${growth.days} days · Weekly · UTC · * Partial week`}
           buckets={weeklyBuckets(growth.start, growth.days, [growth[metric]])}
         >
@@ -719,13 +524,13 @@ export function AnalyticsPage() {
           <DashboardLogo />
           <h1 className={pageTitle}>Overview</h1>
         </header>
-        {query.isPending && <FullPageState loading title="Loading totals" />}
+        {query.isPending && <FullPageState loading title="Loading Totals" />}
         {query.isError && (
-          <ErrorNotice error={query.error} title="Could not load totals" onRetry={query.refetch} />
+          <ErrorNotice error={query.error} title="Could Not Load Totals" onRetry={query.refetch} />
         )}
         {data && (
           <TotalsPanel
-            title="Organisation totals"
+            title="Organisation Totals"
             values={[
               ['Students', data.learners, Users, tone.green, '/admin/students'],
               ['Scheduled exams', data.exams, CalendarDays, tone.peach, '/exams'],
@@ -739,7 +544,9 @@ export function AnalyticsPage() {
         <OverviewPeople batches={data?.batches} />
         {paperDirectory}
         <details className={card + ' min-w-0 max-sm:p-3!'}>
-          <summary className="cursor-pointer font-semibold max-sm:py-1">Learning activity and scores</summary>
+          <summary className="cursor-pointer font-semibold max-sm:py-1">
+            Learning Activity and Scores
+          </summary>
           <div className="mt-3 grid min-w-0 gap-4">
             <div className="flex flex-wrap items-end justify-between gap-3">
               <label className="grid gap-1 text-xs font-medium text-text-muted max-sm:w-full">
@@ -762,7 +569,7 @@ export function AnalyticsPage() {
         </details>
         <details className={card + ' min-w-0 max-sm:p-3!'}>
           <summary className="cursor-pointer font-semibold max-sm:py-1">
-            Exam schedule and subject coverage
+            Exam Schedule and Subject Coverage
           </summary>
           <div className="mt-3">
             <OverviewUpdates />
@@ -849,9 +656,9 @@ export function AnalyticsPage() {
           )}
         </div>
       )}
-      {query.isPending && <FullPageState loading title="Loading analytics" />}
+      {query.isPending && <FullPageState loading title="Loading Analytics" />}
       {query.isError && (
-        <ErrorNotice error={query.error} title="Could not load analytics" onRetry={query.refetch} />
+        <ErrorNotice error={query.error} title="Could Not Load Analytics" onRetry={query.refetch} />
       )}
       {data && (
         <OrganisationContent
@@ -883,7 +690,7 @@ function PlatformOrganisationDetail({ organisation, totals, examActivity }) {
         Exams held counts published exams whose scheduled window has ended.
       </p>
       <BarChart
-        title="Exams created and held by week"
+        title="Exams Created and Held by Week"
         subtitle={`Last ${examActivity.weeks} weeks · Weeks begin Monday · UTC`}
         buckets={chartBuckets(examActivity.start, examActivity.weeks, 7, [
           examActivity.created,
@@ -914,7 +721,7 @@ function PlatformIndividualDetail({
         options={DATE_OPTIONS.attempts}
         applied={dates}
         onChange={onDatesChange}
-        heading={<h2 className="font-semibold">Mock performance</h2>}
+        heading={<h2 className="font-semibold">Mock Performance</h2>}
       />
       <IndividualPerformance
         performance={performance}
@@ -946,7 +753,7 @@ function PlatformIndividualDetail({
         </dl>
       </section>
       <section className={card}>
-        <h3 className="font-semibold">Recent enrolments and first attempts</h3>
+        <h3 className="font-semibold">Recent Enrolments and First Attempts</h3>
         {activity.length ? (
           <ol className={paperGrid}>
             {activity.map(({ mockExamId, type, title, thumbnailUrl, at }) => (
@@ -1048,10 +855,10 @@ export function IndividualMockDetail({ id, mockExamId }) {
 }
 
 function PlatformAnalyticsResult({ query, children }) {
-  if (query.isPending) return <FullPageState loading title="Loading analytics" />;
+  if (query.isPending) return <FullPageState loading title="Loading Analytics" />;
   if (query.isError) {
     return (
-      <ErrorNotice error={query.error} title="Could not load analytics" onRetry={query.refetch} />
+      <ErrorNotice error={query.error} title="Could Not Load Analytics" onRetry={query.refetch} />
     );
   }
   return children(query.data);
@@ -1134,7 +941,7 @@ function PlatformIndividualAnalytics({ id }) {
 
   return (
     <div className="grid gap-4" aria-busy={query.isFetching}>
-      <ErrorNotice error={query.error} title="Could not load analytics" onRetry={query.refetch} />
+      <ErrorNotice error={query.error} title="Could Not Load Analytics" onRetry={query.refetch} />
       <PlatformIndividualDetail
         {...query.data}
         dates={dates}

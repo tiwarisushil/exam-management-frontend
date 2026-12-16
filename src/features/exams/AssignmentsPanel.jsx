@@ -141,7 +141,7 @@ export function AssignmentsPanel({ exam, assignments, canEdit = false, editable 
       <div className={cardHead}>
         <h2 id="assign-heading" className={sectionTitle}>
           <Users size={18} aria-hidden="true" />
-          Who can sit this exam
+          Who Can Sit This Exam
         </h2>
         <div className="flex flex-wrap items-center gap-3">
           <span className="whitespace-nowrap text-text-muted">
@@ -206,7 +206,7 @@ export function AssignmentsPanel({ exam, assignments, canEdit = false, editable 
           <p className={cn(muted, small)}>
             Ban individual students here while keeping the rest of their batch assigned.
           </p>
-          <ErrorNotice error={batchRoster.error} title="Could not load batch students" />
+          <ErrorNotice error={batchRoster.error} title="Could Not Load Batch Students" />
           {batchRoster.isPending ? (
             <Spinner label="Loading selected batch students" />
           ) : batchRoster.data?.length ? (
@@ -321,7 +321,7 @@ function StudentPicker({ students, setStudents, editable }) {
               onChange={(event) => setSearch(event.target.value)}
             />
           </label>
-          <ErrorNotice error={results.error} title="Couldn't search students" />
+          <ErrorNotice error={results.error} title="Couldn't Search Students" />
           {list.length > 0 && (
             <ul className={pickList}>
               {list.map((student) => {

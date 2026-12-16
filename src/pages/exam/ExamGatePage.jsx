@@ -112,7 +112,8 @@ export function ExamGatePage({ kind = 'exam' }) {
   }
 
   if (error) {
-    return <ErrorNotice error={error} title={`Couldn't load this ${label}`} onRetry={refetch} />;
+    const title = kind === 'mock_exam' ? "Couldn't Load This Mock Exam" : "Couldn't Load This Exam";
+    return <ErrorNotice error={error} title={title} onRetry={refetch} />;
   }
 
   if (!exam) {
@@ -120,7 +121,7 @@ export function ExamGatePage({ kind = 'exam' }) {
       <div className={card}>
         <EmptyState
           icon={SquareClock}
-          title="Access unavailable"
+          title="Access Unavailable"
           description={accessDeniedMessage}
           action={
             <Link to="/exam/catalog" className={button('secondary')}>

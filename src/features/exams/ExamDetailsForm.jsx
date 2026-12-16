@@ -1,6 +1,7 @@
 import { lazy, Suspense } from 'react';
 import { RichText } from '../../components/RichText.jsx';
 import { SelectionPicker } from '../../components/SelectionPicker.jsx';
+import { ErrorNotice } from '../../components/ErrorNotice.jsx';
 import { Field } from '../../components/Field.jsx';
 import { Switch } from '../../components/Switch.jsx';
 import { useBoardCatalog } from '../admin/queries.js';
@@ -48,6 +49,7 @@ export function ExamDetailsForm({
   errors,
   subjects,
   classes = [],
+  batches,
   readOnly = false,
 }) {
   function set(field, value) {
@@ -83,7 +85,7 @@ export function ExamDetailsForm({
 
       {scheduled && (
         <fieldset className="flex flex-col gap-2 border border-border p-3" disabled={readOnly}>
-          <legend className={fieldLabel}>Student access</legend>
+          <legend className={fieldLabel}>Student Access</legend>
           <label className="flex items-start gap-2">
             <input type="radio" name="exam-access-mode" checked={(form.accessMode ?? 'platform') === 'platform'} onChange={() => set('accessMode', 'platform')} />
             <span><strong>Platform exam</strong><span className={cn(muted, small, 'block')}>Students open it from their exam list after signing in.</span></span>
@@ -139,7 +141,11 @@ export function ExamDetailsForm({
               }))
             }
             disabled={readOnly}
-            emptyText="No active subjects. An admin needs to create one first."
+            emptyText={
+              form.batches
+                ? 'Ask an admin to assign you an active subject.'
+                : 'No active subjects. An admin needs to create one first.'
+            }
           />
           <p className={fieldHint}>The paper can only use questions from these subjects.</p>
           {errors.subjectIds && <p className={fieldError}>{errors.subjectIds}</p>}
@@ -190,26 +196,62 @@ export function ExamDetailsForm({
           )}
         </div>
 
-        <div className={field}>
-          <span className={fieldLabel}>
-            Classes/Courses <span className={fieldHintInline}>Who this exam is for</span>
-          </span>
-          <SelectionPicker
-            label="Classes/Courses"
-            options={classes.map((item) => ({
-              value: item.id,
-              label: item.name || item.code,
-              title: item.name ? item.code : undefined,
-            }))}
-            value={form.classIds}
-            onChange={(next) => set('classIds', next)}
-            disabled={readOnly}
-            emptyText="No classes or courses yet. An admin can create them under Classes/Courses."
-          />
-          <p className={fieldHint}>
-            When set, the paper can only use questions tagged with at least one of these classes.
-          </p>
-          {errors.classIds && <p className={fieldError}>{errors.classIds}</p>}
+        <div className={stack}>
+          {form.batches && (
+            <div className={field}>
+              <span className={fieldLabel}>Batches</span>
+              <ErrorNotice
+                error={batches.error}
+                title="Could Not Load Batches"
+                onRetry={batches.refetch}
+              />
+              <SelectionPicker
+                label="Batches"
+                options={(batches.data ?? []).map((name) => ({ value: name, label: name }))}
+                value={form.batches}
+                onChange={(next) => set('batches', next)}
+                disabled={readOnly}
+                loading={batches.isPending}
+                emptyText="No batches assigned. Ask your admin to assign you a batch."
+              />
+              <p className={fieldHint}>
+                Only students in the selected batches can enrol after you publish.
+              </p>
+              {errors.batches && (
+                <p className={fieldError} role="alert">
+                  {errors.batches}
+                </p>
+              )}
+            </div>
+          )}
+          <div className={field}>
+            <span className={fieldLabel}>
+              Classes/Courses{' '}
+              <span className={fieldHintInline}>
+                {form.batches ? 'Optional question filter' : 'Who this exam is for'}
+              </span>
+            </span>
+            <SelectionPicker
+              label="Classes/Courses"
+              options={classes.map((item) => ({
+                value: item.id,
+                label: item.name || item.code,
+                title: item.name ? item.code : undefined,
+              }))}
+              value={form.classIds}
+              onChange={(next) => set('classIds', next)}
+              disabled={readOnly}
+              emptyText={
+                form.batches
+                  ? 'No classes or courses assigned.'
+                  : 'No classes or courses yet. An admin can create them under Classes/Courses.'
+              }
+            />
+            <p className={fieldHint}>
+              When set, the paper can only use questions tagged with at least one of these classes.
+            </p>
+            {errors.classIds && <p className={fieldError}>{errors.classIds}</p>}
+          </div>
         </div>
       </div>
 

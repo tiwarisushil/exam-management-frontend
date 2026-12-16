@@ -330,11 +330,18 @@ export const classKeys = {
 };
 
 /** Class catalog for pickers and filters; small enough for one page. */
-export function useClassCatalog({ includeArchived = false, enabled = true } = {}) {
+export function useClassCatalog({
+  includeArchived = false,
+  enabled = true,
+  assignedOnly = false,
+} = {}) {
   const params = { limit: 100, sort: 'order code', ...(includeArchived ? {} : { isActive: true }) };
   return useQuery({
-    queryKey: classKeys.catalog(params),
-    queryFn: async () => (await classApi.list(params)).data,
+    queryKey: classKeys.catalog({ ...params, assignedOnly }),
+    queryFn: async () =>
+      assignedOnly
+        ? (await profileApi.classes()).data.filter((item) => includeArchived || item.isActive)
+        : (await classApi.list(params)).data,
     staleTime: 60_000,
     enabled,
   });

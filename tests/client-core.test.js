@@ -170,7 +170,8 @@ describe('api client', () => {
 
     await assert.rejects(api.post('/auth/login', {}), (error) => {
       assert.equal(error.code, 'UNEXPECTED_RESPONSE');
-      assert.match(error.message, /localhost:4000\/api\/v1\/auth\/login/);
+      assert.doesNotMatch(error.message, /localhost|VITE_API_BASE_URL/);
+      assert.match(error.message, /Refresh/);
       return true;
     });
   });
@@ -213,7 +214,30 @@ describe('api client', () => {
       },
     });
 
-    await assert.rejects(api.get('/profile'), { code: 'NETWORK_ERROR', status: 0 });
+    await assert.rejects(api.get('/profile'), {
+      code: 'NETWORK_ERROR',
+      status: 0,
+      message: /internet connection/,
+    });
+  });
+
+  it('keeps support references and replaces technical errors with recovery steps', async () => {
+    for (const [status, pattern] of [
+      [500, /try again/],
+      [413, /smaller file/],
+      [504, /timed out/],
+    ]) {
+      const api = createApiClient({
+        baseUrl: '',
+        fetchImpl: async () =>
+          jsonResponse(status, {
+            success: false,
+            requestId: 'ref',
+            error: { message: 'internal detail' },
+          }),
+      });
+      await assert.rejects(api.get('/profile'), { status, message: pattern, requestId: 'ref' });
+    }
   });
 
   it('handles 204 responses without a body', async () => {

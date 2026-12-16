@@ -174,7 +174,7 @@ export function SelectionPicker({ label, options, value, onChange, disabled, emp
       />
       {open && (
         <SelectionDialog
-          title={'Choose ' + label.toLowerCase()}
+          title={'Choose ' + label}
           options={options}
           selectedIds={value}
           search={search}

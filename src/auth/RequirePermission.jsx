@@ -15,7 +15,7 @@ export function RequirePermission({ permission }) {
       <div className="card">
         <EmptyState
           icon={ShieldAlert}
-          title="You don't have access to this page"
+          title="You Don't Have Access to This Page"
           description="Your role does not include this area. Ask an administrator if you think it should."
           action={
             <Link to={homePathFor(user)} className="btn btn-secondary">

@@ -97,7 +97,7 @@ export function RecycleBinPage() {
     }
   }
 
-  if (summary.isPending) return <FullPageState loading title="Loading the recycle bin" />;
+  if (summary.isPending) return <FullPageState loading title="Loading the Recycle Bin" />;
 
   const tabs = BIN_TABS.map((tab) => ({
     value: tab.type,
@@ -109,7 +109,7 @@ export function RecycleBinPage() {
     <div className={page}>
       <header className={pageHead}>
         <div>
-          <h1 className={pageTitle}>Recycle bin</h1>
+          <h1 className={pageTitle}>Recycle Bin</h1>
           <p className={pageSubtitle}>
             Deleted items wait here. Restore one and it comes back exactly as it was, or delete it
             for good.
@@ -125,12 +125,12 @@ export function RecycleBinPage() {
           setParams((current) => applyDateRange(current, range), { replace: true })
         }
       >
-        <Tabs tabs={tabs} value={type} onChange={selectTab} label="Kinds of deleted items" />
+        <Tabs tabs={tabs} value={type} onChange={selectTab} label="Kinds of Deleted Items" />
       </DateRangeFilter>
 
       <ErrorNotice
         error={summary.error ?? list.error}
-        title="Couldn't load the recycle bin"
+        title="Couldn't Load the Recycle Bin"
         onRetry={list.refetch}
       />
 
@@ -138,7 +138,7 @@ export function RecycleBinPage() {
         <div className={cn(cardFlush, 'p-2')}>
           <EmptyState
             icon={Trash2}
-            title={`No deleted ${label.toLowerCase()}${dates.dateFrom || dates.dateTo ? ' in this date range' : ''}`}
+            title={`No Deleted ${label}${dates.dateFrom || dates.dateTo ? ' in This Date Range' : ''}`}
             description={
               dates.dateFrom || dates.dateTo
                 ? undefined
@@ -203,7 +203,7 @@ export function RecycleBinPage() {
 
       <ConfirmDialog
         open={purging !== null}
-        title="Delete it for good?"
+        title="Delete It for Good?"
         description={`"${purging?.title ?? ''}" will be removed permanently and cannot be restored. If something still needs it, it will not be deleted and you will be told why.`}
         confirmLabel="Delete forever"
         tone="danger"

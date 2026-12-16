@@ -1,3 +1,5 @@
+import { useThumbnailSelection } from '../../features/exams/useThumbnailSelection.js';
+import { SubjectThumbnail, ThumbnailField } from './SubjectThumbnail.jsx';
 import { BookOpen, Plus } from 'lucide-react';
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router';
@@ -46,7 +48,7 @@ export function SubjectsPage() {
   const [creating, setCreating] = useState(false);
   const [showArchived, setShowArchived] = useState(false);
 
-  if (metrics.isPending) return <FullPageState loading title="Loading subjects" />;
+  if (metrics.isPending) return <FullPageState loading title="Loading Subjects" />;
 
   const all = metrics.data ?? [];
   const archivedCount = all.filter((subject) => !subject.isActive).length;
@@ -73,7 +75,7 @@ export function SubjectsPage() {
         </button>
       </header>
 
-      <ErrorNotice error={metrics.error} title="Couldn't load subjects" onRetry={metrics.refetch} />
+      <ErrorNotice error={metrics.error} title="Couldn't Load Subjects" onRetry={metrics.refetch} />
 
       {archivedCount > 0 && (
         <label className={cn(checkLine, 'max-sm:min-h-11 max-sm:wrap-anywhere')}>
@@ -91,7 +93,7 @@ export function SubjectsPage() {
         <div className={card}>
           <EmptyState
             icon={BookOpen}
-            title="No subjects yet"
+            title="No Subjects Yet"
             description={
               isPlatform
                 ? 'Create a subject to start adding topics and questions.'
@@ -116,6 +118,7 @@ export function SubjectsPage() {
                   subject.isActive ? 'bg-surface' : 'bg-surface-muted',
                 )}
               >
+                <SubjectThumbnail url={subject.thumbnailUrl} />
                 <div className="flex min-w-0 flex-wrap items-center gap-2">
                   <span
                     className={cn(
@@ -175,6 +178,7 @@ function CreateSubjectDialog({ open, onClose, onCreated }) {
   const [search, setSearch] = useState('');
   const [catalogPage, setCatalogPage] = useState(1);
   const [selected, setSelected] = useState(null);
+  const thumbnail = useThumbnailSelection();
   const [values, setValues] = useState({ code: '', name: '', description: '' });
   const [errors, setErrors] = useState({});
   const browsing = mode === 'catalog';
@@ -190,6 +194,7 @@ function CreateSubjectDialog({ open, onClose, onCreated }) {
   }
 
   function close() {
+    thumbnail.clear();
     setValues({ code: '', name: '', description: '' });
     setErrors({});
     setMode(isPlatform ? 'new' : 'catalog');
@@ -205,6 +210,7 @@ function CreateSubjectDialog({ open, onClose, onCreated }) {
       try {
         const subject = await join.mutateAsync(selected.id);
         toast.success(`${subject.name} added`);
+        thumbnail.clear();
         onCreated(subject);
       } catch (error) {
         setErrors({ form: error.message });
@@ -221,11 +227,13 @@ function CreateSubjectDialog({ open, onClose, onCreated }) {
     try {
       const subject = await create.mutateAsync({
         code,
+        thumbnail: thumbnail.file,
         name: values.name.trim(),
         ...(values.description.trim() ? { description: values.description.trim() } : {}),
       });
       toast.success(`${subject.name} ${isPlatform ? 'created' : 'added'}`);
       setValues({ code: '', name: '', description: '' });
+      thumbnail.clear();
       onCreated(subject);
     } catch (error) {
       if (error instanceof ApiError && error.code === 'DUPLICATE_KEY') {
@@ -241,9 +249,9 @@ function CreateSubjectDialog({ open, onClose, onCreated }) {
   return (
     <FormDialog
       open={open}
-      title="Add a subject"
+      title="Add a Subject"
       submitLabel={browsing || !isPlatform ? 'Add subject' : 'Create subject'}
-      submitDisabled={browsing && !selected}
+      submitDisabled={browsing ? !selected : Boolean(thumbnail.error)}
       busy={create.isPending || join.isPending}
       error={errors.form}
       onSubmit={submit}
@@ -296,7 +304,7 @@ function CreateSubjectDialog({ open, onClose, onCreated }) {
           </Field>
           <ErrorNotice
             error={suggestions.error}
-            title="Couldn't load the catalog"
+            title="Couldn't Load the Catalog"
             onRetry={suggestions.refetch}
           />
           {suggestions.isPending ? (
@@ -305,7 +313,7 @@ function CreateSubjectDialog({ open, onClose, onCreated }) {
             <p className={muted}>No available subjects match. You can enter a new subject.</p>
           ) : (
             <fieldset className="min-w-0 max-h-60 space-y-2 overflow-y-auto">
-              <legend className="sr-only">Available subjects</legend>
+              <legend className="sr-only">Available Subjects</legend>
               {available.map((subject) => (
                 <label
                   className={cn(checkLine, 'max-sm:min-h-11 max-sm:items-start')}
@@ -361,6 +369,7 @@ function CreateSubjectDialog({ open, onClose, onCreated }) {
               )}
             </Field>
           </div>
+          <ThumbnailField selection={thumbnail} />
           <Field label="Description" optional error={errors.description}>
             {(props) => (
               <textarea

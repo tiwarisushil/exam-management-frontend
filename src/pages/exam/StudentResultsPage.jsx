@@ -8,7 +8,10 @@ import { ErrorNotice } from '../../components/ErrorNotice.jsx';
 import { Spinner } from '../../components/Spinner.jsx';
 import { StatusBadge } from '../../components/StatusBadge.jsx';
 import { useMyResults } from '../../features/attempts/queries.js';
-import { SubjectPerformancePanel } from '../../features/attempts/SubjectPerformance.jsx';
+import {
+  SubjectPerformancePanel,
+  TopicPerformancePanel,
+} from '../../features/attempts/SubjectPerformance.jsx';
 import { formatDateTime } from '../../lib/format.js';
 import {
   badge,
@@ -38,7 +41,7 @@ export function StudentResultsPage() {
     <div className={page}>
       <header className={pageHead}>
         <div>
-          <h1 className={pageTitle}>My results</h1>
+          <h1 className={pageTitle}>My Results</h1>
           <p className={pageSubtitle}>
             Every exam and mock you have started. Scores appear when results are published (mocks
             publish automatically).
@@ -48,7 +51,7 @@ export function StudentResultsPage() {
 
       <ErrorNotice
         error={results.error}
-        title="Couldn't load your results"
+        title="Couldn't Load Your Results"
         onRetry={results.refetch}
       />
 
@@ -60,7 +63,7 @@ export function StudentResultsPage() {
         <div className={card}>
           <EmptyState
             icon={BarChart3}
-            title="No attempts yet"
+            title="No Attempts Yet"
             description="When you start a scheduled exam or mock paper, your history and scores show up here."
             action={
               <Link to="/exam/catalog" className={button('primary')}>
@@ -82,8 +85,10 @@ export function StudentResultsPage() {
 
           <SubjectPerformancePanel
             subjects={summary?.subjectPerformance}
-            title="Subject progress"
+            title="Subject Progress"
           />
+
+          <TopicPerformancePanel topics={summary?.topicPerformance} title="Topic Progress" />
 
           <section className={cardFlush}>
             <div className="overflow-x-auto">

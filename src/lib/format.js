@@ -36,13 +36,13 @@ export function formatRelativeDay(value, now = new Date()) {
 
 export function greetingFor(date = new Date()) {
   const hour = date.getHours();
-  if (hour < 12) return 'Good morning';
-  if (hour < 17) return 'Good afternoon';
-  return 'Good evening';
+  if (hour < 12) return 'Good Morning';
+  if (hour < 17) return 'Good Afternoon';
+  return 'Good Evening';
 }
 
 export function firstName(fullName = '') {
-  return fullName.trim().split(/\s+/)[0] || 'there';
+  return fullName.trim().split(/\s+/)[0] || 'There';
 }
 
 export function initials(fullName = '') {

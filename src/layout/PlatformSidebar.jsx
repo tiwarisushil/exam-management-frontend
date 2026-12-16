@@ -162,20 +162,20 @@ export function PlatformSidebar({
             collapsed && 'min-[861px]:sr-only',
           )}
         >
-          Super-admin
+          Super-Admin
         </p>
         <button
           type="button"
           onClick={onSignOut}
           disabled={busy}
-          title="Sign out"
+          title="Sign Out"
           className={cn(
             'flex h-9 w-full items-center gap-2.5 px-2.5 text-left text-sm font-medium hover:bg-surface-muted disabled:opacity-50',
             collapsed && 'min-[861px]:justify-center min-[861px]:px-0',
           )}
         >
           <LogOut size={19} strokeWidth={1.75} aria-hidden="true" />
-          <span className={collapsed ? 'min-[861px]:sr-only' : undefined}>Sign out</span>
+          <span className={collapsed ? 'min-[861px]:sr-only' : undefined}>Sign Out</span>
         </button>
       </div>
     </aside>

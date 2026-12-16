@@ -108,16 +108,16 @@ export function PracticeBuilderPage() {
   return (
     <div className={cn(page, 'max-w-[1440px]')}>
       <header>
-        <h1 className={pageTitle}>Build a practice mock</h1>
+        <h1 className={pageTitle}>Build a Practice Mock</h1>
         <p className={pageSubtitle}>Choose what to study and set up a timed mock for yourself.</p>
       </header>
 
       <ErrorNotice
         error={catalog.error}
-        title="Could not load practice topics"
+        title="Could Not Load Practice Topics"
         onRetry={catalog.refetch}
       />
-      {catalog.isPending && <FullPageState loading title="Loading practice topics" />}
+      {catalog.isPending && <FullPageState loading title="Loading Practice Topics" />}
       {catalog.data && (
         <form
           className="grid items-start gap-5 min-[1140px]:grid-cols-[minmax(0,1fr)_340px] min-[1500px]:grid-cols-[minmax(0,1fr)_375px]"
@@ -149,7 +149,7 @@ export function PracticeBuilderPage() {
   );
 }
 
-function TopicPicker({
+export function TopicPicker({
   catalog,
   selected,
   onChange,
@@ -351,10 +351,10 @@ function TopicPicker({
           <EmptyState
             title={
               showSelected
-                ? 'No topics selected'
+                ? 'No Topics Selected'
                 : groups.length
-                  ? 'No matching topics'
-                  : 'No practice topics available'
+                  ? 'No Matching Topics'
+                  : 'No Practice Topics Available'
             }
             description={
               showSelected ? 'Choose topics from Browse to add them to your mock.' : undefined
@@ -404,7 +404,7 @@ function MockSettings({
           <SlidersHorizontal size={18} aria-hidden="true" />
         </span>
         <h2 id="practice-settings-heading" className="text-lg font-semibold">
-          Mock settings
+          Mock Settings
         </h2>
       </div>
 
@@ -477,8 +477,8 @@ function MockSettings({
                 return (
                   <div key={subjectId} className="space-y-1.5">
                     <p>
-                      {name} has {availableCount} matching questions out of {requestedCount}{' '}
-                      requested.
+                      {name} has {availableCount} matching global bank questions out of{' '}
+                      {requestedCount} requested.
                     </p>
                     {availableCount > 0 && (
                       <button
@@ -498,7 +498,7 @@ function MockSettings({
             </div>
           </div>
         ) : (
-          <ErrorNotice error={error} title="Could not create your practice mock" />
+          <ErrorNotice error={error} title="Could Not Create Your Practice Mock" />
         )}
 
         <p className="text-sm text-text-muted">
@@ -506,7 +506,7 @@ function MockSettings({
             ? 'Select at least one topic to continue.'
             : !canGenerate && questionCount <= MAX_QUESTIONS
               ? 'Enter a positive whole number for every selected subject.'
-              : 'Questions are drawn at random from your selected topics.'}
+              : 'Questions are drawn at random from the global question bank for your selected topics and difficulty.'}
         </p>
         <button type="submit" className={button('primary', 'lg')} disabled={busy || !canGenerate}>
           {busy ? (

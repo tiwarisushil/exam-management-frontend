@@ -3,7 +3,7 @@ import { Link } from 'react-router';
 import { StatusBadge } from '../../components/StatusBadge.jsx';
 import { formatDateTime, formatPercent } from '../../lib/format.js';
 import { card } from '../../lib/ui.js';
-import { SubjectPerformancePanel } from '../attempts/SubjectPerformance.jsx';
+import { SubjectPerformancePanel, TopicPerformancePanel } from '../attempts/SubjectPerformance.jsx';
 import { BarChart, DefaultScoreBands, Metrics, Rows } from './AnalyticsCharts.jsx';
 
 const chartDate = new Intl.DateTimeFormat(undefined, {
@@ -20,7 +20,7 @@ export function IndividualPerformance({
   showPaperType = false,
   showRetakes = true,
 }) {
-  const { summary, subjects, trend, trendLimit, distribution, items, retakes, retakeLimit } =
+  const { summary, subjects, topics, trend, trendLimit, distribution, items, retakes, retakeLimit } =
     performance;
   const totalQuestions = summary.correct + summary.wrong + summary.unanswered;
   const trendBars = trend.map(({ _id, startAt, percentage }) => ({
@@ -49,27 +49,30 @@ export function IndividualPerformance({
       />
       <div className="grid min-w-0 gap-4 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
         <BarChart
-          title="Score trend"
+          title="Score Trend"
           subtitle={`Last ${trendLimit} published scores in this date range`}
           buckets={trendBars}
           scores
         />
         <section className={card}>
-          <h2 className="font-semibold">Score distribution</h2>
+          <h2 className="font-semibold">Score Distribution</h2>
           <DefaultScoreBands distribution={distribution} />
         </section>
       </div>
       {subjects.length ? (
-        <SubjectPerformancePanel subjects={subjects} />
+        <>
+          <SubjectPerformancePanel subjects={subjects} />
+          <TopicPerformancePanel topics={topics} />
+        </>
       ) : (
         <section className={card}>
-          <h2 className="font-semibold">Subject performance</h2>
+          <h2 className="font-semibold">Subject Performance</h2>
           <p className="text-sm text-text-muted">No published subject marks in this date range.</p>
         </section>
       )}
       {showRetakes && (
         <Rows
-          title={`Recent scored retakes (up to ${retakeLimit} mocks)`}
+          title={`Recent Scored Retakes (Up to ${retakeLimit} Mocks)`}
           columns={['Mock', 'Scored attempts', 'First', 'Latest', 'Best', 'Change']}
           rows={retakes.map((retake) => {
             const { _id, title, attempts, first, latest, best } = retake;
@@ -91,7 +94,7 @@ export function IndividualPerformance({
         />
       )}
       <Rows
-        title="Attempt history"
+        title="Attempt History"
         columns={[
           ...(showPaperType ? ['Paper', 'Type'] : ['Mock']),
           'Started',

@@ -23,7 +23,7 @@ export function organisationLoginPresentation(name, loginPage = {}) {
     style['--login-button-text'] = textOn(accentColor);
   }
   return {
-    title: loginPage.title?.trim() || 'Sign in',
+    title: loginPage.title?.trim() || 'Sign In',
     message: loginPage.message?.trim() || `Use your ${name} email and password.`,
     style,
   };

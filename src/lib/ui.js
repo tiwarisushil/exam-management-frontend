@@ -198,10 +198,9 @@ const dialogSurface =
   'm-auto border border-border bg-surface p-[22px] text-text shadow-lg backdrop:bg-scrim';
 export const dialog = cn(dialogSurface, 'w-[min(440px,calc(100vw-32px))]');
 export const dialogWide = cn(dialogSurface, 'w-[min(620px,calc(100vw-32px))]');
-export const dialogLarge = cn(
-  dialogSurface,
-  'max-h-[calc(100dvh-24px)] w-[min(1024px,calc(100vw-24px))] max-sm:p-4',
-);
+const detailDialogSurface = cn(dialogSurface, 'max-h-[calc(100dvh-24px)] max-sm:p-4');
+export const dialogLarge = cn(detailDialogSurface, 'w-[min(1024px,calc(100vw-24px))]');
+export const dialogExtraWide = cn(detailDialogSurface, 'w-[min(1440px,calc(100vw-24px))]');
 export const dialogTitle = 'text-[17px] font-[650] wrap-anywhere';
 export const dialogDescription = 'mt-1.5 text-text-muted';
 export const dialogActions = 'mt-1 flex justify-end gap-2 max-sm:flex-wrap';

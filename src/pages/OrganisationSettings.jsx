@@ -13,7 +13,8 @@ import {
   organisationLoginPresentation,
 } from '../config/organisation-login.js';
 import { button, card, cn, control } from '../lib/ui.js';
-import { OrganisationLogo } from '../components/OrganisationLogo.jsx';
+import { AuthLayout } from './AuthLayout.jsx';
+import { PasswordSignInForm } from './PasswordSignInForm.jsx';
 
 export function Input({ label, ...props }) {
   return (
@@ -72,27 +73,71 @@ function readBranding(form) {
   return { ...branding, loginPage: { title, message, panelColor, accentColor } };
 }
 
+// The sign-in page is laid out at this desktop size, then scaled to the card.
+const PREVIEW_WIDTH = 1040;
+const PREVIEW_HEIGHT = 640;
+
+function useFitScale() {
+  const ref = useRef(null);
+  const [scale, setScale] = useState(0.45);
+  useEffect(() => {
+    const element = ref.current;
+    if (!element) return;
+    const update = () => setScale(Math.min(1, element.clientWidth / PREVIEW_WIDTH));
+    update();
+    const observer = new ResizeObserver(update);
+    observer.observe(element);
+    return () => observer.disconnect();
+  }, []);
+  return [ref, scale];
+}
+
+/**
+ * Renders the real sign-in page (same layout, form and styles as /login) with
+ * the unsaved branding, so admins see exactly what students will see.
+ * It is inert: nothing inside can be focused, clicked or submitted.
+ */
 function LoginPagePreview({ branding, fallbackName, logoUrl }) {
   const name = branding.name.trim() || fallbackName;
   const presentation = organisationLoginPresentation(name, branding.loginPage);
+  const [frame, scale] = useFitScale();
 
   return (
-    <section className={card} aria-labelledby="login-preview-title" style={presentation.style}>
-      <h2 className="font-semibold" id="login-preview-title">
-        Sign-in preview
-      </h2>
-      <div className="organisation-login-preview">
-        <div className="organisation-login-preview__panel">
-          {logoUrl && (
-            <OrganisationLogo key={logoUrl} src={logoUrl} name={name} className="auth-page__logo" />
-          )}
-          <p className="font-semibold">{name}</p>
-          {branding.tagline && <p>{branding.tagline}</p>}
-        </div>
-        <div className="organisation-login-preview__form">
-          <h3 className="text-base font-bold">{presentation.title}</h3>
-          <p>{presentation.message}</p>
-          <span className="organisation-login-preview__button">Sign in</span>
+    <section className={cn(card, 'lg:sticky lg:top-4')} aria-labelledby="login-preview-title">
+      <div>
+        <h2 className="font-semibold" id="login-preview-title">
+          Sign-In Preview
+        </h2>
+        <p className="mt-1 text-xs text-text-muted">
+          How your sign-in page looks on a computer. Changes show here before you save.
+        </p>
+      </div>
+      <div
+        ref={frame}
+        className="organisation-login-preview"
+        style={{ height: PREVIEW_HEIGHT * scale }}
+        role="img"
+        aria-label={`Sign-in page preview: ${name}, ${presentation.title}. ${presentation.message}`}
+      >
+        <div
+          className="organisation-login-preview__stage"
+          style={{ width: PREVIEW_WIDTH, height: PREVIEW_HEIGHT, transform: `scale(${scale})` }}
+          inert
+          aria-hidden="true"
+        >
+          <AuthLayout
+            title={presentation.title}
+            description={presentation.message}
+            appearance={presentation.style}
+            brand={{ name, description: branding.tagline?.trim() }}
+            logoUrl={logoUrl}
+            showHomeLink
+          >
+            <PasswordSignInForm
+              onSubmit={() => {}}
+              recovery={<span className="auth-page__recovery">Forgot password?</span>}
+            />
+          </AuthLayout>
         </div>
       </div>
     </section>
@@ -170,10 +215,10 @@ export function OrganisationSettings() {
     }
   }
   return (
-    <div className="mx-auto grid w-full max-w-5xl gap-5 p-6">
-      <h1 className="text-2xl font-semibold tracking-tight">Organisation settings</h1>
+    <div className="mx-auto grid w-full max-w-6xl gap-5 p-6">
+      <h1 className="text-2xl font-semibold tracking-tight">Organisation Settings</h1>
       {brand.data && (
-        <div className="grid items-start gap-4 lg:grid-cols-2">
+        <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
           <form
             className={card}
             onSubmit={save}
@@ -181,11 +226,11 @@ export function OrganisationSettings() {
           >
             <fieldset className="grid gap-5" disabled={saving}>
               <fieldset className="grid gap-3">
-                <legend className="mb-2 font-semibold">Organisation branding</legend>
+                <legend className="mb-2 font-semibold">Organisation Branding</legend>
                 <BrandFields brand={brand.data} />
               </fieldset>
               <fieldset className="grid gap-3 border-t border-border pt-3">
-                <legend className="pr-2 font-semibold">Sign-in page</legend>
+                <legend className="pr-2 font-semibold">Sign-In Page</legend>
                 <label className="grid gap-1 text-sm">
                   Sign-in logo
                   <input

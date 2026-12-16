@@ -1,10 +1,12 @@
 import { Trash2 } from 'lucide-react';
+import { SectionQuestionLimitField } from './SectionQuestionLimitField.jsx';
 
 import { button, cn, fieldError, iconButtonSm, muted, input, sectionTitle } from '../../lib/ui.js';
 import {
   MARKING_MODE_LABELS,
   changeMarkingScheme,
   newSection,
+  sectionLimitTotal,
   sectionTotal,
   validatePaper,
 } from './exam-form.js';
@@ -21,8 +23,10 @@ export function MarkingRulesFields({
   onCancel,
   actionLabel,
   showActions = true,
+  configureSections = false,
+  subjectTotal,
 }) {
-  const errors = validatePaper(draft);
+  const errors = validatePaper(draft, subjectTotal);
   const invalid = Object.keys(errors).length > 0;
 
   function fields(rule, prefix, update) {
@@ -70,10 +74,10 @@ export function MarkingRulesFields({
 
   return (
     <fieldset disabled={saving} className="flex min-w-0 flex-col gap-4 border-t border-border pt-4">
-      <legend className="sr-only">Marking rules</legend>
-      <h3 className={sectionTitle}>Marking rules</h3>
+      <legend className="sr-only">Marking Rules</legend>
+      <h3 className={sectionTitle}>Marking Rules</h3>
       <fieldset className="flex flex-wrap gap-2">
-        <legend className="sr-only">Marking mode</legend>
+        <legend className="sr-only">Marking Mode</legend>
         {Object.entries(MARKING_MODE_LABELS).map(([mode, label]) => (
           <label
             key={mode}
@@ -96,10 +100,16 @@ export function MarkingRulesFields({
         Enter the points awarded for a correct answer and the points deducted for a wrong answer.
         Unanswered questions score zero.
       </p>
-      {draft.markingScheme === 'paper' ? (
-        fields(draft, '', (changes) => setDraft((current) => ({ ...current, ...changes })))
-      ) : (
+      {draft.markingScheme === 'paper' &&
+        fields(draft, '', (changes) => setDraft((current) => ({ ...current, ...changes })))}
+      {(configureSections || draft.markingScheme !== 'paper') && (
         <>
+          {configureSections && subjectTotal != null && (
+            <p className={errors.sectionQuestionLimits ? fieldError : muted} role="status">
+              {errors.sectionQuestionLimits ??
+                `${sectionLimitTotal(draft.sections)} of ${subjectTotal} questions allocated to sections.`}
+            </p>
+          )}
           {draft.sections.map((section, i) => (
             <fieldset key={section.uid} className="min-w-0 border-t border-border py-3">
               <legend className="sr-only">Section {i + 1}</legend>
@@ -121,9 +131,10 @@ export function MarkingRulesFields({
                     <span className={fieldError}>Enter a section name.</span>
                   )}
                 </label>
-                {fields(section, `sections.${i}.`, (changes) =>
-                  updateSection(i, (s) => ({ ...s, ...changes })),
-                )}
+                {draft.markingScheme !== 'paper' &&
+                  fields(section, `sections.${i}.`, (changes) =>
+                    updateSection(i, (s) => ({ ...s, ...changes })),
+                  )}
                 <button
                   type="button"
                   className={cn(
@@ -155,6 +166,15 @@ export function MarkingRulesFields({
                   <Trash2 size={16} aria-hidden="true" />
                 </button>
               </div>
+              {configureSections && (
+                <SectionQuestionLimitField
+                  section={section}
+                  error={errors[`sections.${i}.questionLimit`]}
+                  onChange={(questionLimit) =>
+                    updateSection(i, (current) => ({ ...current, questionLimit }))
+                  }
+                />
+              )}
             </fieldset>
           ))}
           <button

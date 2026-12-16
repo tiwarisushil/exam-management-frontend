@@ -9,7 +9,7 @@ const platformBrand = {
 export function PlatformLogin({ onSubmit, busy, message }) {
   return (
     <AuthLayout
-      title="Super Admin sign-in"
+      title="Super Admin Sign-In"
       description="Use your platform email and password."
       brand={platformBrand}
       showHomeLink

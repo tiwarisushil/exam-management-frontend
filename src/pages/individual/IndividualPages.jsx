@@ -107,7 +107,7 @@ export function IndividualSignupPage() {
   if (status === 'authenticated' && !challenge) return <Navigate to="/exam" replace />;
   if (challenge) {
     return (
-      <AuthLayout title="Verify your email" footer={footer}>
+      <AuthLayout title="Verify Your Email" footer={footer}>
         <IndividualOtpForm
           key={challenge.challengeId}
           email={fields.email}
@@ -130,7 +130,7 @@ export function IndividualSignupPage() {
   }
   return (
     <AuthLayout
-      title="Create an Individual account"
+      title="Create an Individual Account"
       description="We’ll email you a code to verify your address."
       footer={footer}
     >
@@ -180,13 +180,13 @@ export function IndividualSignupPage() {
         </Field>
         <ErrorNotice
           error={curriculum.error}
-          title="Could not load academic options"
+          title="Could Not Load Academic Options"
           onRetry={curriculum.refetch}
         />
         {curriculum.data && (
           <fieldset className="auth-page__academic">
             <legend>
-              Academic details <span>Optional</span>
+              Academic Details <span>Optional</span>
             </legend>
             <div>
               <AcademicFields
@@ -200,7 +200,7 @@ export function IndividualSignupPage() {
             </div>
           </fieldset>
         )}
-        <ErrorNotice error={submission.error} title="Could not create account" />
+        <ErrorNotice error={submission.error} title="Could Not Create Account" />
         <button
           type="submit"
           className="auth-page__primary"
@@ -257,17 +257,17 @@ export function AcademicProfilePage() {
   return (
     <div className={page}>
       <header>
-        <h1 className={pageTitle}>Academic profile</h1>
+        <h1 className={pageTitle}>Academic Profile</h1>
         <p className={pageSubtitle}>
           Your academic details help determine which mocks appear in your catalog.
         </p>
       </header>
       <ErrorNotice
         error={curriculum.error}
-        title="Could not load academic options"
+        title="Could Not Load Academic Options"
         onRetry={curriculum.refetch}
       />
-      {curriculum.isPending && <FullPageState loading title="Loading academic options" />}
+      {curriculum.isPending && <FullPageState loading title="Loading Academic Options" />}
       {curriculum.data && (
         <form
           aria-labelledby="academic-details-title"
@@ -283,7 +283,7 @@ export function AcademicProfilePage() {
             </span>
             <div>
               <h2 id="academic-details-title" className="text-base font-semibold">
-                Study details
+                Study Details
               </h2>
               <p className="text-sm text-text-muted">All fields are optional.</p>
             </div>
@@ -293,7 +293,7 @@ export function AcademicProfilePage() {
               className="grid min-w-0 gap-x-5 gap-y-4 sm:grid-cols-2"
               disabled={save.isPending}
             >
-              <legend className="sr-only">Academic options</legend>
+              <legend className="sr-only">Academic Options</legend>
               <AcademicFields
                 curriculum={curriculum.data}
                 values={{ ...saved, ...changes }}
@@ -301,7 +301,7 @@ export function AcademicProfilePage() {
                 errors={save.error?.fieldErrors}
               />
             </fieldset>
-            <ErrorNotice error={save.error} title="Could not save academic profile" />
+            <ErrorNotice error={save.error} title="Could Not Save Academic Profile" />
           </div>
           <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border bg-surface-muted/55 p-4 sm:px-5">
             <p

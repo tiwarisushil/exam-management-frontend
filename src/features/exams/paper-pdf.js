@@ -16,14 +16,14 @@ const styles = `
   main { width: ${PAGE_WIDTH}px; }
   .page { width: ${PAGE_WIDTH}px; padding: ${PAGE_PADDING}px; background: #fff; }
   .block { display: flow-root; padding-bottom: 18px; overflow-wrap: anywhere; }
-  .paper-label { text-align: center; font-size: 13px; font-weight: bold; letter-spacing: 3px; text-transform: uppercase; }
-  h1 { text-align: center; font-size: 32px; line-height: 1.18; margin: 10px 0 20px; }
-  .specifications { display: flex; justify-content: space-between; gap: 16px; border-top: 2px solid #222; border-bottom: 1px solid #222; padding: 9px 0; font-size: 16px; }
-  .candidate { display: grid; grid-template-columns: 3fr 2fr; gap: 36px; padding: 24px 0; font-size: 16px; }
-  .candidate div { display: flex; align-items: baseline; gap: 9px; }
-  .candidate span { flex: 1; border-bottom: 1px solid #777; }
-  h3 { margin: 0 0 4px; font-size: 17px; }
+  h1 { text-align: center; font-size: 24px; line-height: 1.25; margin: 0 0 8px; overflow-wrap: anywhere; }
+  .subtitle { text-align: center; font-size: 21px; font-weight: bold; line-height: 1.25; overflow-wrap: anywhere; }
+  .specifications { display: flex; justify-content: space-between; align-items: baseline; gap: 24px; font-size: 17px; font-weight: bold; margin: 20px 0 8px; }
+  .specifications span:last-child { text-align: right; }
+  .note { font-size: 17px; margin: 0 0 16px; }
+  h3 { margin: 12px 0 4px; font-size: 17px; }
   header.block p, .instructions { font-size: 16px; }
+  header.block .note p { font-size: 17px; }
   .section-heading { display: flex; align-items: center; gap: 16px; margin: 4px 0 16px; }
   .section-heading::before, .section-heading::after { content: ''; flex: 1; border-top: 1px solid #777; }
   h2 { margin: 0; max-width: 80%; text-align: center; font-size: 18px; letter-spacing: 1.4px; text-transform: uppercase; }

@@ -58,7 +58,7 @@ export function LandingPage() {
             {BRAND.name}
           </p>
           <h1 className="max-w-[14ch] animate-auth-rise text-[clamp(2.6rem,7vw,4.5rem)] leading-[1.02] font-bold tracking-[-0.045em]">
-            Exams that hold at scale.
+            Exams That Hold at Scale.
           </h1>
           <p className="mt-5 max-w-[36ch] animate-[auth-rise_480ms_cubic-bezier(0.22,1,0.36,1)_80ms_both] text-[clamp(1.05rem,2vw,1.25rem)] leading-[1.5] text-hero-muted">
             Sit timed papers with autosaved answers, or build and publish them from the teacher
@@ -98,7 +98,7 @@ export function LandingPage() {
         <section className="border-b border-border bg-surface-muted/40">
           <div className="mx-auto w-full max-w-6xl px-5 py-16 sm:px-8 sm:py-20">
             <h2 className="text-[clamp(1.6rem,3vw,2rem)] font-[650] tracking-[-0.03em]">
-              Upcoming mock exams
+              Upcoming Mock Exams
             </h2>
             <p className="mt-3 max-w-[46ch] text-[15px] leading-relaxed text-text-muted">
               Practice papers featured by the admin team.
@@ -156,7 +156,7 @@ export function LandingPage() {
       <section className="mx-auto grid w-full max-w-6xl gap-10 px-5 py-16 sm:px-8 sm:py-20 md:grid-cols-[1fr_1.1fr] md:items-center">
         <div>
           <h2 className="text-[clamp(1.6rem,3vw,2rem)] font-[650] tracking-[-0.03em]">
-            Built for the same-time start.
+            Built for the Same-Time Start.
           </h2>
           <p className="mt-3 max-w-[42ch] text-[15px] leading-relaxed text-text-muted">
             Papers are pre-published, answers land in Redis first, and grading runs after you submit
@@ -167,7 +167,7 @@ export function LandingPage() {
           {[
             {
               icon: Hourglass,
-              title: 'Server timer',
+              title: 'Server Timer',
               text: 'Your clock follows the server deadline, not the browser.',
             },
             {
@@ -177,7 +177,7 @@ export function LandingPage() {
             },
             {
               icon: ShieldCheck,
-              title: 'One attempt',
+              title: 'One Attempt',
               text: 'Start once, submit once — retries stay idempotent.',
             },
           ].map(({ icon: Icon, title, text }) => (

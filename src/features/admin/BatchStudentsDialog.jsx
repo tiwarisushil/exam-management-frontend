@@ -110,7 +110,7 @@ export function BatchStudentsDialog({
     <FormDialog
       open
       size="large"
-      title={'Assign students to ' + batchName}
+      title={'Assign Students to ' + batchName}
       description="Check students to move them into this batch. Uncheck members to leave them without a batch."
       submitLabel="Save changes"
       submitDisabled={changes.size === 0}
@@ -252,12 +252,12 @@ export function BatchStudentsDialog({
         <>
           <ErrorNotice
             error={students.error}
-            title="Could not load students"
+            title="Could Not Load Students"
             onRetry={students.refetch}
           />
           <ErrorNotice
             error={classes.error}
-            title="Could not load classes"
+            title="Could Not Load Classes"
             onRetry={classes.refetch}
           />
         </>
@@ -380,7 +380,7 @@ function StudentSelectionTable({ rows, batchName, canAssign, changes, busy, setP
                 <input
                   id={checkboxId}
                   type="checkbox"
-                  className="block size-4"
+                  className="block size-4 appearance-auto accent-primary before:hidden"
                   aria-label={student.fullName + ' batch membership'}
                   checked={alreadyAssigned !== pending}
                   disabled={disabled}

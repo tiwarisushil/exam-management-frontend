@@ -49,7 +49,7 @@ export function BatchTeachersDialog({ batchName, busy, error, onSave, onClose })
   return (
     <FormDialog
       open
-      title={'Assign teachers to ' + batchName}
+      title={'Assign Teachers to ' + batchName}
       submitLabel="Save changes"
       busy={busy}
       error={error}
@@ -76,19 +76,19 @@ export function BatchTeachersDialog({ batchName, busy, error, onSave, onClose })
       <ErrorNotice
         error={members.error}
         onRetry={members.refetch}
-        title="Could not load batch assignments"
+        title="Could Not Load Batch Assignments"
       />
       <ErrorNotice
         error={teachers.error}
         onRetry={teachers.refetch}
-        title="Could not load teachers"
+        title="Could Not Load Teachers"
       />
       {loading && <Spinner label="Loading teachers" />}
       {ready && (
         <>
           {teachers.data.data.length ? (
             <fieldset disabled={busy} className="grid min-w-0 max-h-72 gap-1 overflow-y-auto">
-              <legend className="sr-only">Teachers assigned to this batch</legend>
+              <legend className="sr-only">Teachers Assigned to This Batch</legend>
               {teachers.data.data.map((teacher) => (
                 <label
                   key={teacher.id}

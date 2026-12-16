@@ -1,5 +1,7 @@
+import { Blueprint } from './Blueprint.jsx';
 import { PERMISSIONS, useAuth } from '../../auth/useAuth.js';
 import { MarkingRulesFields } from './MarkingRulesFields.jsx';
+import { SectionQuestionLimitField } from './SectionQuestionLimitField.jsx';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { api } from '../../api/client.js';
 import { isPlatform } from '../../config/organisation.js';
@@ -9,11 +11,13 @@ import {
   Eye,
   Layers,
   Plus,
+  RefreshCw,
   Search,
+  Shuffle,
   SlidersHorizontal,
   Trash2,
 } from 'lucide-react';
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 
 import { ConfirmDialog } from '../../components/ConfirmDialog.jsx';
 import { ErrorNotice } from '../../components/ErrorNotice.jsx';
@@ -46,6 +50,8 @@ import {
 } from '../../lib/ui.js';
 import { useDebouncedValue } from '../../lib/useDebouncedValue.js';
 import { questionApi } from '../../api/endpoints.js';
+import { AiGeneratedBadge } from '../questions/AiGeneratedBadge.jsx';
+import { GenerationProgress } from '../questions/QuestionGeneration.jsx';
 import {
   DIFFICULTIES,
   TYPE_META,
@@ -56,8 +62,11 @@ import {
 import { DetailDialog } from '../../components/DetailDialog.jsx';
 import { QuestionInfoButton, QuestionInfoDialog } from '../questions/QuestionInfo.jsx';
 import { TypeIcon } from '../questions/TypeIcon.jsx';
+import { useQuestion } from '../questions/queries.js';
+import { useQuestionGeneration } from '../questions/useQuestionGeneration.js';
 import { useUnsavedChangesGuard } from '../questions/useUnsavedChangesGuard.js';
 import {
+  allocateSectionSlots,
   examBoards,
   newSection,
   paperPayload,
@@ -66,10 +75,14 @@ import {
   paperStateFromExam,
   questionMarkingRule,
   questionMarks,
+  replaceSectionQuestions,
   sectionTotal,
+  sectionLimitTotal,
+  sectionSlotsLeft,
   validatePaper,
 } from './exam-form.js';
 import { useSetExamPaper } from './queries.js';
+import { RandomPaperQuestionsDialog } from './RandomPaperQuestionsDialog.jsx';
 
 const stemClass = 'line-clamp-2 font-medium [&_p+p]:mt-0';
 const metaClass = 'flex flex-wrap items-center gap-x-3 gap-y-1 text-[12.5px] text-text-muted';
@@ -108,24 +121,116 @@ export function PaperBuilder({
   paperStep = true,
   openPanel,
   setOpenPanel,
+  onContinueToStudents,
+  enableQuestionRegeneration = false,
+  mockExam = false,
 }) {
   // `editable` kept as an alias while call sites migrate to canEdit.
   const allowed = canEdit || editable;
+  const { user, can } = useAuth();
+  const canBrowseGlobal = !isPlatform && can(PERMISSIONS.EXAM_MANAGE);
   const toast = useToast();
   const examSave = useSetExamPaper(exam.id);
   const save = savePaper ?? examSave;
   const [detail, setDetail] = useState(null);
   const [state, setState] = useState(() => paperStateFromExam(exam));
+  const [blueprint, setBlueprint] = useState(exam.curriculumTargets ?? []);
   const [activeUid, setActiveUid] = useState(() => state.sections[0]?.uid);
   const [pickerFilters, setPickerFilters] = useState(() => ({
-    subjectId: refId(exam.subjectIds[0]),
+    subjectId: canBrowseGlobal ? '' : refId(exam.subjectIds[0]),
     topicId: '',
     page: 1,
   }));
   const [errors, setErrors] = useState({});
   const [dirty, setDirty] = useState(false);
   const { blocker, markClean } = useUnsavedChangesGuard(dirty);
-  const isEditing = allowed;
+  const regeneration = useQuestionGeneration(user?.id, enableQuestionRegeneration, {
+    replacementFor: enableQuestionRegeneration ? exam.id : undefined,
+  });
+  const completed = enableQuestionRegeneration && regeneration.job.data?.status === 'completed';
+  const replacement = useQuestion(completed ? regeneration.job.data.questionIds[0] : undefined);
+  const replacementQuestion = replacement.data;
+  const target = regeneration.request?.payload;
+  const { dismiss } = regeneration;
+  const regenerating =
+    enableQuestionRegeneration &&
+    (regeneration.busy || regeneration.blocked || Boolean(completed && target));
+  const isEditing = allowed && !regenerating;
+
+  useEffect(() => {
+    if (!target || !replacementQuestion) return;
+    setState((current) => ({
+      ...current,
+      sections: current.sections.map((section) =>
+        section.id === target.sectionId
+          ? {
+              ...section,
+              questions: section.questions.map((entry) =>
+                entry.questionId === target.questionId && entry.source !== 'global'
+                  ? { ...entry, questionId: replacementQuestion.id, question: replacementQuestion }
+                  : entry,
+              ),
+            }
+          : section,
+      ),
+    }));
+    setDetail((current) => (current?.questionId === target.questionId ? null : current));
+    dismiss();
+    toast.success('Question replaced', 'The replacement was saved to the Global Question Bank.');
+  }, [dismiss, replacementQuestion, target, toast]);
+
+  async function regenerateQuestion(sectionId, questionId) {
+    if (!allowed || dirty || save.isPending || regenerating) return;
+    try {
+      await regeneration.start({ sectionId, questionId });
+    } catch (error) {
+      toast.error('Could not regenerate the question', error.message);
+    }
+  }
+
+  function regenerationButton(section, entry) {
+    if (
+      !enableQuestionRegeneration ||
+      !allowed ||
+      !regeneration.availability?.enabled ||
+      !section.id ||
+      !entry.question ||
+      entry.source === 'global'
+    )
+      return null;
+    const disabled = dirty || save.isPending || regenerating;
+    const label = dirty ? 'Save paper changes before regenerating' : 'Regenerate question';
+    return (
+      <button
+        type="button"
+        className={cn(button('secondary', 'sm'), 'shrink-0')}
+        title={label}
+        disabled={disabled}
+        onClick={() => regenerateQuestion(section.id, entry.questionId)}
+      >
+        <RefreshCw size={14} aria-hidden="true" />
+        {regenerating && target?.questionId === entry.questionId ? 'Regenerating…' : 'Regenerate'}
+      </button>
+    );
+  }
+
+  const regenerationProgress =
+    enableQuestionRegeneration &&
+    (completed ? (
+      replacement.error ? (
+        <ErrorNotice
+          error={replacement.error}
+          title="Could Not Load the Replacement"
+          onRetry={replacement.refetch}
+        />
+      ) : (
+        <p role="status" className={fieldHint}>
+          Loading the replacement…
+        </p>
+      )
+    ) : (
+      <GenerationProgress generation={regeneration} />
+    ));
 
   function selectSubject(subjectId) {
     setPickerFilters({ subjectId, topicId: '', page: 1 });
@@ -134,6 +239,7 @@ export function PaperBuilder({
   function cancelEditing() {
     const next = paperStateFromExam(exam);
     setState(next);
+    setBlueprint(exam.curriculumTargets ?? []);
     setActiveUid(next.sections[0]?.uid);
     setErrors({});
     setDirty(false);
@@ -144,6 +250,9 @@ export function PaperBuilder({
   const byQuestion = state.markingScheme === 'question';
   const active = state.sections.find((section) => section.uid === activeUid) ?? state.sections[0];
   const targets = exam.subjectQuestionTargets ?? [];
+  const subjectTotal = targets.length
+    ? targets.reduce((sum, { count }) => sum + count, 0)
+    : undefined;
   const questionCounts = new Map();
   for (const section of state.sections) {
     for (const entry of section.questions) {
@@ -160,6 +269,7 @@ export function PaperBuilder({
     : 0;
 
   function addRestriction(question) {
+    if (!active || sectionSlotsLeft(active) === 0) return 'Section question limit reached';
     if (!targets.length) return '';
     const id = refId(question.subjectId);
     if (!targetBySubject.has(id)) return 'Subject is outside this paper’s targets';
@@ -181,6 +291,7 @@ export function PaperBuilder({
   );
 
   function change(updater) {
+    if (regenerating) return;
     setState(updater);
     setDirty(true);
   }
@@ -220,14 +331,64 @@ export function PaperBuilder({
 
   function addQuestion(question) {
     if (!active || addRestriction(question)) return;
-    const entry = {
+    updateSection(active.uid, {
+      questions: [...active.questions, entryForQuestion(question)],
+    });
+  }
+
+  function entryForQuestion(question) {
+    return {
       questionId: question.id,
       source: question.source,
       marks: byQuestion ? '1' : '',
       negativeMarks: byQuestion ? '0' : '',
       question,
     };
-    updateSection(active.uid, { questions: [...active.questions, entry] });
+  }
+
+  function reviewRandomQuestions(questions, subjectCounts, replace) {
+    if (replace) {
+      updateSection(active.uid, {
+        questions: replaceSectionQuestions(active.questions, questions),
+      });
+    } else {
+      const allocation = allocateSectionSlots(state.sections, questions.length);
+      if (!allocation) {
+        toast.error('The paper has too few open slots', 'Review the section limits and try again.');
+        return;
+      }
+      const entries = questions.map(entryForQuestion);
+      change((current) => {
+        let offset = 0;
+        const sections = current.sections.map((section, index) => {
+          const count = allocation[index];
+          if (!count) return section;
+          const additions = entries.slice(offset, offset + count);
+          offset += count;
+          return { ...section, questions: [...section.questions, ...additions] };
+        });
+        return { ...current, sections };
+      });
+    }
+    setOpenPanel('manage');
+    const count = questions.length;
+    const pickedBySubject = new Map();
+    for (const question of questions) {
+      const id = refId(question.subjectId);
+      pickedBySubject.set(id, (pickedBySubject.get(id) ?? 0) + 1);
+    }
+    const shortages = subjectCounts.flatMap(({ subjectId, count: requested }) => {
+      const picked = pickedBySubject.get(subjectId) ?? 0;
+      if (picked === requested) return [];
+      const subject = exam.subjectIds.find((item) => refId(item) === subjectId);
+      return [`${subject?.name ?? subject?.code ?? 'Subject'} ${picked} of ${requested}`];
+    });
+    toast.success(
+      `${count} ${count === 1 ? 'question' : 'questions'} ${replace ? 'replaced' : 'added'}`,
+      shortages.length
+        ? `Fewer eligible questions for ${shortages.join(', ')}. Review the selection before saving.`
+        : 'Review the selection before saving your paper.',
+    );
   }
 
   function removeQuestion(sectionUid, questionId) {
@@ -248,7 +409,8 @@ export function PaperBuilder({
     updateSection(sectionUid, { questions });
   }
 
-  async function submit(nextPaper = state) {
+  async function submit(nextPaper = state, onSaved) {
+    if (regenerating) return;
     if (nextPaper.markingScheme === 'question') {
       setOpenPanel('marking');
       toast.error(
@@ -261,27 +423,37 @@ export function PaperBuilder({
       toast.error('Add a section first', 'A paper needs at least one section.');
       return;
     }
-    const found = validatePaper(nextPaper);
+    const found = validatePaper(nextPaper, subjectTotal);
     setErrors(found);
     if (Object.keys(found).length > 0) {
-      setOpenPanel(Object.keys(found).some((key) => key.endsWith('.title')) ? 'manage' : 'marking');
+      setOpenPanel(
+        found.sectionQuestionLimits ||
+          Object.keys(found).some((key) => /\.(title|questionLimit)$/.test(key))
+          ? 'manage'
+          : 'marking',
+      );
       toast.error('Review the paper', 'Check the highlighted fields.');
       return;
     }
 
     try {
-      const updated = await save.mutateAsync(paperPayload(nextPaper));
+      const updated = await save.mutateAsync({
+        ...paperPayload(nextPaper),
+        curriculumTargets: blueprint,
+      });
       markClean();
       setDirty(false);
       setOpenPanel(null);
       const next = paperStateFromExam(updated);
       const activeIndex = state.sections.findIndex((section) => section.uid === activeUid);
       setState(next);
+      setBlueprint(updated.curriculumTargets ?? []);
       setActiveUid(next.sections[Math.max(activeIndex, 0)]?.uid);
       toast.success(
         detailsStep ? 'Marking rules saved' : 'Paper saved',
         `${updated.questionCount} questions · ${updated.totalMarks} marks`,
       );
+      onSaved?.();
     } catch (error) {
       const fieldErrors = {};
       for (const issue of Array.isArray(error.details) ? error.details : []) {
@@ -308,9 +480,24 @@ export function PaperBuilder({
 
   return (
     <div className="flex flex-col gap-4">
+      {isEditing && paperStep && (
+        <Blueprint
+          exam={exam}
+          mock={mockExam}
+          state={state}
+          targets={blueprint}
+          canRecommend={!isPlatform && ['admin', 'teacher'].includes(user?.role)}
+          globalAllowed={canBrowseGlobal}
+          onChange={(rows) => {
+            setBlueprint(rows);
+            setDirty(true);
+          }}
+          onAdd={(rows) => reviewRandomQuestions(rows, [], false)}
+        />
+      )}
       {detailsStep && !allowed && (
         <div className="border-t border-border pt-4">
-          <h3 className={sectionTitle}>Marking rules</h3>
+          <h3 className={sectionTitle}>Marking Rules</h3>
           <p className={muted}>
             {MARKING_MODE_LABELS[state.markingScheme] ?? 'Question-wise (legacy)'}
           </p>
@@ -373,7 +560,9 @@ export function PaperBuilder({
             );
           }}
           dirty={dirty || state.markingScheme === 'question'}
-          saving={save.isPending}
+          saving={save.isPending || regenerating}
+          configureSections={detailsStep}
+          subjectTotal={subjectTotal}
           actionLabel={detailsStep ? 'Save paper settings' : 'Save paper'}
           onSave={() =>
             submit(
@@ -384,6 +573,7 @@ export function PaperBuilder({
         />
       )}
       <div hidden={detailsStep}>
+        {openPanel !== 'preview' && openPanel !== 'manage' && regenerationProgress}
         {targets.length > 0 && (
           <section aria-label="Question targets" className="mb-3 flex flex-wrap items-center gap-2">
             {targets.map(({ subjectId, count }) => {
@@ -427,6 +617,7 @@ export function PaperBuilder({
         {isEditing && active && (
           <QuestionPicker
             visible={paperStep}
+            canBrowseGlobal={canBrowseGlobal}
             exam={exam}
             filters={pickerFilters}
             setFilters={setPickerFilters}
@@ -434,6 +625,8 @@ export function PaperBuilder({
             inPaper={inPaper}
             onInspect={setDetail}
             onAdd={addQuestion}
+            onRandom={() => setOpenPanel('random')}
+            saving={save.isPending}
             addRestriction={addRestriction}
             onRemove={removeQuestion}
             sections={state.sections}
@@ -442,8 +635,31 @@ export function PaperBuilder({
           />
         )}
       </div>
+      {paperStep && allowed && openPanel === 'random' && active && (
+        <RandomPaperQuestionsDialog
+          source={canBrowseGlobal ? 'all' : 'private'}
+          mockExam={mockExam}
+          exam={exam}
+          section={active}
+          sections={state.sections}
+          questionCounts={questionCounts}
+          existingQuestionIds={state.sections.flatMap((section) =>
+            section.questions
+              .filter((entry) => entry.source !== 'global')
+              .map((entry) => entry.questionId),
+          )}
+          globalQuestionIds={state.sections.flatMap((section) =>
+            section.questions
+              .filter((entry) => entry.source === 'global')
+              .map((entry) => entry.questionId),
+          )}
+          onSelect={reviewRandomQuestions}
+          onClose={() => setOpenPanel(null)}
+        />
+      )}
       {openPanel === 'preview' && (
-        <DetailDialog title="Paper preview" onClose={() => setOpenPanel(null)}>
+        <DetailDialog title="Paper Preview" onClose={() => setOpenPanel(null)}>
+          {regenerationProgress}
           <h3 className={sectionTitle}>{exam.title}</h3>
           {exam.description && <RichText html={exam.description} />}
           {totalQuestions === 0 && <p className={emptyInline}>No questions in this paper yet.</p>}
@@ -465,7 +681,10 @@ export function PaperBuilder({
                               !entry.question && 'Question no longer exists'
                             )}
                           </div>
-                          <PreviewMarks rule={questionMarkingRule(state, section, entry)} />
+                          <div className="flex flex-wrap items-center justify-end gap-2">
+                            <PreviewMarks rule={questionMarkingRule(state, section, entry)} />
+                            {regenerationButton(section, entry)}
+                          </div>
                         </div>
                         {entry.question && (
                           <QuestionMedia
@@ -492,7 +711,20 @@ export function PaperBuilder({
         </DetailDialog>
       )}
       {openPanel === 'manage' && (
-        <DetailDialog title="Manage sections" onClose={() => setOpenPanel(null)}>
+        <DetailDialog title="Manage Sections" onClose={() => setOpenPanel(null)}>
+          {regenerationProgress}
+          {subjectTotal != null && (
+            <p
+              role="status"
+              className={
+                sectionLimitTotal(state.sections) > subjectTotal
+                  ? 'text-sm text-danger'
+                  : 'text-sm text-text-muted'
+              }
+            >
+              {sectionLimitTotal(state.sections)} of {subjectTotal} questions allocated to sections.
+            </p>
+          )}
           <ol className="flex flex-col gap-3">
             {state.sections.map((section, sectionIndex) => {
               const isActive = section.uid === active?.uid;
@@ -576,6 +808,18 @@ export function PaperBuilder({
                     )}
                   </div>
 
+                  <SectionQuestionLimitField
+                    section={section}
+                    error={errors[`${prefix}.questionLimit`]}
+                    disabled={!isEditing}
+                    onChange={(questionLimit) => {
+                      setErrors((current) => ({
+                        ...current,
+                        [`${prefix}.questionLimit`]: undefined,
+                      }));
+                      updateSection(section.uid, { questionLimit });
+                    }}
+                  />
                   <input
                     className={inputSm}
                     value={section.instructions}
@@ -643,6 +887,7 @@ export function PaperBuilder({
                             {entry.question && (
                               <QuestionInfoButton entry={entry} onInspect={setDetail} />
                             )}
+                            {regenerationButton(section, entry)}
                             <span className={cn(muted, small, 'self-center whitespace-nowrap')}>
                               {questionMarks(state, section, entry)} marks
                             </span>
@@ -653,6 +898,14 @@ export function PaperBuilder({
                                 value={section.uid}
                                 onChange={(event) => {
                                   const destination = event.target.value;
+                                  const destinationSection = state.sections.find(
+                                    (item) => item.uid === destination,
+                                  );
+                                  if (
+                                    !destinationSection ||
+                                    sectionSlotsLeft(destinationSection) === 0
+                                  )
+                                    return;
                                   change((current) => ({
                                     ...current,
                                     sections: current.sections.map((item) => {
@@ -669,7 +922,13 @@ export function PaperBuilder({
                                 }}
                               >
                                 {state.sections.map((item) => (
-                                  <option key={item.uid} value={item.uid}>
+                                  <option
+                                    key={item.uid}
+                                    value={item.uid}
+                                    disabled={
+                                      item.uid !== section.uid && sectionSlotsLeft(item) === 0
+                                    }
+                                  >
                                     {item.title}
                                   </option>
                                 ))}
@@ -731,18 +990,36 @@ export function PaperBuilder({
                 <span className={cn(muted, small)}>
                   {dirty ? 'Unsaved changes' : 'All changes saved'}
                 </span>
-                <div className="flex gap-2">
+                <div className="flex flex-wrap gap-2">
                   <button type="button" className={button('secondary')} onClick={cancelEditing}>
                     Cancel
                   </button>
                   <button
                     type="button"
-                    className={button('primary')}
+                    className={button(
+                      onContinueToStudents && totalQuestions > 0 ? 'secondary' : 'primary',
+                    )}
                     onClick={() => submit()}
                     disabled={!dirty || save.isPending}
                   >
                     {save.isPending ? 'Saving…' : 'Save paper'}
                   </button>
+                  {onContinueToStudents && totalQuestions > 0 && (
+                    <button
+                      type="button"
+                      className={button('primary')}
+                      disabled={save.isPending}
+                      onClick={() => {
+                        if (dirty) submit(state, onContinueToStudents);
+                        else {
+                          setOpenPanel(null);
+                          onContinueToStudents();
+                        }
+                      }}
+                    >
+                      {dirty ? 'Save and continue to Students' : 'Continue to Students'}
+                    </button>
+                  )}
                 </div>
               </div>
             </>
@@ -753,7 +1030,7 @@ export function PaperBuilder({
       {detail && <QuestionInfoDialog entry={detail} onClose={() => setDetail(null)} />}
       <ConfirmDialog
         open={blocker.state === 'blocked'}
-        title="Discard paper changes?"
+        title="Discard Paper Changes?"
         description="You have unsaved changes to this paper."
         confirmLabel="Discard"
         tone="danger"
@@ -787,12 +1064,15 @@ function PreviewMarks({ rule }) {
 
 function QuestionPicker({
   visible,
+  canBrowseGlobal,
   exam,
   filters,
   setFilters,
   onSubjectChange,
   inPaper,
   onAdd,
+  onRandom,
+  saving,
   addRestriction,
   onRemove,
   onInspect,
@@ -800,28 +1080,39 @@ function QuestionPicker({
   activeSection,
   onSectionChange,
 }) {
-  const { can } = useAuth();
   const targetLabel = activeSection.title || 'this section';
-  const [source, setSource] = useState('private');
+  const [bank, setBank] = useState(canBrowseGlobal ? 'all' : 'private');
+  const source = canBrowseGlobal ? bank : 'private';
   const global = source === 'global';
+  const combined = source === 'all';
+  const showGlobal = source !== 'private';
   const [filtersOpen, setFiltersOpen] = useState(false);
   const curriculum = useQuery({
     queryKey: ['global-bank', 'curriculum'],
     queryFn: async () => (await api.get('/global-bank/curriculum')).data,
-    enabled: visible && global,
+    enabled: visible && showGlobal,
   });
-  const subjects = global ? (curriculum.data?.subjects ?? []) : exam.subjectIds;
-  const examClasses = global ? (curriculum.data?.classes ?? []) : (exam.classIds ?? []);
+  const globalOptions = (items = []) =>
+    combined ? items.map((item) => ({ ...item, global: true })) : items;
+  const subjects = [
+    ...(global ? [] : exam.subjectIds),
+    ...globalOptions(showGlobal ? curriculum.data?.subjects : undefined),
+  ];
+  const examClasses = [
+    ...(global ? [] : (exam.classIds ?? [])),
+    ...globalOptions(showGlobal ? curriculum.data?.classes : undefined),
+  ];
   const { subjectId, topicId, page } = filters;
-  const [classId, setClassId] = useState(refId(exam.classIds?.[0]));
+  const [classId, setClassId] = useState(canBrowseGlobal ? '' : refId(exam.classIds?.[0]));
   const [boardId, setBoardId] = useState('');
   const selectedBoards = examBoards(exam);
   const selectedCodes = new Set(selectedBoards.map((board) => board.code));
-  const matchingBoards = global
-    ? (curriculum.data?.boards ?? []).filter((board) => selectedCodes.has(board.code))
-    : selectedBoards;
+  const matchingBoards = (curriculum.data?.boards ?? []).filter((board) =>
+    selectedCodes.has(board.code),
+  );
   const boardRestricted = selectedBoards.length > 0;
-  const missingGlobalBoard = global && boardRestricted && matchingBoards.length === 0;
+  const missingGlobalBoard =
+    showGlobal && boardRestricted && curriculum.isSuccess && matchingBoards.length === 0;
   const [type, setType] = useState('');
   const [difficulty, setDifficulty] = useState('');
   const [search, setSearch] = useState('');
@@ -838,17 +1129,27 @@ function QuestionPicker({
     difficulty: difficulty || undefined,
     search: debounced || undefined,
     isActive: true,
-    boardIds: boardRestricted ? matchingBoards.map(refId).join(',') || undefined : undefined,
-    boardId: (!boardRestricted && global && boardId) || undefined,
-    topicId: (global && topicId) || undefined,
+    boardIds: boardRestricted
+      ? (global ? matchingBoards : selectedBoards).map(refId).join(',') || undefined
+      : undefined,
+    boardId: (!boardRestricted && showGlobal && boardId) || undefined,
+    topicId: (showGlobal && topicId) || undefined,
+    ...(combined && {
+      localSubjectIds: exam.subjectIds.map(refId).join(',') || undefined,
+      localClassIds: exam.classIds?.map(refId).join(',') || undefined,
+      globalBoardIds: boardRestricted ? matchingBoards.map(refId).join(',') || 'none' : undefined,
+    }),
   };
   const list = useQuery({
     queryKey: ['paper-picker', source, query],
-    enabled: visible && !missingGlobalBoard,
+    enabled:
+      visible && (!global || !boardRestricted || (curriculum.isSuccess && !missingGlobalBoard)),
     queryFn: ({ signal }) =>
       global
         ? api.get('/global-bank/questions', { signal, query })
-        : questionApi.list(query, { signal }),
+        : combined
+          ? questionApi.library(query, { signal })
+          : questionApi.list(query, { signal }),
     placeholderData: (previous, previousQuery) =>
       previousQuery?.queryKey[1] === source &&
       previousQuery.queryKey[2]?.subjectId === query.subjectId
@@ -857,19 +1158,20 @@ function QuestionPicker({
   });
 
   const filterCount = [
+    canBrowseGlobal && !combined,
     subjectId,
     classId,
-    global && topicId,
-    global && !boardRestricted && boardId,
+    showGlobal && topicId,
+    showGlobal && !boardRestricted && boardId,
     type,
     difficulty,
   ].filter(Boolean).length;
-  const items = missingGlobalBoard ? [] : (list.data?.data ?? []);
+  const items = global && missingGlobalBoard ? [] : (list.data?.data ?? []);
 
   function switchBank(nextSource) {
-    setSource(nextSource);
-    onSubjectChange(nextSource === 'global' ? '' : refId(exam.subjectIds[0]));
-    setClassId(nextSource === 'global' ? '' : refId(exam.classIds?.[0]));
+    setBank(nextSource);
+    onSubjectChange(nextSource === 'private' ? refId(exam.subjectIds[0]) : '');
+    setClassId(nextSource === 'private' ? refId(exam.classIds?.[0]) : '');
     setBoardId('');
   }
 
@@ -889,7 +1191,7 @@ function QuestionPicker({
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
           <h2 id="picker-heading" className={sectionTitle}>
-            Add questions
+            Add Questions
           </h2>
           <label className={cn(muted, small, 'flex min-w-0 items-center gap-2 whitespace-nowrap')}>
             Section
@@ -901,40 +1203,29 @@ function QuestionPicker({
               {sections.map((section, index) => (
                 <option key={section.uid} value={section.uid}>
                   {section.title || `Section ${index + 1}`}
+                  {section.questionLimit
+                    ? ` (${section.questions.length}/${section.questionLimit})`
+                    : ''}
                 </option>
               ))}
             </select>
           </label>
+          {onRandom && (
+            <button
+              type="button"
+              className={button('secondary', 'sm')}
+              onClick={onRandom}
+              disabled={saving}
+            >
+              <Shuffle size={15} aria-hidden="true" /> Bulk add questions
+            </button>
+          )}
           {list.isFetching && <Spinner size={14} />}
         </div>
-        {!isPlatform && can(PERMISSIONS.EXAM_MANAGE) && (
-          <div
-            className="inline-flex bg-surface-muted p-1"
-            role="group"
-            aria-label="Question bank source"
-          >
-            {['private', 'global'].map((bank) => (
-              <button
-                key={bank}
-                type="button"
-                aria-pressed={source === bank}
-                className={cn(
-                  'px-3 py-1 text-sm font-medium',
-                  source === bank
-                    ? 'bg-surface text-primary-ink shadow-sm'
-                    : 'text-text-muted hover:text-text',
-                )}
-                onClick={() => switchBank(bank)}
-              >
-                {bank === 'private' ? 'Private' : 'Global'}
-              </button>
-            ))}
-          </div>
-        )}
       </div>
       <ErrorNotice
         error={curriculum.error}
-        title="Could not load Global filters"
+        title="Could Not Load Global Filters"
         onRetry={curriculum.refetch}
       />
 
@@ -965,16 +1256,31 @@ function QuestionPicker({
       )}
       {filtersOpen && (
         <div className="grid gap-2 border-t border-border pt-3 sm:grid-cols-2 lg:grid-cols-3">
+          {canBrowseGlobal && (
+            <label className={cn(muted, small, 'grid gap-1')}>
+              Question bank
+              <select
+                className={select}
+                value={source}
+                onChange={(event) => switchBank(event.target.value)}
+              >
+                <option value="all">All questions</option>
+                <option value="private">Organisation questions</option>
+                <option value="global">Global Question Bank</option>
+              </select>
+            </label>
+          )}
           <select
             className={select}
             value={subjectId}
             onChange={(event) => onSubjectChange(event.target.value)}
             aria-label="Subject"
           >
-            {global && <option value="">All Global subjects</option>}
+            {showGlobal && <option value="">All subjects</option>}
             {subjects.map((subject) => (
               <option key={refId(subject)} value={refId(subject)}>
                 {subject.code} · {subject.name}
+                {subject.global ? ' · Global' : ''}
               </option>
             ))}
           </select>
@@ -985,15 +1291,16 @@ function QuestionPicker({
               onChange={filter(setClassId)}
               aria-label="Class"
             >
-              {global && <option value="">All Global classes</option>}
+              {showGlobal && <option value="">All classes</option>}
               {examClasses.map((item) => (
                 <option key={refId(item)} value={refId(item)}>
                   {item.code} · {item.name}
+                  {item.global ? ' · Global' : ''}
                 </option>
               ))}
             </select>
           )}
-          {global && (
+          {showGlobal && (
             <>
               {!boardRestricted && (
                 <select
@@ -1053,19 +1360,23 @@ function QuestionPicker({
           </select>
         </div>
       )}
-      <ErrorNotice error={list.error} title="Couldn't load questions" onRetry={list.refetch} />
+      <ErrorNotice error={list.error} title="Couldn't Load Questions" onRetry={list.refetch} />
 
       <ul className="flex flex-col gap-2">
-        {!missingGlobalBoard && !list.isError && !list.isPending && items.length === 0 && (
-          <li className={emptyInline}>No active questions match in this subject.</li>
-        )}
+        {!(global && missingGlobalBoard) &&
+          !list.isError &&
+          !list.isPending &&
+          items.length === 0 && (
+            <li className={emptyInline}>No active questions match these filters.</li>
+          )}
         {items.map((question) => {
-          const key = questionKey(question.id, source);
+          const questionSource = global || question.source === 'global' ? 'global' : 'private';
+          const key = questionKey(question.id, questionSource);
           const added = inPaper.has(key);
           const restriction = added ? '' : addRestriction(question);
           return (
             <li
-              key={question.id}
+              key={key}
               className={cn(itemClass, 'border-border', added ? 'bg-surface-muted' : 'bg-surface')}
             >
               <TypeIcon type={question.type} size={14} tile="sm" />
@@ -1078,12 +1389,16 @@ function QuestionPicker({
                 <p className={metaClass}>
                   <span>{TYPE_META[question.type]?.label}</span>
                   <span className={levelText[question.difficulty]}>{question.difficulty}</span>
+                  {questionSource === 'global' && (
+                    <span className={cn(badge, tone.blue)}>Global</span>
+                  )}
+                  {question.aiGenerated && <AiGeneratedBadge />}
                   {hasImages(question) && <span>Has images</span>}
                   {restriction && <span>{restriction}</span>}
                 </p>
               </div>
               <QuestionInfoButton
-                entry={{ question, questionId: question.id, source }}
+                entry={{ question, questionId: question.id, source: questionSource }}
                 onInspect={onInspect}
               />
               <button
@@ -1095,7 +1410,10 @@ function QuestionPicker({
                 )}
                 onClick={() => {
                   if (added) onRemove(inPaper.get(key), key);
-                  else onAdd(global ? { ...question, source } : question);
+                  else
+                    onAdd(
+                      questionSource === 'global' ? { ...question, source: 'global' } : question,
+                    );
                 }}
                 aria-label={
                   added

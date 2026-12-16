@@ -74,7 +74,7 @@ export function ExamDetailPage() {
   const assignments = useExamAssignments(id);
 
   if (exam.isPending || assignments.isPending)
-    return <FullPageState loading title="Loading exam" />;
+    return <FullPageState loading title="Loading Exam" />;
 
   if (exam.error || assignments.error) {
     const error = exam.error ?? assignments.error;
@@ -83,7 +83,7 @@ export function ExamDetailPage() {
         <div className={card}>
           <EmptyState
             icon={ClipboardList}
-            title={error.status === 404 ? 'Exam not found' : 'Could not load this exam'}
+            title={error.status === 404 ? 'Exam Not Found' : 'Could Not Load This Exam'}
             description={error.message}
           />
         </div>
@@ -169,7 +169,7 @@ function ExamWorkspace({ exam, assignments }) {
         onChange={(value) =>
           setParams(value === 'details' ? {} : { tab: value }, { replace: true })
         }
-        label="Exam sections"
+        label="Exam Sections"
       />
 
       {/* Panels stay mounted so unsaved edits survive switching tabs. */}
@@ -188,6 +188,7 @@ function ExamWorkspace({ exam, assignments }) {
           detailsStep={tab === 'details'}
           exam={exam}
           canEdit={isDraft}
+          onContinueToStudents={() => setParams({ tab: 'students' }, { replace: true })}
         />
       </div>
       <div hidden={tab !== 'students'}>
@@ -261,7 +262,7 @@ function DetailsPanel({ exam, canEdit }) {
   return (
     <form className="flex flex-col gap-4" onSubmit={submit} noValidate>
       <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
-        <h2 className={sectionTitle}>Exam details</h2>
+        <h2 className={sectionTitle}>Exam Details</h2>
         <DetailEditToggle
           editing={editing}
           onEdit={() => setEditing(true)}
@@ -310,6 +311,7 @@ function DetailsPanel({ exam, canEdit }) {
 }
 
 const CHECK_TARGETS = {
+  CURRICULUM_READY: 'paper',
   SUBJECT_QUESTION_TARGETS: 'paper',
   HAS_QUESTIONS: 'paper',
   QUESTIONS_AVAILABLE: 'paper',
@@ -376,7 +378,7 @@ function PublishPanel({ exam, goTo }) {
     <section className={card} aria-labelledby="publish-heading">
       <h2 id="publish-heading" className={sectionTitle}>
         <Rocket size={18} aria-hidden="true" />
-        {isDraft ? 'Ready to publish?' : `Published · version ${exam.snapshotVersion}`}
+        {isDraft ? 'Ready to Publish?' : `Published · Version ${exam.snapshotVersion}`}
       </h2>
 
       <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(16rem,22rem)]">
@@ -439,7 +441,7 @@ function PublishPanel({ exam, goTo }) {
               {exam.accessMode === 'direct_link' && canPublish && directUrl && (
                 <div className="flex flex-wrap items-center gap-2 border border-border p-3">
                   <div className="min-w-0 flex-1">
-                    <p className="font-semibold">Direct exam link</p>
+                    <p className="font-semibold">Direct Exam Link</p>
                     <p className={cn(muted, small, 'break-all')}>{directUrl}</p>
                     <p className={cn(muted, small)}>This link stops working when the exam window closes.</p>
                   </div>
@@ -483,7 +485,7 @@ function PublishPanel({ exam, goTo }) {
         />
       </div>
 
-      <ErrorNotice error={publish.error} title="Could not publish exam" />
+      <ErrorNotice error={publish.error} title="Could Not Publish Exam" />
 
       {isDraft && (
         <div className={rowEnd}>
@@ -507,7 +509,7 @@ function PublishPanel({ exam, goTo }) {
 
       <ConfirmDialog
         open={view === 'unpublish'}
-        title="Return to draft?"
+        title="Return to Draft?"
         description="Students will not see the exam until it is published again, which creates a new snapshot version."
         confirmLabel="Unpublish"
         busy={unpublish.isPending}

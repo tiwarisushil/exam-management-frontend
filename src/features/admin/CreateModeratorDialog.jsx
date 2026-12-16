@@ -76,7 +76,7 @@ export function CreateModeratorDialog({ open, onClose, onCreated }) {
   return (
     <FormDialog
       open={open}
-      title="Add a moderator"
+      title="Add a Moderator"
       description="Moderators assemble exams from the question bank, assign cohorts, and publish papers and results."
       submitLabel="Create moderator"
       busy={create.isPending}

@@ -16,13 +16,13 @@ export function PracticePaperPage() {
     queryFn: async () => (await api.get(`/practice/${id}/paper`)).data,
   });
 
-  if (paper.isPending) return <FullPageState loading title="Loading practice paper" />;
+  if (paper.isPending) return <FullPageState loading title="Loading Practice Paper" />;
 
   return (
     <div className={page}>
       <header className={pageHead}>
         <div>
-          <h1 className={pageTitle}>{paper.data?.title ?? 'Practice paper'}</h1>
+          <h1 className={pageTitle}>{paper.data?.title ?? 'Practice Paper'}</h1>
           {paper.data && (
             <p className={pageSubtitle}>
               {pluralize(paper.data.questions.length, 'question')} ·{' '}
@@ -43,7 +43,7 @@ export function PracticePaperPage() {
       </header>
       <ErrorNotice
         error={paper.error}
-        title="Could not load the practice paper"
+        title="Could Not Load the Practice Paper"
         onRetry={paper.refetch}
       />
       {paper.data && (

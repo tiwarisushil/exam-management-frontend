@@ -95,6 +95,7 @@ export function ExamAttemptPage() {
     flushNow,
     discardDraft,
   } = useAutosave(attemptId, {
+    currentId:current?.questionId,
     initialAnswers: seedAnswers,
     enabled: inProgress,
     ready: Boolean(paper),
@@ -297,14 +298,14 @@ export function ExamAttemptPage() {
   }
 
   if (accessError) {
-    return <ErrorNotice error={accessError} title="Paper access revoked" />;
+    return <ErrorNotice error={accessError} title="Paper Access Revoked" />;
   }
 
   if (paperQuery.error) {
     return (
       <ErrorNotice
         error={paperQuery.error}
-        title="Couldn't load the paper"
+        title="Couldn't Load the Paper"
         onRetry={paperQuery.refetch}
       />
     );
@@ -564,7 +565,7 @@ export function ExamAttemptPage() {
 
       <ConfirmDialog
         open={confirmSubmit}
-        title="Submit this exam?"
+        title="Submit This Exam?"
         description={`You have answered ${answeredCount} of ${questions.length} questions${
           unansweredCount > 0 ? ` (${unansweredCount} unanswered)` : ''
         }${flaggedCount > 0 ? ` and flagged ${flaggedCount} for review` : ''}. You cannot change answers after submitting.`}
@@ -579,7 +580,7 @@ export function ExamAttemptPage() {
 
       <ConfirmDialog
         open={blocker.state === 'blocked'}
-        title="Leave the exam?"
+        title="Leave the Exam?"
         description="Your answers are autosaved, but you should stay on this page until you submit."
         confirmLabel="Leave"
         tone="danger"
@@ -669,8 +670,8 @@ function ExamLockdownOverlay({
     : exitWarning
       ? `Warning ${warningCount} of ${warningLimit}`
       : needFullscreen
-        ? 'Fullscreen required'
-        : 'Close developer tools';
+        ? 'Fullscreen Required'
+        : 'Close Developer Tools';
 
   const body = submitting
     ? 'The exam is being submitted.'
@@ -784,7 +785,7 @@ function QuestionNavigator({
       { title: section.title?.trim() || `Section ${position + 1}`, items: [] },
     ]),
   );
-  const ungrouped = { title: 'Other questions', items: [] };
+  const ungrouped = { title: 'Other Questions', items: [] };
   questions.forEach(({ questionId, sectionId }, position) => {
     const group = groups.get(String(sectionId)) ?? ungrouped;
     group.items.push({

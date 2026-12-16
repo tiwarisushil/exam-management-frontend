@@ -7,7 +7,7 @@ export function BatchAudienceFields({
 }) {
   return (
     <fieldset disabled={disabled} className="min-w-0 border border-border p-3">
-      <legend className="px-1 text-sm font-semibold">Who can join this batch?</legend>
+      <legend className="px-1 text-sm font-semibold">Who Can Join This Batch?</legend>
       <p className="mb-2 text-sm text-text-muted">Leave all unchecked to allow all {audience}.</p>
       <div className="grid max-h-48 grid-cols-[repeat(auto-fit,minmax(min(100%,10rem),1fr))] gap-2 overflow-auto">
         {classes.map((item) => (

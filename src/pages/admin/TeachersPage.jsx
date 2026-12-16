@@ -190,7 +190,7 @@ export function TeachersPage() {
         {metrics.isFetching && <Spinner size={14} />}
       </div>
 
-      <ErrorNotice error={metrics.error} title="Couldn't load teachers" onRetry={metrics.refetch} />
+      <ErrorNotice error={metrics.error} title="Couldn't Load Teachers" onRetry={metrics.refetch} />
 
       {metrics.data && (
         <section className={cardFlush}>

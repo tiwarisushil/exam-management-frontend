@@ -1,4 +1,5 @@
 import {
+  BarChart3,
   BookCopy,
   BookOpen,
   ClipboardList,
@@ -51,6 +52,12 @@ const SECTIONS = [
         label: 'Overview',
         icon: LayoutDashboard,
         roles: ['teacher', 'moderator'],
+      },
+      {
+        to: '/analytics',
+        label: 'Analytics',
+        icon: BarChart3,
+        roles: ['admin', 'teacher'],
       },
     ],
   },
@@ -121,7 +128,7 @@ const SECTIONS = [
       {
         to: '/mock-exams',
         color: 'blue',
-        label: 'Mock exams',
+        label: 'Mock Exams',
         icon: BookCopy,
         permission: PERMISSIONS.MOCK_EXAM_MANAGE,
       },
@@ -133,7 +140,7 @@ const SECTIONS = [
       {
         to: '/question-bank',
         color: 'amber',
-        label: 'Question bank',
+        label: 'Question Bank',
         icon: Library,
         permission: PERMISSIONS.QUESTION_READ,
       },
@@ -151,13 +158,13 @@ const SECTIONS = [
     items: [
       {
         to: '/admin/organisation',
-        label: 'Organisation settings',
+        label: 'Organisation Settings',
         icon: Settings2,
         role: 'admin',
       },
       {
         to: '/admin/recycle-bin',
-        label: 'Recycle bin',
+        label: 'Recycle Bin',
         icon: Trash2,
         permission: PERMISSIONS.RECYCLE_BIN_MANAGE,
       },
@@ -169,7 +176,7 @@ const CREATE_ACTIONS = [
   { to: '/exams/new', label: 'Exam', icon: ClipboardList, permission: PERMISSIONS.EXAM_MANAGE },
   {
     to: '/mock-exams/new',
-    label: 'Mock exam',
+    label: 'Mock Exam',
     icon: GraduationCap,
     permission: PERMISSIONS.MOCK_EXAM_MANAGE,
   },
@@ -366,8 +373,8 @@ export function Sidebar({ collapsed, onToggleCollapsed, mobileOpen }) {
           type="button"
           className={cn(iconButton, collapsed && 'min-[861px]:size-10')}
           onClick={() => setConfirmLogout(true)}
-          aria-label="Log out"
-          title="Log out"
+          aria-label="Log Out"
+          title="Log Out"
         >
           <LogOut {...NAV_ICON_PROPS} />
         </button>
@@ -375,7 +382,7 @@ export function Sidebar({ collapsed, onToggleCollapsed, mobileOpen }) {
 
       <ConfirmDialog
         open={confirmLogout}
-        title="Log out?"
+        title="Log Out?"
         description="You will need your email and password to come back in."
         confirmLabel="Log out"
         busy={loggingOut}

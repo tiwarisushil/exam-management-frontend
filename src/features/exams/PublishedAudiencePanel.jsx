@@ -124,10 +124,10 @@ export function PublishedAudiencePanel({ paperId, isMock = false }) {
           >
             <ErrorNotice
               error={audience.error}
-              title="Could not load audience"
+              title="Could Not Load Audience"
               onRetry={audience.refetch}
             />
-            <ErrorNotice error={changeBan.error} title="Could not update student access" />
+            <ErrorNotice error={changeBan.error} title="Could Not Update Student Access" />
             {audience.isPending && <Spinner label="Loading audience" />}
             {data && (
               <>
@@ -191,7 +191,7 @@ export function PublishedAudiencePanel({ paperId, isMock = false }) {
                 {data.outsideAudience.length > 0 && (
                   <div className="grid gap-2">
                     <h4 className="font-semibold">
-                      Active attempts and bans outside the current audience
+                      Active Attempts and Bans Outside the Current Audience
                     </h4>
                     <AudienceStudentList
                       students={data.outsideAudience}

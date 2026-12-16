@@ -24,7 +24,7 @@ import { IndividualOtpForm } from './individual/IndividualOtpForm.jsx';
 
 function IndividualAuthRedirect({ to }) {
   useEffect(() => window.location.replace(to), [to]);
-  return <FullPageState loading title="Opening Individual learning" />;
+  return <FullPageState loading title="Opening Individual Learning" />;
 }
 
 export function IndividualLoginRedirect({ recovery = false }) {
@@ -46,7 +46,7 @@ export function LoginPage() {
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState(null);
 
-  if (status === 'loading') return <FullPageState loading title="Checking your session" />;
+  if (status === 'loading') return <FullPageState loading title="Checking Your Session" />;
   if (status === 'authenticated' && user) {
     if (individualDestination) return <IndividualAuthRedirect to={individualDestination} />;
     return <Navigate to={redirectTo || homePathFor(user)} replace />;
@@ -149,7 +149,7 @@ function IndividualLoginForm({ search, destination, notice }) {
 
   if (challenge) {
     return (
-      <AuthLayout title="Check your email" footer={footer} showHomeLink>
+      <AuthLayout title="Check Your Email" footer={footer} showHomeLink>
         <IndividualOtpForm
           key={challenge.challengeId}
           email={challenge.email}
@@ -169,7 +169,7 @@ function IndividualLoginForm({ search, destination, notice }) {
 
   return (
     <AuthLayout
-      title="Sign in"
+      title="Sign In"
       description="Use Google or get a one-time code by email."
       footer={footer}
       showHomeLink
@@ -218,7 +218,7 @@ function IndividualLoginForm({ search, destination, notice }) {
             </div>
           )}
         </Field>
-        <ErrorNotice title="Could not request a code" error={request.error} />
+        <ErrorNotice title="Could Not Request a Code" error={request.error} />
         <button type="submit" className="auth-page__primary" disabled={request.isPending}>
           {request.isPending ? 'Requesting code…' : 'Send sign-in code'}
           {!request.isPending && <ArrowRight size={18} aria-hidden="true" />}

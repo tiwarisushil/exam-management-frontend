@@ -7,7 +7,7 @@ export function RequireAuth() {
   const { status, user, profileStatus, profileError, logout } = useAuth();
   const location = useLocation();
 
-  if (status === 'loading') return <FullPageState loading title="Restoring your session" />;
+  if (status === 'loading') return <FullPageState loading title="Restoring Your Session" />;
 
   if (status === 'anonymous') {
     return <Navigate to="/login" replace state={{ from: location.pathname + location.search }} />;
@@ -16,7 +16,7 @@ export function RequireAuth() {
   if (profileStatus === 'error') {
     return (
       <FullPageState
-        title="We couldn't load your account"
+        title="We Couldn't Load Your Account"
         description={profileError?.message}
         action={
           <button type="button" className="btn btn-secondary" onClick={logout}>
@@ -27,7 +27,7 @@ export function RequireAuth() {
     );
   }
 
-  if (!user) return <FullPageState loading title="Loading your workspace" />;
+  if (!user) return <FullPageState loading title="Loading Your Workspace" />;
 
   return <Outlet />;
 }

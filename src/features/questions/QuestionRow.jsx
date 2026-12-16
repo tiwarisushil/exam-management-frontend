@@ -15,6 +15,7 @@ import {
   tone,
 } from '../../lib/ui.js';
 import { imageUrl } from '../media/upload.js';
+import { AiGeneratedBadge } from './AiGeneratedBadge.jsx';
 import { TYPE_META, hasImages, isChoiceType, refId } from './question-model.js';
 import { QuestionInfoButton } from './QuestionInfo.jsx';
 import { TypeIcon } from './TypeIcon.jsx';
@@ -24,10 +25,11 @@ const MAX_OPTION_PREVIEW = 4;
 const OPTION_CHIP =
   'inline-flex min-w-0 max-w-[min(220px,100%)] items-center gap-1.5 border border-border py-0.5 pr-2 text-[12.5px] text-text-muted [&_svg]:shrink-0 [&_svg]:text-text-subtle';
 
-export function QuestionRow({ question, currentUserId, onInspect }) {
+export function QuestionRow({ question, currentUserId, onInspect, global = false }) {
   const author = question.createdBy;
   const authorLabel =
     refId(author) === currentUserId ? 'You' : (author?.fullName ?? 'Unknown author');
+  const Content = global ? 'div' : Link;
   const options = isChoiceType(question.type) ? (question.options ?? []) : [];
   const thumb = question.media?.[0];
   const stemClass = cn(
@@ -42,8 +44,8 @@ export function QuestionRow({ question, currentUserId, onInspect }) {
         question.isActive ? 'bg-surface' : 'bg-surface-muted',
       )}
     >
-      <Link
-        to={`/question-bank/${refId(question)}`}
+      <Content
+        {...(!global && { to: `/question-bank/${refId(question)}` })}
         className="grid min-w-0 flex-1 grid-cols-[auto_minmax(0,1fr)_auto_auto_auto] items-start gap-3.5 p-4 max-md:grid-cols-[auto_minmax(0,1fr)] max-md:gap-2.5 max-md:p-3"
       >
         <TypeIcon type={question.type} />
@@ -78,6 +80,14 @@ export function QuestionRow({ question, currentUserId, onInspect }) {
 
           <p className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1 text-[12.5px] wrap-anywhere text-text-muted [&>span]:max-w-full">
             <span className="font-[650] text-text">{question.subjectId?.code ?? 'Subject'}</span>
+            <span>
+              {question.primaryTopicId
+                ? [question.primaryTopicId, question.primarySubtopicId]
+                    .filter(Boolean)
+                    .map((id) => question.topicIds?.find((t) => t.id === id)?.name)
+                    .join(' / ')
+                : 'Needs classification'}
+            </span>
             {question.boardIds?.map((item) =>
               item?.name ? (
                 <span key={item.id} className={cn(codeChip, 'bg-surface-muted text-text-muted')}>
@@ -101,6 +111,8 @@ export function QuestionRow({ question, currentUserId, onInspect }) {
             )}
             <span>{TYPE_META[question.type]?.label}</span>
             <span className={levelText[question.difficulty]}>{question.difficulty}</span>
+            {global && <span className={cn(badge, tone.blue)}>Global</span>}
+            {question.aiGenerated && <AiGeneratedBadge />}
             {hasImages(question) && (
               <span className="inline-flex items-center gap-1">
                 <ImageIcon size={12} aria-hidden="true" /> Has images
@@ -125,18 +137,24 @@ export function QuestionRow({ question, currentUserId, onInspect }) {
 
         <div className="flex min-w-0 flex-col items-end gap-1 text-right whitespace-nowrap max-md:col-start-2 max-md:flex-row max-md:flex-wrap max-md:items-center max-md:gap-x-2 max-md:text-left max-md:wrap-anywhere max-md:whitespace-normal">
           {!question.isActive && <span className={cn(badge, badgeMuted)}>Deactivated</span>}
-          <span className={cn(muted, small)}>{authorLabel}</span>
+          {!global && <span className={cn(muted, small)}>{authorLabel}</span>}
           <span className={cn(muted, small)}>Edited {formatRelativeDay(question.updatedAt)}</span>
         </div>
 
-        <ChevronRight
-          size={18}
-          className="self-center text-text-subtle max-md:hidden"
-          aria-hidden="true"
-        />
-      </Link>
+        {!global && (
+          <ChevronRight
+            size={18}
+            className="self-center text-text-subtle max-md:hidden"
+            aria-hidden="true"
+          />
+        )}
+      </Content>
       <QuestionInfoButton
-        entry={{ question, questionId: refId(question) }}
+        entry={{
+          question,
+          questionId: refId(question),
+          ...(global && { source: 'global', library: true }),
+        }}
         onInspect={onInspect}
         className="max-md:absolute max-md:top-1 max-md:right-1 max-md:size-11"
       />

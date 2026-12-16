@@ -10,11 +10,12 @@ import { DetailEditToggle } from '../components/DetailEditToggle.jsx';
 import { ErrorNotice } from '../components/ErrorNotice.jsx';
 import { Field } from '../components/Field.jsx';
 import { Spinner } from '../components/Spinner.jsx';
+import { UserAvatar } from '../components/UserAvatar.jsx';
 import { useToast } from '../components/useToast.js';
 import { DEFAULT_THEME_COLOR, ROLE_LABELS, workspaceColor } from '../config/brand.js';
-import { describeDevice, formatDate, formatRelativeDay, initials } from '../lib/format.js';
+import { TeacherProfileSummary } from '../features/admin/TeacherProfileFields.jsx';
+import { describeDevice, formatDate, formatRelativeDay } from '../lib/format.js';
 import {
-  avatar,
   badge,
   button,
   card,
@@ -49,6 +50,11 @@ const PERMISSION_LABELS = {
   'exam:manage': 'Build exams',
   'exam:publish': 'Publish exams',
   'exam:assign': 'Assign exams to students',
+  'mock_exam:manage': 'Create and edit mock exams',
+  'mock_exam:publish_own': 'Publish your own mock exams to assigned batches',
+  'mock_exam:results_own': 'View results and batch performance for your own mock exams',
+  'mock_exam:publish': 'Publish mock exams',
+  'mock_exam:landing': 'Feature mock exams on the landing page',
   'result:read_all': 'Read all results',
   'result:read_own': 'View your own published results',
   'result:publish': 'Publish results',
@@ -80,9 +86,7 @@ export function ProfilePage() {
       </header>
 
       <section className="flex flex-row items-center gap-[18px] border border-border bg-surface p-5">
-        <span className={avatar.xl} aria-hidden="true">
-          {initials(user.fullName)}
-        </span>
+        <UserAvatar name={user.fullName} photo={user.photo} />
         <div className="flex min-w-0 flex-col gap-0.5">
           <p className="text-lg font-[650]">{user.fullName}</p>
           <p className={muted}>{user.email}</p>
@@ -136,7 +140,7 @@ function OrganisationThemeCard() {
     <section className={card} aria-labelledby="organisation-theme-heading">
       <div>
         <h2 id="organisation-theme-heading" className={sectionTitle}>
-          Organisation theme
+          Organisation Theme
         </h2>
         <p className={cn(muted, 'mt-1')}>
           Choose the accent colour for everyone who uses this organisation’s workspace.
@@ -228,7 +232,7 @@ function DetailsCard({ user }) {
     <section className={card} aria-labelledby="details-heading">
       <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
         <h2 id="details-heading" className={sectionTitle}>
-          Personal details
+          Personal Details
         </h2>
         <DetailEditToggle
           editing={editing}
@@ -276,6 +280,8 @@ function DetailsCard({ user }) {
           </div>
         </fieldset>
 
+        {user.role === 'teacher' && <TeacherProfileSummary account={user} />}
+
         {editing && (
           <div className={rowEnd}>
             <button type="button" className={button('secondary')} onClick={cancelEditing}>
@@ -303,7 +309,7 @@ function ScopeCard({ user }) {
   return (
     <section className={card} aria-labelledby="scope-heading">
       <h2 id="scope-heading" className={sectionTitle}>
-        {isStudent ? 'Exam access' : 'Teaching scope'}
+        {isStudent ? 'Exam Access' : 'Teaching Scope'}
       </h2>
 
       {isStudent && (
@@ -521,15 +527,13 @@ function SessionsCard() {
     <section className={card} aria-labelledby="sessions-heading">
       <div className={cardHead}>
         <h2 id="sessions-heading" className={sectionTitle}>
-          <Monitor size={18} aria-hidden="true" />
-          Where you're signed in
-        </h2>
+          <Monitor size={18} aria-hidden="true" />Where You're Signed In</h2>
         {sessions.isFetching && <Spinner size={14} />}
       </div>
 
       <ErrorNotice
         error={sessions.error}
-        title="Couldn't load sessions"
+        title="Couldn't Load Sessions"
         onRetry={sessions.refetch}
       />
 
@@ -567,7 +571,7 @@ function SessionsCard() {
 
       <ConfirmDialog
         open={confirm}
-        title="Sign out on every device?"
+        title="Sign Out on Every Device?"
         description="All sessions end, including this one. You will need to log in again."
         confirmLabel="Sign out everywhere"
         tone="danger"

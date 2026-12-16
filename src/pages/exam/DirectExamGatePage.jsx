@@ -54,7 +54,7 @@ export function DirectExamGatePage() {
   const afterClose = session && new Date(session.exam.scheduleEnd) < new Date();
   return (
     <main className={`${page} mx-auto max-w-2xl`}>
-      <h1 className={pageTitle}>{session?.exam.title ?? 'Enter exam'}</h1>
+      <h1 className={pageTitle}>{session?.exam.title ?? 'Enter Exam'}</h1>
       {!session ? (
         <form className={card} onSubmit={verify}>
           <p className={muted}>Enter the registration number and date of birth provided by your school.</p>
@@ -64,13 +64,13 @@ export function DirectExamGatePage() {
           <Field label="Date of birth">
             {(props) => <input {...props} className={input} type="date" value={dateOfBirth} onChange={(event) => setDateOfBirth(event.target.value)} required />}
           </Field>
-          {error && <ErrorNotice error={error} title="Could not verify access" />}
+          {error && <ErrorNotice error={error} title="Could Not Verify Access" />}
           <button type="submit" className={button('primary')} disabled={busy}>{busy ? 'Checking…' : 'Continue'}</button>
         </form>
       ) : (
         <section className={card}>
           <p>{beforeOpen ? `Exam opens in ${countdown.label}` : afterClose ? 'The exam window has closed.' : `Exam closes in ${countdown.label}`}</p>
-          {error && <ErrorNotice error={error} title="Could not enter exam" />}
+          {error && <ErrorNotice error={error} title="Could Not Enter Exam" />}
           <button type="button" className={button('primary')} onClick={enter} disabled={busy || beforeOpen || afterClose}>
             {busy ? 'Opening…' : 'Enter exam'}
           </button>

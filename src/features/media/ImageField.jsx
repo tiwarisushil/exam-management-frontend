@@ -148,7 +148,7 @@ export function ImageField({
                     {collapseDescription ? (
                       <details className="min-w-0 flex-1">
                         <summary className="cursor-pointer text-sm text-text-muted">
-                          Image description
+                          Image Description
                         </summary>
                         {description}
                       </details>

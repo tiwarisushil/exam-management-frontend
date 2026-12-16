@@ -31,14 +31,14 @@ export function ExamLobbyPage() {
     <div className={page}>
       <header className={pageHead}>
         <div>
-          <h1 className={pageTitle}>My papers</h1>
+          <h1 className={pageTitle}>My Papers</h1>
           <p className={pageSubtitle}>
             Papers assigned to you and mocks you enrolled in. Start when ready — answers autosave.
           </p>
         </div>
       </header>
 
-      {error && <ErrorNotice error={error} title="Couldn't load exams" onRetry={refetch} />}
+      {error && <ErrorNotice error={error} title="Couldn't Load Exams" onRetry={refetch} />}
 
       {isPending ? (
         <div className="flex justify-center py-16">
@@ -48,7 +48,7 @@ export function ExamLobbyPage() {
         <div className={card}>
           <EmptyState
             icon={ClipboardList}
-            title="No exams yet"
+            title="No Exams Yet"
             description="Assigned exams and enrolled mocks appear here. Browse mock practice papers in the Mock catalog."
             action={
               <Link to="/exam/catalog" className={button('primary')}>

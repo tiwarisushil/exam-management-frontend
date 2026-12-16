@@ -16,7 +16,7 @@ export function NotFoundPage() {
       <div className={card}>
         <EmptyState
           icon={Compass}
-          title="Page not found"
+          title="Page Not Found"
           description="The link may be wrong, or the page has moved."
           action={
             <Link to={homePath} className={button('primary')}>

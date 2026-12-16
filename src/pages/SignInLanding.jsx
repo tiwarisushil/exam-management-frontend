@@ -20,17 +20,17 @@ const reservedWorkspaces = new Set(['individual', 'login', 'platform']);
 const features = [
   {
     icon: ClipboardList,
-    title: 'Build and run exams',
+    title: 'Build and Run Exams',
     description: 'Build papers from your question bank and schedule exams for classes or batches.',
   },
   {
     icon: BookOpen,
-    title: 'Practise by topic',
+    title: 'Practise by Topic',
     description: 'Create practice tests by topic and difficulty, or take published mock exams.',
   },
   {
     icon: ChartColumn,
-    title: 'Review results',
+    title: 'Review Results',
     description: 'See your scores and track progress across attempts.',
   },
 ];
@@ -82,7 +82,7 @@ export function SignInLanding() {
         >
           <div className="sign-in-landing__hero-copy">
             <h1 id="landing-title">
-              An exam workspace for <em>schools and learners.</em>
+              An Exam Workspace for <em>Schools and Learners.</em>
             </h1>
             <p>
               Build and schedule exams for your organisation, or practise on your own and track your
@@ -116,7 +116,7 @@ export function SignInLanding() {
           aria-labelledby="landing-features"
         >
           <div className="sign-in-landing__container">
-            <h2 id="landing-features">From question bank to results</h2>
+            <h2 id="landing-features">From Question Bank to Results</h2>
             <ul>
               {features.map(({ icon: Icon, title, description }) => (
                 <li key={title}>
@@ -136,7 +136,7 @@ export function SignInLanding() {
           aria-labelledby="organisation-title"
         >
           <div>
-            <h2 id="organisation-title">A dedicated workspace for your organisation</h2>
+            <h2 id="organisation-title">A Dedicated Workspace for Your Organisation</h2>
             <p>
               Staff can manage questions, assign papers to classes, and review results. Students
               sign in with the workspace code provided by their administrator.
@@ -155,7 +155,7 @@ export function SignInLanding() {
           aria-labelledby="sign-in-title"
         >
           <div>
-            <h2 id="sign-in-title">Choose your workspace</h2>
+            <h2 id="sign-in-title">Choose Your Workspace</h2>
             <p>
               Ask your administrator for your organisation’s workspace code. For a new workspace,
               contact a Super Admin.

@@ -43,7 +43,7 @@ export function IndividualOtpForm({
           />
         )}
       </Field>
-      <ErrorNotice title="Could not verify your email" error={error} />
+      <ErrorNotice title="Could Not Verify Your Email" error={error} />
       <button type="submit" className="auth-page__primary" disabled={busy}>
         {busy ? 'Please wait…' : submitLabel}
         {!busy && <ArrowRight size={18} aria-hidden="true" />}

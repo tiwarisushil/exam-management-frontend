@@ -96,11 +96,20 @@ export function DashboardPage() {
       <HeroCard latest={latest} loading={lastEdited.isPending} canWrite={canWrite} />
 
       <ScopeStrip role={user.role} subjects={subjects.data} canWrite={canWrite} />
+{['admin', 'teacher'].includes(user.role) && (
+        <Link to="/analytics" className="flex items-center justify-between gap-3 border border-border bg-surface px-4 py-3 text-sm hover:bg-primary-soft">
+          <span>
+            <strong className="font-semibold">Analytics</strong>{' '}
+            <span className="text-text-muted">Student, batch and paper performance.</span>
+          </span>
+          <ArrowRight size={16} aria-hidden="true" />
+        </Link>
+      )}
 
       <section className={card} aria-labelledby="content-heading">
         <div className={cardHead}>
           <h2 id="content-heading" className={cardTitle}>
-            Your question bank
+            Your Question Bank
           </h2>
           <Link to="/question-bank" className={linkQuiet}>
             Open question bank
@@ -110,7 +119,7 @@ export function DashboardPage() {
 
         <ErrorNotice
           error={stats.error}
-          title="Couldn't load your counts"
+          title="Couldn't Load Your Counts"
           onRetry={stats.refetch}
         />
 
@@ -152,10 +161,10 @@ function HeroCard({ latest, loading, canWrite }) {
   }
 
   const title = latest
-    ? toPlainText(latest.stem) || 'Image-only question'
+    ? toPlainText(latest.stem) || 'Image-Only Question'
     : canWrite
-      ? 'Write your first question'
-      : 'Browse the question bank';
+      ? 'Write Your First Question'
+      : 'Browse the Question Bank';
   const subtitle = latest
     ? `${TYPE_META[latest.type]?.label} · ${latest.subjectId?.code ?? 'Subject'} · Last edited ${formatRelativeDay(latest.updatedAt)}`
     : canWrite
@@ -213,19 +222,19 @@ function ScopeStrip({ role, subjects, canWrite }) {
   let detail;
 
   if (role === 'admin') {
-    title = 'You can author questions in every subject';
+    title = 'You Can Author Questions in Every Subject';
     detail = 'Admin access · Subjects are managed from the admin console';
   } else if (!canWrite) {
-    title = 'You can read the whole question bank';
+    title = 'You Can Read the Whole Question Bank';
     detail = 'Moderator access · Answer keys stay hidden from moderators';
   } else if (!subjects) {
-    title = 'Loading your subjects…';
+    title = 'Loading Your Subjects…';
     detail = '';
   } else if (subjects.length === 0) {
-    title = 'No subjects assigned yet';
+    title = 'No Subjects Assigned Yet';
     detail = 'Ask your administrator to assign the subjects you teach';
   } else {
-    title = `You author questions for ${subjects.map((subject) => subject.code).join(', ')}`;
+    title = `You Author Questions for ${subjects.map((subject) => subject.code).join(', ')}`;
     detail = 'Subject assignments are managed by your administrator';
   }
 
@@ -238,7 +247,7 @@ function ScopeStrip({ role, subjects, canWrite }) {
         <BookOpen size={18} />
       </span>
       <div className="min-w-0 flex-1">
-        <p className={eyebrowStrong}>Your teaching scope</p>
+        <p className={eyebrowStrong}>Your Teaching Scope</p>
         <p className="text-[15px] font-semibold">{title}</p>
         {detail && <p className="text-[12.5px] text-text-muted">{detail}</p>}
       </div>
@@ -320,7 +329,7 @@ function SubjectBreakdown({ stats, subjects }) {
     <section className={card} aria-labelledby="subjects-heading">
       <div className={cardHead}>
         <h2 id="subjects-heading" className={cardTitle}>
-          By subject
+          By Subject
         </h2>
         <span className={muted}>{pluralize(stats.active, 'active question')}</span>
       </div>
@@ -360,7 +369,7 @@ function DifficultyMix({ stats }) {
     <section className={card} aria-labelledby="difficulty-heading">
       <div className={cardHead}>
         <h2 id="difficulty-heading" className={cardTitle}>
-          Difficulty mix
+          Difficulty Mix
         </h2>
         <span className={muted}>{stats.totalMarks} marks in total</span>
       </div>

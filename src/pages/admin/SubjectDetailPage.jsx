@@ -1,7 +1,37 @@
+import { useThumbnailSelection } from '../../features/exams/useThumbnailSelection.js';
+import { SubjectThumbnail, ThumbnailField } from './SubjectThumbnail.jsx';
 import { isPlatform } from '../../config/organisation.js';
-import { Archive, ArchiveRestore, BookOpen, Check, Search, Trash2, Users } from 'lucide-react';
-import { useEffect, useState } from 'react';
-import { useNavigate, useParams, useSearchParams } from 'react-router';
+import {
+  Archive,
+  ArchiveRestore,
+  BookOpen,
+  Check,
+  Ellipsis,
+  Pencil,
+  Plus,
+  Search,
+  Sparkles,
+  Trash2,
+  Users,
+} from 'lucide-react';
+import { PERMISSIONS, useAuth } from '../../auth/useAuth.js';
+import { TopicDialog } from '../TopicsPage.jsx';
+import { useEffect, useRef, useState } from 'react';
+import { SubjectQuestionEditor } from '../QuestionEditorPage.jsx';
+import {
+  GenerationForm,
+  GenerationProgress,
+} from '../../features/questions/QuestionGeneration.jsx';
+import { useQuestionGeneration } from '../../features/questions/useQuestionGeneration.js';
+import { Link, useNavigate, useParams, useSearchParams } from 'react-router';
+import { Pagination } from '../../components/Pagination.jsx';
+import {
+  useDeleteTopic,
+  useSetTopicActive,
+  useTopic,
+  useTopicList,
+} from '../../features/topics/queries.js';
+import { refId } from '../../features/questions/question-model.js';
 
 import { useBreadcrumbTitle } from '../../layout/breadcrumb-title.js';
 import { ConfirmDialog } from '../../components/ConfirmDialog.jsx';
@@ -29,6 +59,7 @@ import {
   card,
   cardHead,
   cn,
+  iconButton,
   input,
   muted,
   notice,
@@ -47,6 +78,7 @@ import {
   searchInput,
   sectionTitle,
   small,
+  table,
   textarea,
   tone,
 } from '../../lib/ui.js';
@@ -61,7 +93,7 @@ export function SubjectDetailPage() {
   const teachers = useSubjectTeachers(id);
 
   if (subject.isPending || teachers.isPending)
-    return <FullPageState loading title="Loading subject" />;
+    return <FullPageState loading title="Loading Subject" />;
 
   if (subject.error) {
     return (
@@ -69,7 +101,7 @@ export function SubjectDetailPage() {
         <div className={card}>
           <EmptyState
             icon={BookOpen}
-            title="Subject not found"
+            title="Subject Not Found"
             description={subject.error.message}
           />
         </div>
@@ -80,8 +112,421 @@ export function SubjectDetailPage() {
   return <SubjectDetail key={id} subject={subject.data} assigned={teachers.data ?? []} />;
 }
 
+export function TopicDetailPage() {
+  const { id, topicId } = useParams();
+  const subject = useSubject(id);
+  const topic = useTopic(topicId);
+  const valid = topic.data && !topic.data.parentId && refId(topic.data.subjectId) === id;
+  useBreadcrumbTitle(valid ? topic.data.name : 'Topic details');
+  if (subject.isPending || topic.isPending) return <FullPageState loading title="Loading topic" />;
+  return (
+    <div className={page}>
+      <Link className="text-sm text-accent-text hover:underline" to={'/admin/subjects/' + id}>
+        ← Back to {subject.data?.name || 'subject'}
+      </Link>
+      {valid && subject.data ? (
+        <>
+          <header>
+            <h1 className={pageTitle}>{topic.data.name}</h1>
+            <p className={pageSubtitle}>
+              {subject.data.name} · {topic.data.isActive ? 'Active' : 'Archived'}
+            </p>
+            {topic.data.description && (
+              <p className="mt-2 wrap-anywhere">{topic.data.description}</p>
+            )}
+          </header>
+          <SubjectTopics key={topicId} subject={subject.data} parent={topic.data} />
+        </>
+      ) : (
+        <ErrorNotice
+          title="Topic unavailable"
+          error={
+            topic.error || subject.error || new Error('This topic does not belong to this subject.')
+          }
+        />
+      )}
+    </div>
+  );
+}
+
+function SubjectTopics({ subject, parent }) {
+  const navigate = useNavigate();
+  const { can, user } = useAuth();
+  const canWrite = subject.isActive && can(PERMISSIONS.QUESTION_WRITE);
+  const generation = useQuestionGeneration(user.id, canWrite);
+  const [manual, setManual] = useState(null);
+  const [aiTopic, setAiTopic] = useState(null);
+  const section = useRef(null);
+  useEffect(() => {
+    if (manual) section.current?.scrollIntoView({ block: 'start' });
+  }, [manual]);
+  const canManage = can(PERMISSIONS.TOPIC_MANAGE);
+  const canCreate = subject.isActive && canManage && (!parent || parent.isActive);
+  const toast = useToast();
+  const setActive = useSetTopicActive();
+  const remove = useDeleteTopic();
+  const [editing, setEditing] = useState(null);
+  const [deleting, setDeleting] = useState(null);
+  const [mode, setMode] = useState(null);
+  const [search, setSearch] = useState('');
+  const [includeArchived, setIncludeArchived] = useState(false);
+  const term = useDebouncedValue(search.trim(), 250);
+  const [currentPage, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState(20);
+  const catalog = useTopicList({
+    subjectId: subject.id,
+    parentId: parent?.id ?? 'root',
+    page: currentPage,
+    limit: pageSize,
+    search: term || undefined,
+    isActive: includeArchived ? undefined : true,
+    includeQuestionCounts: 'hierarchy',
+  });
+  const rows = catalog.data?.data ?? [];
+  const totalPages = catalog.data?.meta?.totalPages;
+  useEffect(() => {
+    if (!catalog.isPlaceholderData && totalPages != null && currentPage > Math.max(totalPages, 1))
+      setPage(Math.max(totalPages, 1));
+  }, [catalog.isPlaceholderData, totalPages, currentPage]);
+  const detailsPath = (item) => '/admin/subjects/' + subject.id + '/topics/' + item.id;
+  const link = 'text-accent-text underline-offset-2 hover:underline focus-visible:underline';
+
+  async function toggle(item) {
+    try {
+      await setActive.mutateAsync({ id: item.id, active: !item.isActive });
+      toast.success(item.name + (item.isActive ? ' archived' : ' restored'));
+    } catch (error) {
+      toast.error('Could not update ' + item.name, error.message);
+    }
+  }
+
+  async function confirmDelete() {
+    try {
+      await remove.mutateAsync(deleting.id);
+      if (deleting.id === parent?.id) navigate('/admin/subjects/' + subject.id, { replace: true });
+      toast.success(deleting.name + ' moved to the recycle bin');
+    } catch (error) {
+      toast.error('Could not delete ' + deleting.name, error.message);
+    } finally {
+      setDeleting(null);
+    }
+  }
+
+  function questionHref(item) {
+    const params = new URLSearchParams({ subjectId: subject.id, topicId: item.id, status: 'all' });
+    if (!isPlatform) params.set('bank', 'organisation');
+    return '/question-bank?' + params;
+  }
+
+  function questionCount(item) {
+    if (item.questionCount == null) return null;
+    const count = item.questionCount.toLocaleString();
+    return (
+      <Link
+        to={questionHref(item)}
+        aria-label={count + ' questions for ' + item.name}
+        className={cn(
+          link,
+          'inline-flex min-w-8 justify-center bg-primary-soft px-2 py-1 text-sm font-medium tabular-nums',
+        )}
+      >
+        {count}
+      </Link>
+    );
+  }
+
+  function actions(item) {
+    const writable = canWrite && item.isActive;
+    if (!canManage && !writable) return null;
+    const label = (item.parentId ? 'subtopic ' : 'topic ') + item.name;
+    const action = item.isActive ? 'Archive' : 'Restore';
+    const menuId = 'topic-actions-' + item.id;
+    const option =
+      'flex w-full items-center gap-2 px-3 py-2 text-left text-sm hover:bg-surface-muted disabled:opacity-50';
+    return (
+      <>
+        <button
+          type="button"
+          className={iconButton}
+          aria-label={'Actions for ' + label}
+          title="More actions"
+          popoverTarget={menuId}
+          onClick={(event) => {
+            const rect = event.currentTarget.getBoundingClientRect();
+            const menu = document.getElementById(menuId);
+            menu.style.left = Math.max(8, rect.right - 232) + 'px';
+            menu.style.top =
+              Math.max(
+                8,
+                rect.bottom + 230 > window.innerHeight ? rect.top - 222 : rect.bottom + 4,
+              ) + 'px';
+          }}
+        >
+          <Ellipsis size={18} />
+        </button>
+        <div
+          id={menuId}
+          popover="auto"
+          className="fixed inset-auto m-0 max-h-[80vh] w-[232px] border border-border bg-surface p-1 text-text shadow-lg"
+          onClick={(event) => {
+            if (event.target.closest('button')) event.currentTarget.hidePopover();
+          }}
+        >
+          {writable && (
+            <>
+              <button type="button" className={option} onClick={() => setManual(item)}>
+                <Plus size={16} />
+                Add question
+              </button>
+              {generation.availability?.enabled && (
+                <button
+                  type="button"
+                  className={option}
+                  disabled={generation.busy || generation.blocked}
+                  onClick={() => {
+                    void generation.refreshAvailability();
+                    setAiTopic(item);
+                  }}
+                >
+                  <Sparkles size={16} />
+                  Generate questions
+                </button>
+              )}
+            </>
+          )}
+          {canManage && (
+            <>
+              <button type="button" className={option} onClick={() => setEditing(item)}>
+                <Pencil size={16} />
+                Edit
+              </button>
+              <button
+                type="button"
+                className={option}
+                disabled={setActive.isPending}
+                onClick={() => toggle(item)}
+              >
+                {item.isActive ? <Archive size={16} /> : <ArchiveRestore size={16} />}
+                {action}
+              </button>
+              <button
+                type="button"
+                className={cn(option, 'text-danger')}
+                onClick={() => setDeleting(item)}
+              >
+                <Trash2 size={16} />
+                Delete
+              </button>
+            </>
+          )}
+        </div>
+      </>
+    );
+  }
+
+  return (
+    <section ref={section} className={cn(card, 'scroll-mt-20')} aria-labelledby="subject-topics">
+      <div className={cardHead}>
+        <h2 id="subject-topics" className={sectionTitle}>
+          <BookOpen size={18} /> {parent ? 'Subtopics' : 'Topics'}
+        </h2>
+        <div className="flex flex-wrap gap-2">
+          {parent && !manual && (
+            <Link className={button('secondary')} to={questionHref(parent)}>
+              View questions
+            </Link>
+          )}
+          {canCreate && !manual && (
+            <>
+              <button type="button" className={button('secondary')} onClick={() => setMode('ai')}>
+                <Sparkles size={16} /> Generate with AI
+              </button>
+
+              <button
+                type="button"
+                className={button('primary')}
+                onClick={() => setMode(parent ? 'subtopic' : 'topic')}
+              >
+                <Plus size={16} /> {parent ? 'Add subtopic' : 'Add topic'}
+              </button>
+            </>
+          )}
+          {parent && !manual && actions(parent)}
+        </div>
+      </div>
+      {canWrite && aiTopic && (
+        <GenerationForm
+          generation={generation}
+          preset={{ subject, topic: aiTopic }}
+          onClose={() => setAiTopic(null)}
+        />
+      )}
+      {canWrite &&
+        generation.request &&
+        (generation.blocked || generation.request.payload.subjectId === subject.id) && (
+          <GenerationProgress key={generation.request.payload.requestId} generation={generation} />
+        )}
+      {manual ? (
+        <SubjectQuestionEditor
+          subject={subject}
+          topic={manual}
+          onClose={() => {
+            setManual(null);
+            section.current?.scrollIntoView({ block: 'start' });
+          }}
+        />
+      ) : (
+        <>
+          {canManage && editing && (
+            <TopicDialog
+              item={editing}
+              subjects={[subject]}
+              defaultSubjectId={subject.id}
+              parent={editing.parentId}
+              onClose={() => setEditing(null)}
+            />
+          )}
+          {canManage && deleting && (
+            <ConfirmDialog
+              open
+              title={'Delete ' + (deleting.parentId ? 'subtopic ' : 'topic ') + deleting.name + '?'}
+              description="This moves the entry to the recycle bin. Existing questions keep their tags."
+              confirmLabel="Move to recycle bin"
+              tone="danger"
+              busy={remove.isPending}
+              onConfirm={confirmDelete}
+              onCancel={() => setDeleting(null)}
+            />
+          )}
+          {canCreate && mode && (
+            <TopicDialog
+              subjects={[subject]}
+              defaultSubjectId={subject.id}
+              parent={parent}
+              fixedSubject
+              startWithSubtopic={mode === 'subtopic'}
+              ai={mode === 'ai'}
+              onCreated={() => {
+                setSearch('');
+                setPage(1);
+              }}
+              onClose={() => setMode(null)}
+            />
+          )}
+          <div className="flex flex-wrap items-center gap-4">
+            <label className={cn(searchInput, 'min-w-0 flex-1 basis-64')}>
+              <Search size={16} className={searchIcon} aria-hidden="true" />
+              <input
+                type="search"
+                aria-label={parent ? 'Search subtopics' : 'Search topics'}
+                placeholder={parent ? 'Search subtopics' : 'Search topics'}
+                className={searchField}
+                value={search}
+                onChange={(event) => {
+                  setSearch(event.target.value);
+                  setPage(1);
+                }}
+              />
+            </label>
+            <label className="flex items-center gap-2 text-sm">
+              <input
+                type="checkbox"
+                checked={includeArchived}
+                onChange={(event) => {
+                  setIncludeArchived(event.target.checked);
+                  setPage(1);
+                }}
+              />
+              Show archived
+            </label>
+          </div>
+          {catalog.isPending ? (
+            <Spinner label="Loading topics" />
+          ) : catalog.error ? (
+            <ErrorNotice
+              error={catalog.error}
+              onRetry={catalog.refetch}
+              title="Could not load topics"
+            />
+          ) : !rows.length ? (
+            <p className={muted}>
+              {term
+                ? 'No matching topics or subtopics.'
+                : parent
+                  ? 'No subtopics to show.'
+                  : 'No topics to show for ' + subject.name + '.'}
+            </p>
+          ) : (
+            <>
+              <div className="overflow-x-auto">
+                <table className={cn(table, 'table-fixed min-w-[460px]')}>
+                  <thead>
+                    <tr>
+                      <th scope="col">{parent ? 'Subtopic' : 'Topic'}</th>
+                      {!parent && (
+                        <th scope="col" className="w-28">
+                          Subtopics
+                        </th>
+                      )}
+                      <th scope="col" className="w-28">
+                        Questions
+                      </th>
+                      <th scope="col" className="w-16">
+                        <span className="sr-only">Actions</span>
+                      </th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {rows.map((item) => (
+                      <tr key={item.id}>
+                        <td className="wrap-anywhere">
+                          <Link
+                            className={cn(link, 'font-medium')}
+                            to={parent ? questionHref(item) : detailsPath(item)}
+                          >
+                            {item.name}
+                          </Link>
+                          {!item.isActive && <span className={muted}> (Archived)</span>}
+                        </td>
+                        {!parent && (
+                          <td>
+                            <Link
+                              className={link}
+                              aria-label={'Subtopics for ' + item.name}
+                              to={detailsPath(item)}
+                            >
+                              {item.subtopicCount}
+                            </Link>
+                          </td>
+                        )}
+                        <td>{questionCount(item)}</td>
+                        <td>{actions(item)}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+              <Pagination
+                page={currentPage}
+                totalPages={totalPages}
+                pageSize={pageSize}
+                onPageSizeChange={(size) => {
+                  setPageSize(size);
+                  setPage(1);
+                }}
+                onChange={setPage}
+              />
+            </>
+          )}
+        </>
+      )}
+    </section>
+  );
+}
+
 function SubjectDetail({ subject, assigned }) {
   const toast = useToast();
+  const thumbnail = useThumbnailSelection();
   const update = useUpdateSubject(subject.id);
   const navigate = useNavigate();
   const setActive = useSetSubjectActive(subject.id);
@@ -96,11 +541,13 @@ function SubjectDetail({ subject, assigned }) {
   });
 
   const changed =
+    Boolean(thumbnail.file) ||
     values.code.trim().toUpperCase() !== subject.code ||
     values.name.trim() !== subject.name ||
     values.description.trim() !== (subject.description ?? '');
 
   function cancelEditing() {
+    thumbnail.clear();
     setValues({
       code: subject.code,
       name: subject.name,
@@ -112,10 +559,12 @@ function SubjectDetail({ subject, assigned }) {
   async function save() {
     try {
       await update.mutateAsync({
+        thumbnail: thumbnail.file,
         code: values.code.trim().toUpperCase(),
         name: values.name.trim(),
         description: values.description.trim(),
       });
+      thumbnail.clear();
       toast.success('Subject updated');
       setEditing(false);
     } catch (error) {
@@ -156,6 +605,7 @@ function SubjectDetail({ subject, assigned }) {
     <div className={page}>
       <header className={pageHead}>
         <div>
+          <SubjectThumbnail url={subject.thumbnailUrl} />
           <h1 className={pageTitle}>
             <span className={cn('px-2.5 py-0.5 align-[3px] text-[15px] font-bold', tone.blue)}>
               {subject.code}
@@ -253,6 +703,7 @@ function SubjectDetail({ subject, assigned }) {
               )}
             </Field>
           </div>
+          {editing && <ThumbnailField selection={thumbnail} url={subject.thumbnailUrl} />}
           <Field label="Description" optional>
             {(props) => (
               <textarea
@@ -277,13 +728,15 @@ function SubjectDetail({ subject, assigned }) {
               type="button"
               className={button('primary')}
               onClick={save}
-              disabled={!changed || update.isPending}
+              disabled={!changed || Boolean(thumbnail.error) || update.isPending}
             >
               {update.isPending ? 'Saving…' : 'Save details'}
             </button>
           </div>
         )}
       </section>
+
+      <SubjectTopics subject={subject} />
 
       {!isPlatform && <TeacherAssignment subject={subject} assigned={assigned} />}
 
@@ -306,7 +759,7 @@ function SubjectDetail({ subject, assigned }) {
         open={confirmDelete}
         title={
           subject.shared
-            ? `Remove ${subject.code} from your organisation?`
+            ? `Remove ${subject.code} from Your Organisation?`
             : `Delete ${subject.code}?`
         }
         description={
@@ -459,7 +912,7 @@ function TeacherAssignment({ subject, assigned }) {
 
           <ErrorNotice
             error={teachers.error}
-            title="Couldn't load teachers"
+            title="Couldn't Load Teachers"
             onRetry={teachers.refetch}
           />
 

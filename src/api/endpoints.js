@@ -28,17 +28,35 @@ export const profileApi = {
   update: (payload) => api.patch('/profile', payload),
   subjects: () => api.get('/profile/subjects'),
   classes: () => api.get('/profile/classes'),
+  batches: () => api.get('/profile/batches'),
 };
 
 export const questionApi = {
   list: (query, options) => api.get('/questions', { ...options, query }),
+  library: (query, options) => api.get('/questions/library', { ...options, query }),
   stats: (query) => api.get('/questions/stats', { query }),
   get: (id) => api.get(`/questions/${id}`),
   create: (payload) => api.post('/questions', payload),
+  generationAvailability: () => api.get('/questions/generation/status'),
+  generate: (payload) => api.post('/questions/generate', payload),
+  generationJob: (jobId) => api.get(`/questions/generate/${encodeURIComponent(jobId)}`),
   update: (id, payload) => api.patch(`/questions/${id}`, payload),
   deactivate: (id) => api.patch(`/questions/${id}`, { isActive: false }),
   remove: (id) => api.delete(`/questions/${id}`),
   reactivate: (id) => api.patch(`/questions/${id}`, { isActive: true }),
+};
+
+export const globalQuestionApi = {
+  list: (query, options) => api.get('/global-bank/questions', { ...options, query }),
+  curriculum: () => api.get('/global-bank/curriculum'),
+  preview: (id, options) => api.get(`/global-bank/library/questions/${id}`, options),
+};
+
+export const individualPracticeApi = {
+  topics: () => api.get('/practice/topics'),
+  aiMockStatus: () => api.get('/practice/ai-mock/status'),
+  generateAiMock: (payload) => api.post('/practice/ai-mock', payload),
+  aiMockJob: (jobId) => api.get(`/practice/ai-mock/${encodeURIComponent(jobId)}`),
 };
 
 export const mediaApi = {
@@ -52,13 +70,21 @@ export const settingsApi = {
     api.request('/settings/question-types', { method: 'PUT', body: { enabledTypes } }),
 };
 
+function subjectBody({ thumbnail, ...fields }) {
+  if (!thumbnail) return fields;
+  const form = new FormData();
+  for (const [key, value] of Object.entries(fields)) form.set(key, value);
+  form.set('thumbnail', thumbnail);
+  return form;
+}
+
 export const subjectApi = {
   list: (query) => api.get('/subjects', { query }),
   suggestions: (query) => api.get('/subjects/suggestions', { query }),
   join: (id) => api.post(`/subjects/${id}/membership`),
   get: (id) => api.get(`/subjects/${id}`),
-  create: (payload) => api.post('/subjects', payload),
-  update: (id, payload) => api.patch(`/subjects/${id}`, payload),
+  create: (payload) => api.post('/subjects', subjectBody(payload)),
+  update: (id, payload) => api.patch(`/subjects/${id}`, subjectBody(payload)),
   archive: (id) => api.patch(`/subjects/${id}`, { isActive: false }),
   remove: (id) => api.delete(`/subjects/${id}`),
   restore: (id) => api.patch(`/subjects/${id}`, { isActive: true }),
@@ -77,6 +103,8 @@ export const boardApi = {
 };
 
 export const topicApi = {
+  suggest: (payload) => api.post('/topics/suggest', payload),
+  bulk: (payload) => api.post('/topics/bulk', payload),
   list: (query) => api.get('/topics', { query }),
   get: (id) => api.get(`/topics/${id}`),
   create: (payload) => api.post('/topics', payload),
@@ -179,15 +207,19 @@ async function directRequest(path, token, method = 'GET', body) {
 }
 
 export const directExamApi = {
-  verify: (token, payload) => api.post(`/direct-exams/${encodeURIComponent(token)}/verify`, payload, { auth: false }),
+  verify: (token, payload) =>
+    api.post(`/direct-exams/${encodeURIComponent(token)}/verify`, payload, { auth: false }),
   start: (examId, token) => directRequest(`/direct-attempts/${examId}/start`, token, 'POST', {}),
 };
 
 export const directAttemptApi = {
   paper: (id, token) => directRequest(`/direct-attempts/${id}/paper`, token),
-  saveAnswers: (id, payload, token) => directRequest(`/direct-attempts/${id}/answers`, token, 'PUT', payload),
-  submit: (id, payload, token) => directRequest(`/direct-attempts/${id}/submit`, token, 'POST', payload),
-  integrityWarning: (id, payload, token) => directRequest(`/direct-attempts/${id}/integrity-warnings`, token, 'POST', payload),
+  saveAnswers: (id, payload, token) =>
+    directRequest(`/direct-attempts/${id}/answers`, token, 'PUT', payload),
+  submit: (id, payload, token) =>
+    directRequest(`/direct-attempts/${id}/submit`, token, 'POST', payload),
+  integrityWarning: (id, payload, token) =>
+    directRequest(`/direct-attempts/${id}/integrity-warnings`, token, 'POST', payload),
   status: (id, token) => directRequest(`/direct-attempts/${id}/status`, token),
   result: (id, token) => directRequest(`/direct-attempts/${id}/result`, token),
 };
@@ -207,6 +239,9 @@ export const examApi = {
   create: (payload) => api.post('/exams', payload),
   update: (id, payload) => api.patch(`/exams/${id}`, payload),
   setPaper: (id, paper) => api.request(`/exams/${id}/paper`, { method: 'PUT', body: paper }),
+  randomPaperTopics: (id, filters, signal) =>
+    api.post(`/exams/${id}/paper/random-topics`, filters, { signal }),
+  randomPaperQuestions: (id, filters) => api.post(`/exams/${id}/paper/random-questions`, filters),
   assignments: (id) => api.get(`/exams/${id}/assignments`),
   setAssignments: (id, payload) =>
     api.request(`/exams/${id}/assignments`, { method: 'PUT', body: payload }),
@@ -246,9 +281,20 @@ export const mockExamApi = {
   landing: () => api.get('/mock-exams/landing', { auth: false }),
   list: (query) => api.get('/mock-exams', { query }),
   get: (id) => api.get(`/mock-exams/${id}`),
+  results: (id, query) => api.get(`/mock-exams/${id}/results`, { query }),
+  exportResults: (id, batch, signal) =>
+    api.get(`/mock-exams/${id}/results/export`, { query: { batch }, signal }),
+  studentResults: (id, studentId, query) =>
+    api.get(`/mock-exams/${id}/results/${studentId}`, { query }),
   create: (payload) => api.post('/mock-exams', payload),
+  generate: (payload) => api.post('/mock-exams/generate', payload),
+  regenerateQuestion: (id, payload) => api.post(`/mock-exams/${id}/questions/regenerate`, payload),
   update: (id, payload) => api.patch(`/mock-exams/${id}`, payload),
   setPaper: (id, paper) => api.request(`/mock-exams/${id}/paper`, { method: 'PUT', body: paper }),
+  randomPaperTopics: (id, filters, signal) =>
+    api.post(`/mock-exams/${id}/paper/random-topics`, filters, { signal }),
+  randomPaperQuestions: (id, filters) =>
+    api.post(`/mock-exams/${id}/paper/random-questions`, filters),
   publish: (id, publication) => api.post(`/mock-exams/${id}/publish`, publicationBody(publication)),
   replaceThumbnail: (id, body) =>
     api.request(`/mock-exams/${id}/thumbnail`, { method: 'PUT', body }),

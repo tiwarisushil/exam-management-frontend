@@ -34,23 +34,23 @@ function IndividualMockRoute() {
 function QuestionEditorRoute() {
   const { id } = useParams();
   return (
-    <Suspense fallback={<FullPageState loading title="Loading question editor" />}>
+    <Suspense fallback={<FullPageState loading title="Loading Question Editor" />}>
       <QuestionEditorPage key={id ?? 'new'} />
     </Suspense>
   );
 }
 
-export function PlatformLearningRoutes() {
+export function PlatformLearningRoutes({ mockGeneration }) {
   const user = useQuery({
     queryKey: ['platform-author'],
     queryFn: async () => (await api.get('/workspace-user')).data,
   });
-  if (user.isPending) return <FullPageState loading title="Loading platform workspace" />;
+  if (user.isPending) return <FullPageState loading title="Loading Platform Workspace" />;
   if (user.error)
     return (
       <ErrorNotice
         error={user.error}
-        title="Could not open platform workspace"
+        title="Could Not Open Platform Workspace"
         onRetry={user.refetch}
       />
     );
@@ -68,7 +68,10 @@ export function PlatformLearningRoutes() {
         <Route path="/question-bank/new" element={<QuestionEditorRoute />} />
         <Route path="/question-bank/:id" element={<QuestionEditorRoute />} />
         <Route path="/mock-exams" element={<MockExamsPage />} />
-        <Route path="/mock-exams/new" element={<MockExamCreatePage />} />
+        <Route
+          path="/mock-exams/new"
+          element={<MockExamCreatePage generation={mockGeneration} />}
+        />
         <Route path="/mock-exams/:id" element={<MockExamDetailPage />} />
         <Route path="/admin/subjects" element={<SubjectsPage />} />
         <Route path="/admin/subjects/:id" element={<SubjectDetailPage />} />
@@ -77,7 +80,7 @@ export function PlatformLearningRoutes() {
         <Route path="/admin/courses" element={<Navigate to="/admin/classes" replace />} />
         <Route path="/admin/recycle-bin" element={<RecycleBinPage />} />
         <Route path="/topics" element={<TopicsPage />} />
-        <Route path="*" element={<FullPageState title="Page not found" />} />
+        <Route path="*" element={<FullPageState title="Page Not Found" />} />
       </Routes>
     </PlatformAuthorProvider>
   );

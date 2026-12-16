@@ -1,6 +1,8 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
-import { mockExamApi } from '../../api/endpoints.js';
+import { mockExamApi, profileApi } from '../../api/endpoints.js';
+import { useAuth } from '../../auth/useAuth.js';
+import { useClassCatalog, useSubjectCatalog } from '../admin/queries.js';
 import { binKeys } from '../recycle-bin/queries.js';
 
 export const mockExamKeys = {
@@ -9,6 +11,19 @@ export const mockExamKeys = {
   detail: (id) => ['mock-exams', 'detail', id],
   landing: ['mock-exams', 'landing'],
 };
+
+export function useMockCatalog() {
+  const { user } = useAuth();
+  const teacher = user.role === 'teacher';
+  const subjects = useSubjectCatalog({ assignedOnly: teacher });
+  const classes = useClassCatalog({ assignedOnly: teacher });
+  const batches = useQuery({
+    queryKey: ['profile', 'batches', user.id],
+    queryFn: async () => (await profileApi.batches()).data,
+    enabled: teacher,
+  });
+  return { teacher, subjects, classes, batches };
+}
 
 export function useMockExams(params) {
   return useQuery({
@@ -31,6 +46,22 @@ export function useMockExam(id) {
     queryKey: mockExamKeys.detail(id),
     queryFn: async () => (await mockExamApi.get(id)).data,
     enabled: Boolean(id),
+  });
+}
+
+export function useMockResults(id, params, studentId) {
+  const { user } = useAuth();
+  return useQuery({
+    queryKey: [...mockExamKeys.detail(id), 'results', user.id, studentId, params],
+    queryFn: async () => {
+      const response = studentId
+        ? await mockExamApi.studentResults(id, studentId, params)
+        : await mockExamApi.results(id, params);
+      return response.data;
+    },
+    staleTime: 0,
+    gcTime: 0,
+    placeholderData: keepPreviousData,
   });
 }
 

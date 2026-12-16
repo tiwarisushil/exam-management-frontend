@@ -21,7 +21,7 @@ import { AuthProvider } from './auth/AuthContext.jsx';
 import { PERMISSIONS } from './auth/useAuth.js';
 import { RequireAuth } from './auth/RequireAuth.jsx';
 import { RequirePermission } from './auth/RequirePermission.jsx';
-import { RequireStaff, RequireStudent } from './auth/RoleGate.jsx';
+import { RequireRole, RequireStaff, RequireStudent } from './auth/RoleGate.jsx';
 import { FullPageState } from './components/FullPageState.jsx';
 import { ToastProvider } from './components/Toast.jsx';
 import { BreadcrumbTitleProvider } from './layout/Breadcrumbs.jsx';
@@ -44,14 +44,28 @@ const QuestionEditorPage = lazy(() =>
   })),
 );
 
-function IndividualAnalyticsRedirect() {
+const MyAnalyticsPage = lazy(() =>
+  import('./pages/insights/StudentAnalyticsPage.jsx').then((module) => ({
+    default: module.MyAnalyticsPage,
+  })),
+);
+
+/** The old staff detail views now live under /analytics. */
+function LegacyStudentAnalytics() {
+  const { id } = useParams();
+  return <Navigate replace to={'/analytics/students/' + id} />;
+}
+
+function LegacyPaperAnalytics() {
+  const { id } = useParams();
   const { search } = useLocation();
-  return <Navigate to={`/exam${search}#analytics`} replace />;
+  const kind = new URLSearchParams(search).get('source') === 'mock_exam' ? 'mock' : 'exam';
+  return <Navigate replace to={'/analytics/' + kind + '/' + id} />;
 }
 
 function QuestionEditorRoute() {
   return (
-    <Suspense fallback={<FullPageState loading title="Loading question editor" />}>
+    <Suspense fallback={<FullPageState loading title="Loading Question Editor" />}>
       <QuestionEditorPage />
     </Suspense>
   );
@@ -76,6 +90,11 @@ const PracticePaperPage = lazy(() =>
     default: module.PracticePaperPage,
   })),
 );
+const IndividualAIMockPage = lazy(() =>
+  import('./pages/individual/IndividualAIMockPage.jsx').then((module) => ({
+    default: module.IndividualAIMockPage,
+  })),
+);
 const MockExamGatePage = lazy(() =>
   import('./pages/exam/ExamGatePage.jsx').then((module) => ({ default: module.MockExamGatePage })),
 );
@@ -95,7 +114,9 @@ const ExamAttemptPage = lazy(() =>
   })),
 );
 const DirectExamGatePage = lazy(() =>
-  import('./pages/exam/DirectExamGatePage.jsx').then((module) => ({ default: module.DirectExamGatePage })),
+  import('./pages/exam/DirectExamGatePage.jsx').then((module) => ({
+    default: module.DirectExamGatePage,
+  })),
 );
 const ExamDonePage = lazy(() =>
   import('./pages/exam/ExamDonePage.jsx').then((module) => ({ default: module.ExamDonePage })),
@@ -187,7 +208,7 @@ function Root() {
       }
     };
   }, [brand]);
-  if (branding.isPending) return <FullPageState loading title="Loading organisation" />;
+  if (branding.isPending) return <FullPageState loading title="Loading Organisation" />;
   if (!brand)
     return (
       <FullPageState
@@ -195,8 +216,8 @@ function Root() {
           branding.error?.code === 'ORGANISATION_DISABLED'
             ? branding.error.message
             : branding.error?.status === 404
-              ? 'Organisation not found'
-              : 'Could not load organisation'
+              ? 'Organisation Not Found'
+              : 'Could Not Load Organisation'
         }
       />
     );
@@ -215,7 +236,7 @@ const guarded = (permission, children) => ({
 
 function StudentSuspense({ children }) {
   return (
-    <Suspense fallback={<FullPageState loading title="Loading exam hall" />}>{children}</Suspense>
+    <Suspense fallback={<FullPageState loading title="Loading Exam Hall" />}>{children}</Suspense>
   );
 }
 
@@ -223,15 +244,42 @@ const tenantRoutes = [
   ...(isIndividual ? [{ path: INDIVIDUAL_LOGIN_PATH, element: <IndividualLoginRedirect /> }] : []),
   {
     element: <Root />,
-    hydrateFallbackElement: <FullPageState loading title="Loading workspace" />,
+    hydrateFallbackElement: <FullPageState loading title="Loading Workspace" />,
     children: [
       { path: '/', element: isIndividual ? <Navigate to="/exam" replace /> : <LandingPage /> },
       ...(!isIndividual ? [{ path: '/login', element: <LoginPage /> }] : []),
-      ...(!isIndividual ? [{ path: '/direct-exam/:linkToken', element: <StudentSuspense><DirectExamGatePage /></StudentSuspense> }] : []),
-      ...(!isIndividual ? [
-        { path: '/direct-attempts/:attemptId/done', element: <StudentSuspense><ExamDonePage /></StudentSuspense> },
-        { path: '/direct-attempts/:attemptId', element: <StudentSuspense><ExamAttemptPage /></StudentSuspense> },
-      ] : []),
+      ...(!isIndividual
+        ? [
+            {
+              path: '/direct-exam/:linkToken',
+              element: (
+                <StudentSuspense>
+                  <DirectExamGatePage />
+                </StudentSuspense>
+              ),
+            },
+          ]
+        : []),
+      ...(!isIndividual
+        ? [
+            {
+              path: '/direct-attempts/:attemptId/done',
+              element: (
+                <StudentSuspense>
+                  <ExamDonePage />
+                </StudentSuspense>
+              ),
+            },
+            {
+              path: '/direct-attempts/:attemptId',
+              element: (
+                <StudentSuspense>
+                  <ExamAttemptPage />
+                </StudentSuspense>
+              ),
+            },
+          ]
+        : []),
       {
         path: '/register',
         element: isIndividual ? <IndividualSignupPage /> : <Navigate to="/login" replace />,
@@ -263,11 +311,12 @@ const tenantRoutes = [
                   ...(isIndividual
                     ? [
                         { path: '/exam/practice/new', element: <PracticeBuilderPage /> },
+                        { path: '/exam/ai-mock', element: <IndividualAIMockPage /> },
                         { path: '/exam/practice/:id/paper', element: <PracticePaperPage /> },
                         { path: '/exam/academic-profile', element: <AcademicProfilePage /> },
-                        { path: '/exam/analytics', element: <IndividualAnalyticsRedirect /> },
                       ]
                     : []),
+                  { path: '/exam/analytics', element: <MyAnalyticsPage /> },
                   { path: '/exam/results', element: <StudentResultsPage /> },
                   { path: '/exam/notifications', element: <StudentNotificationsPage /> },
                   { path: '/exam/profile', element: <StudentProfilePage /> },
@@ -303,6 +352,10 @@ const tenantRoutes = [
                   guarded(PERMISSIONS.TOPIC_READ, [
                     {
                       path: '/topics',
+                      lazy: loadPage(() => import('./pages/TopicsPage.jsx'), 'TopicsPage'),
+                    },
+                    {
+                      path: '/topics/:topicId/subtopics',
                       lazy: loadPage(() => import('./pages/TopicsPage.jsx'), 'TopicsPage'),
                     },
                   ]),
@@ -353,7 +406,56 @@ const tenantRoutes = [
                     },
                   ]),
 
+                  {
+                    element: <RequireRole roles={['admin', 'teacher']} />,
+                    children: [
+                      {
+                        path: '/analytics',
+                        lazy: loadPage(
+                          () => import('./pages/insights/AnalyticsHome.jsx'),
+                          'AnalyticsHome',
+                        ),
+                      },
+                      {
+                        path: '/analytics/students/:id',
+                        lazy: loadPage(
+                          () => import('./pages/insights/StudentAnalyticsPage.jsx'),
+                          'StudentAnalyticsPage',
+                        ),
+                      },
+                      {
+                        path: '/analytics/batch/:id',
+                        lazy: loadPage(
+                          () => import('./pages/insights/GroupAnalyticsPage.jsx'),
+                          'BatchAnalyticsPage',
+                        ),
+                      },
+                      {
+                        path: '/analytics/class/:id',
+                        lazy: loadPage(
+                          () => import('./pages/insights/GroupAnalyticsPage.jsx'),
+                          'ClassAnalyticsPage',
+                        ),
+                      },
+                      {
+                        path: '/analytics/exam/:id',
+                        lazy: loadPage(
+                          () => import('./pages/insights/PaperAnalyticsPage.jsx'),
+                          'ExamAnalyticsPage',
+                        ),
+                      },
+                      {
+                        path: '/analytics/mock/:id',
+                        lazy: loadPage(
+                          () => import('./pages/insights/PaperAnalyticsPage.jsx'),
+                          'MockAnalyticsPage',
+                        ),
+                      },
+                    ],
+                  },
                   guarded(PERMISSIONS.REPORT_VIEW, [
+                    { path: '/admin/overview/students/:id', element: <LegacyStudentAnalytics /> },
+                    { path: '/admin/overview/exams/:id', element: <LegacyPaperAnalytics /> },
                     {
                       path: '/admin',
                       lazy: loadPage(
@@ -463,6 +565,13 @@ const tenantRoutes = [
                         'SubjectDetailPage',
                       ),
                     },
+                    {
+                      path: '/admin/subjects/:id/topics/:topicId',
+                      lazy: loadPage(
+                        () => import('./pages/admin/SubjectDetailPage.jsx'),
+                        'TopicDetailPage',
+                      ),
+                    },
                   ]),
                   guarded(PERMISSIONS.BOARD_MANAGE, [
                     {
@@ -510,7 +619,7 @@ const router = createBrowserRouter(
     ? [
         {
           path: '*',
-          hydrateFallbackElement: <FullPageState loading title="Loading platform" />,
+          hydrateFallbackElement: <FullPageState loading title="Loading Platform" />,
           lazy: loadPage(() => import('./pages/PlatformPage.jsx'), 'PlatformPage'),
         },
       ]

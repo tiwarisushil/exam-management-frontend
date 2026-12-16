@@ -1,7 +1,7 @@
 import { useEffect, useRef } from 'react';
 import { button, cn, dialogLarge, dialogTitle } from '../../lib/ui.js';
 
-export function PaperPdfDialog({ preview, onClose }) {
+export function PaperPdfDialog({ preview, onClose, onEditHeader }) {
   const dialog = useRef(null);
   const viewer = useRef(null);
 
@@ -33,13 +33,24 @@ export function PaperPdfDialog({ preview, onClose }) {
         <h2 id="paper-pdf-title" className={cn(dialogTitle, 'min-w-0')}>
           {preview.title}
         </h2>
-        <button
-          type="button"
-          className={cn(button('secondary', 'sm'), 'shrink-0 max-sm:h-11')}
-          onClick={onClose}
-        >
-          Close
-        </button>
+        <div className="flex shrink-0 gap-2">
+          {onEditHeader && (
+            <button
+              type="button"
+              className={cn(button('secondary', 'sm'), 'max-sm:h-11')}
+              onClick={onEditHeader}
+            >
+              Edit header
+            </button>
+          )}
+          <button
+            type="button"
+            className={cn(button('secondary', 'sm'), 'max-sm:h-11')}
+            onClick={onClose}
+          >
+            Close
+          </button>
+        </div>
       </div>
       <iframe
         ref={viewer}

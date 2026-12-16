@@ -133,7 +133,7 @@ export function PublishAudienceStep({
     >
       <header className="grid shrink-0 gap-1">
         <h2 id={titleId} ref={titleRef} tabIndex={-1} className="text-xl font-semibold">
-          Choose audience
+          Choose Audience
         </h2>
         <p className="text-sm text-text-muted">{description}</p>
       </header>
@@ -194,12 +194,12 @@ export function PublishAudienceStep({
               )}
               <ErrorNotice
                 error={batches.error}
-                title="Could not load batches"
+                title="Could Not Load Batches"
                 onRetry={batches.refetch}
               />
               <ErrorNotice
                 error={classes.error}
-                title="Could not load classes"
+                title="Could Not Load Classes"
                 onRetry={classes.refetch}
               />
               {(batches.isPending || classes.isPending) && (
@@ -251,7 +251,7 @@ export function PublishAudienceStep({
             {haveGroups && haveOptions && roster.isFetching && <Spinner label="Loading students" />}
             <ErrorNotice
               error={roster.error}
-              title="Could not load students"
+              title="Could Not Load Students"
               onRetry={roster.refetch}
             />
             {haveGroups && students && (
@@ -280,7 +280,7 @@ export function PublishAudienceStep({
           </div>
         )}
       </fieldset>
-      <ErrorNotice error={error} title="Could not publish" />
+      <ErrorNotice error={error} title="Could Not Publish" />
       <footer
         className={cn(
           rowBetween,

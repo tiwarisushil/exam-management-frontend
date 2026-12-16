@@ -11,6 +11,7 @@ export function PaperThumbnailEditor({
   isMock,
   selection,
   editable,
+  optional = false,
   busy,
   onSelectionChange,
   onSave,
@@ -21,7 +22,7 @@ export function PaperThumbnailEditor({
   return (
     <section className="grid min-w-0 content-start gap-3" aria-labelledby={titleId}>
       <h3 id={titleId} className="font-semibold">
-        Catalog preview
+        Catalog Preview
       </h3>
       <CatalogPaperCard
         paper={{ ...paper, thumbnailUrl: selection.previewUrl ?? paper.thumbnailUrl }}
@@ -37,8 +38,9 @@ export function PaperThumbnailEditor({
       {editable && (
         <>
           <Field
+            optional={optional}
             label={paper.thumbnailUrl ? 'Replace thumbnail' : 'Thumbnail image'}
-            hint="PNG, JPEG, WebP or GIF, up to 5 MB. The full image fits inside a 3:2 frame."
+            hint="For the best fit, upload a 3:2 landscape image (such as 1200 × 800 px). Other ratios are cropped to fill the frame. PNG, JPEG, WebP or GIF, up to 5 MB."
             error={selection.error && <span role="alert">{selection.error}</span>}
           >
             {(props) => (

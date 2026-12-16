@@ -134,19 +134,19 @@ function PlatformMockMetadataPanel({ mock, save }) {
   }
   return (
     <div className="grid gap-4">
-      <ErrorNotice error={plans.error} title="Could not load plans" onRetry={plans.refetch} />
+      <ErrorNotice error={plans.error} title="Could Not Load Plans" onRetry={plans.refetch} />
       <ErrorNotice
         error={curriculum.error}
-        title="Could not load academic options"
+        title="Could Not Load Academic Options"
         onRetry={curriculum.refetch}
       />
-      <ErrorNotice error={save.error} title="Could not save mock access details" />
+      <ErrorNotice error={save.error} title="Could Not Save Mock Access Details" />
       {(plans.isPending || curriculum.isPending) && <Spinner label="Loading access settings" />}
       {plans.data && curriculum.data && (
         <form className="grid gap-4 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]" onSubmit={submit}>
           <section className={card} aria-labelledby="mock-plans-heading">
             <h2 id="mock-plans-heading" className={sectionTitle}>
-              <Layers size={18} aria-hidden="true" /> Plans and pricing
+              <Layers size={18} aria-hidden="true" /> Plans and Pricing
             </h2>
             {plans.data.length === 0 && !mock.planIds?.length ? (
               <div className="grid gap-2 bg-surface-muted p-3 text-sm">
@@ -163,7 +163,7 @@ function PlatformMockMetadataPanel({ mock, save }) {
             ) : (
               <AccessPicker
                 name="planIds"
-                label="Included plans"
+                label="Included Plans"
                 options={plans.data}
                 initialSelection={mock.planIds}
                 disabled={save.isPending}
@@ -199,7 +199,7 @@ function PlatformMockMetadataPanel({ mock, save }) {
           <section className={card} aria-labelledby="mock-eligibility-heading">
             <div>
               <h2 id="mock-eligibility-heading" className={sectionTitle}>
-                <GraduationCap size={18} aria-hidden="true" /> Academic eligibility
+                <GraduationCap size={18} aria-hidden="true" /> Academic Eligibility
               </h2>
               <p className="mt-1 text-sm text-text-muted">
                 Learners qualify by matching any selection. Leave both groups empty to allow every
@@ -246,14 +246,14 @@ function OrganisationMockAudiencePanel({ mock, save }) {
 
   return (
     <section className={card}>
-      <h2 className="font-semibold">Who can take this mock</h2>
+      <h2 className="font-semibold">Who Can Take This Mock</h2>
       <p className="text-sm text-text-muted">
         Students who match any selected batch or class can enrol. Leave both lists empty to allow
         all students in your organisation.
       </p>
-      <ErrorNotice error={batches.error} title="Could not load batches" onRetry={batches.refetch} />
-      <ErrorNotice error={classes.error} title="Could not load classes" onRetry={classes.refetch} />
-      <ErrorNotice error={save.error} title="Could not save the audience" />
+      <ErrorNotice error={batches.error} title="Could Not Load Batches" onRetry={batches.refetch} />
+      <ErrorNotice error={classes.error} title="Could Not Load Classes" onRetry={classes.refetch} />
+      <ErrorNotice error={save.error} title="Could Not Save the Audience" />
       {batchOptions && classes.data && (
         <form className="grid max-w-2xl gap-4" onSubmit={submit}>
           <div className="grid gap-4 sm:grid-cols-2">

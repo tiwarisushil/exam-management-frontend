@@ -70,7 +70,7 @@ export function ClassesPage() {
 
   const pagination = useLocalPagination(visible, showArchived);
 
-  if (metrics.isPending) return <FullPageState loading title="Loading classes/courses" />;
+  if (metrics.isPending) return <FullPageState loading title="Loading Classes/Courses" />;
 
   async function toggle(item) {
     try {
@@ -113,7 +113,7 @@ export function ClassesPage() {
         </button>
       </header>
 
-      <ErrorNotice error={metrics.error} title="Couldn't load classes" onRetry={metrics.refetch} />
+      <ErrorNotice error={metrics.error} title="Couldn't Load Classes" onRetry={metrics.refetch} />
 
       {archivedCount > 0 && (
         <label className={cn(checkLine, 'max-sm:min-h-11')}>
@@ -130,7 +130,7 @@ export function ClassesPage() {
         <div className={card}>
           <EmptyState
             icon={GraduationCap}
-            title="No classes or courses yet"
+            title="No Classes or Courses Yet"
             description={
               isPlatform
                 ? 'Add a class or preparation course to the Global curriculum.'
@@ -284,7 +284,7 @@ export function ClassesPage() {
 
       <ConfirmDialog
         open={deleting !== null}
-        title={`Delete ${deleting?.code ?? 'class'}?`}
+        title={`Delete ${deleting?.code ?? 'Class'}?`}
         description="It moves to the recycle bin and disappears from lists and pickers. Questions, teachers and exams keep their link to it, so restoring the class brings everything back. Archive it instead to keep it visible."
         confirmLabel="Move to recycle bin"
         tone="danger"

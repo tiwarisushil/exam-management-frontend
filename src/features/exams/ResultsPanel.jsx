@@ -196,7 +196,7 @@ export function ResultsPanel({ exam }) {
         </select>
       </section>
 
-      <ErrorNotice error={results.error} title="Couldn't load results" onRetry={results.refetch} />
+      <ErrorNotice error={results.error} title="Couldn't Load Results" onRetry={results.refetch} />
 
       {results.isPending && <Spinner />}
 
@@ -204,7 +204,7 @@ export function ResultsPanel({ exam }) {
         <div className={card}>
           <EmptyState
             icon={Megaphone}
-            title={analytics?.attempts?.total ? 'No matching students' : 'No attempts yet'}
+            title={analytics?.attempts?.total ? 'No Matching Students' : 'No Attempts Yet'}
             description={
               analytics?.attempts?.total
                 ? 'No rows match these filters.'
@@ -333,7 +333,7 @@ export function ResultsPanel({ exam }) {
 
       <ConfirmDialog
         open={confirmPublish}
-        title="Publish results to students?"
+        title="Publish Results to Students?"
         description={`This queues publishing for ${pluralize(graded, 'graded result')}. Students will see their scores in the exam app once the worker finishes.`}
         confirmLabel="Publish results"
         busy={publish.isPending}

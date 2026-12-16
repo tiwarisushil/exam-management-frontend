@@ -58,7 +58,7 @@ export function IndividualsAdminPage() {
   if (analyticsId) {
     return (
       <div className={page}>
-        <Suspense fallback={<FullPageState loading title="Loading individual analytics" />}>
+        <Suspense fallback={<FullPageState loading title="Loading Individual Analytics" />}>
           <PlatformEntityAnalytics view="individuals" id={analyticsId} />
         </Suspense>
       </div>
@@ -76,7 +76,7 @@ export function IndividualsAdminPage() {
       <section className="grid gap-3" aria-labelledby="registered-individuals-title">
         <div className="flex flex-wrap items-baseline justify-between gap-2">
           <h2 id="registered-individuals-title" className={cardTitle}>
-            Registered individuals
+            Registered Individuals
           </h2>
           {meta && <p className="text-sm text-text-muted">{pluralize(meta.total, 'account')}</p>}
         </div>
@@ -104,15 +104,15 @@ export function IndividualsAdminPage() {
         </DateRangeFilter>
         <ErrorNotice
           error={accounts.error}
-          title="Could not load accounts"
+          title="Could Not Load Accounts"
           onRetry={accounts.refetch}
         />
         <ErrorNotice
           error={plans.error}
-          title="Could not load individual plans"
+          title="Could Not Load Individual Plans"
           onRetry={plans.refetch}
         />
-        <ErrorNotice error={assignPlan.error} title="Could not update the assigned plan" />
+        <ErrorNotice error={assignPlan.error} title="Could Not Update the Assigned Plan" />
         <div className={cardFlush}>
           <div
             className="min-w-0 overflow-x-auto"

@@ -50,8 +50,15 @@ export function StudentHomePage() {
           </p>
         </div>
       </header>
+<Link to="/exam/analytics" className="flex items-center justify-between gap-3 border border-border bg-surface px-4 py-3 text-sm hover:bg-primary-soft">
+        <span>
+          <strong className="font-semibold">My Analytics</strong>{' '}
+          <span className="text-text-muted">Scores, rank, strong and weak topics.</span>
+        </span>
+        <ArrowRight size={16} aria-hidden="true" />
+      </Link>
 
-      {error && <ErrorNotice error={error} title="Couldn't load your exams" onRetry={refetch} />}
+      {error && <ErrorNotice error={error} title="Couldn't Load Your Exams" onRetry={refetch} />}
 
       {isPending ? (
         <div className="flex justify-center py-16">
@@ -130,7 +137,7 @@ export function StudentHomePage() {
       {!isPending && (
         <section className="flex flex-col gap-3">
           <div className="flex items-center justify-between gap-3">
-            <h2 className="text-[16px] font-[650]">Coming up</h2>
+            <h2 className="text-[16px] font-[650]">Coming Up</h2>
             <Link
               to="/exam/exams"
               className="text-[13px] font-semibold text-accent-text hover:underline"
@@ -143,7 +150,7 @@ export function StudentHomePage() {
             <div className={card}>
               <EmptyState
                 icon={ClipboardList}
-                title="No exams yet"
+                title="No Exams Yet"
                 description="Assigned exams and enrolled mocks appear here."
                 action={
                   <Link to="/exam/catalog" className={button('primary')}>

@@ -83,7 +83,7 @@ export function BulkStudentUploadDialog({ open, onClose }) {
   }
 
   return (
-    <FormDialog open={open} title="Bulk upload students" size="wide"
+    <FormDialog open={open} title="Bulk Upload Students" size="wide"
       description="Upload a CSV or Excel file with Full Name and optional Email, Registration Number, and Date of Birth columns. Direct-link students need registration number and date of birth."
       submitLabel={results ? 'Done' : 'Import students'} busy={create.isPending}
       submitDisabled={Boolean(results)} error={error} onSubmit={results ? close : submit} onClose={close}>

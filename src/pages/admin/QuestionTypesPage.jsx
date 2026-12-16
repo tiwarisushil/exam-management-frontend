@@ -35,13 +35,13 @@ const EXAMPLES = {
 export function QuestionTypesPage() {
   const settings = useQuestionTypeSettings();
 
-  if (settings.isPending) return <FullPageState loading title="Loading question types" />;
+  if (settings.isPending) return <FullPageState loading title="Loading Question Types" />;
   if (settings.error) {
     return (
       <div className={page}>
         <ErrorNotice
           error={settings.error}
-          title="Couldn't load question types"
+          title="Couldn't Load Question Types"
           onRetry={settings.refetch}
         />
       </div>
@@ -84,7 +84,7 @@ function QuestionTypesForm({ settings }) {
     <div className={page}>
       <header className={pageHead}>
         <div>
-          <h1 className={pageTitle}>Question types</h1>
+          <h1 className={pageTitle}>Question Types</h1>
           <p className={pageSubtitle}>Choose which kinds of question teachers can create.</p>
         </div>
       </header>

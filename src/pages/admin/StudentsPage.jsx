@@ -228,7 +228,7 @@ export function StudentsPage() {
         {list.isFetching && <Spinner size={14} />}
       </div>
 
-      <ErrorNotice error={list.error} title="Couldn't load students" onRetry={list.refetch} />
+      <ErrorNotice error={list.error} title="Couldn't Load Students" onRetry={list.refetch} />
 
       {list.data && (
         <section className={cardFlush}>

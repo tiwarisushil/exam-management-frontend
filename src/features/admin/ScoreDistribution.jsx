@@ -36,7 +36,7 @@ export function ScoreDistribution({ results, scope, range, onRangeChange, childr
   return (
     <section className={cn(card, 'min-w-0', className)}>
       <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
-        <h2 className="font-semibold">Score distribution</h2>
+        <h2 className="font-semibold">Score Distribution</h2>
         <form
           className="ml-auto flex min-w-0 flex-wrap items-center justify-end gap-2 max-sm:grid max-sm:w-full max-sm:grid-cols-[repeat(2,minmax(0,1fr))_auto] max-sm:items-end"
           onSubmit={apply}
@@ -124,7 +124,7 @@ export function ScoreDistribution({ results, scope, range, onRangeChange, childr
         <div className="grid gap-2" aria-live="polite" aria-busy={custom.isFetching}>
           <ErrorNotice
             error={custom.error}
-            title="Could not load score range"
+            title="Could Not Load Score Range"
             onRetry={custom.refetch}
           />
           {custom.isPending && <Spinner label="Loading matching scores" />}

@@ -145,8 +145,8 @@ export function BatchesPage() {
           />
         </label>
       </DateRangeFilter>
-      <ErrorNotice error={batches.error} title="Could not load batches" onRetry={batches.refetch} />
-      {batches.isPending && <FullPageState loading title="Loading batches" />}
+      <ErrorNotice error={batches.error} title="Could Not Load Batches" onRetry={batches.refetch} />
+      {batches.isPending && <FullPageState loading title="Loading Batches" />}
       {batches.data && (
         <>
           {rows.length === 0 ? (
@@ -155,8 +155,8 @@ export function BatchesPage() {
                 icon={Layers3}
                 title={
                   batches.data.length || dates.dateFrom || dates.dateTo
-                    ? 'No matching batches'
-                    : 'No batches yet'
+                    ? 'No Matching Batches'
+                    : 'No Batches Yet'
                 }
               />
             </div>
@@ -365,7 +365,7 @@ function BatchNameDialog({ dialog, classes, save, onClose }) {
       open
       initialFocusRef={nameInput}
       size="wide"
-      title={creating ? 'Add batch' : 'Edit batch'}
+      title={creating ? 'Add Batch' : 'Edit Batch'}
       submitLabel={creating ? 'Create batch' : 'Save changes'}
       submitDisabled={!name.trim() || classes.isPending || classes.isError}
       busy={save.isPending}
@@ -387,7 +387,7 @@ function BatchNameDialog({ dialog, classes, save, onClose }) {
       </Field>
       <ErrorNotice
         error={classes.error}
-        title="Could not load Class/Course options"
+        title="Could Not Load Class/Course Options"
         onRetry={classes.refetch}
       />
       <BatchAudienceFields

@@ -13,6 +13,17 @@
  * serialized across tabs with the Web Locks API.
  */
 
+function requestErrorMessage(status, message) {
+  if (status === 413) return 'This upload is too large. Choose a smaller file or shorten the text.';
+  if (status === 500) return 'We could not complete your request. Please try again shortly.';
+  if (status === 504 || status === 408)
+    return 'The request timed out. Check whether your changes were saved before trying again.';
+  if (message) return message;
+  if (status === 429) return 'Too many requests. Wait a moment and try again.';
+  if (status >= 500) return 'The service is temporarily unavailable. Please try again shortly.';
+  return 'We could not confirm your request. Refresh the page and check your changes.';
+}
+
 export class ApiError extends Error {
   constructor({ status, code, message, details, requestId }) {
     super(message);
@@ -92,7 +103,7 @@ export function createApiClient({ baseUrl, fetchImpl = globalThis.fetch, locks, 
       throw new ApiError({
         status: 0,
         code: 'NETWORK_ERROR',
-        message: `Cannot reach the API at ${baseUrl}. Check that the backend is running and allows this origin.`,
+        message: 'Unable to connect. Check your internet connection and try again.',
       });
     }
 
@@ -106,7 +117,7 @@ export function createApiClient({ baseUrl, fetchImpl = globalThis.fetch, locks, 
       throw new ApiError({
         status: response.status,
         code: 'UNEXPECTED_RESPONSE',
-        message: `Unexpected ${response.status} response from ${baseUrl}${path}. Is VITE_API_BASE_URL pointing at the exam backend?`,
+        message: requestErrorMessage(response.status),
       });
     }
 
@@ -114,7 +125,7 @@ export function createApiClient({ baseUrl, fetchImpl = globalThis.fetch, locks, 
       throw new ApiError({
         status: response.status,
         code: payload?.error?.code ?? 'HTTP_ERROR',
-        message: payload?.error?.message ?? `Request failed with status ${response.status}`,
+        message: requestErrorMessage(response.status, payload?.error?.message),
         details: payload?.error?.details,
         requestId: payload?.requestId,
       });

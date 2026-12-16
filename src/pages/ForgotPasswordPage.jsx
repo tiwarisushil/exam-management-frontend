@@ -36,7 +36,7 @@ export function ForgotPasswordPage() {
   return (
     <AuthLayout
       title={
-        result ? (result.resetToken ? 'Reset link ready' : 'Check your email') : 'Forgot password'
+        result ? (result.resetToken ? 'Reset Link Ready' : 'Check Your Email') : 'Forgot Password'
       }
       description={
         result ? undefined : 'Enter your organisation email to request a password reset link.'

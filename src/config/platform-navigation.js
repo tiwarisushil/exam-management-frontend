@@ -39,12 +39,12 @@ export const PLATFORM_NAVIGATION = [
   {
     to: '/curriculum',
     color: 'violet',
-    label: 'Global curriculum',
+    label: 'Global Curriculum',
     icon: LibraryBig,
     children: GLOBAL_CURRICULUM_NAVIGATION,
   },
-  { to: '/question-bank', color: 'amber', label: 'Global question bank', icon: BookOpen },
-  { to: '/mock-exams', color: 'blue', label: 'Platform mocks', icon: ClipboardList },
+  { to: '/question-bank', color: 'amber', label: 'Global Question Bank', icon: BookOpen },
+  { to: '/mock-exams', color: 'blue', label: 'Platform Mocks', icon: ClipboardList },
   {
     to: '/plans',
     color: 'green',
@@ -52,5 +52,5 @@ export const PLATFORM_NAVIGATION = [
     icon: Layers3,
     description: 'Manage organisation subscriptions and individual mock access.',
   },
-  { to: '/admin/recycle-bin', label: 'Recycle bin', icon: Trash2 },
+  { to: '/admin/recycle-bin', label: 'Recycle Bin', icon: Trash2 },
 ];

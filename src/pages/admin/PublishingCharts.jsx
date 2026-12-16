@@ -16,7 +16,7 @@ export function ParticipationCharts({ participation }) {
   return (
     <section className="grid min-w-0 gap-3">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h2 className="text-lg font-semibold">Mock engagement</h2>
+        <h2 className="text-lg font-semibold">Mock Engagement</h2>
         <label className="flex items-center gap-2 text-sm text-text-muted">
           Enrolment period
           <select
@@ -35,7 +35,7 @@ export function ParticipationCharts({ participation }) {
       </div>
       <div className="grid min-w-0 gap-4 lg:grid-cols-2">
         <section className={card}>
-          <h3 className="font-semibold">Platform mock participation</h3>
+          <h3 className="font-semibold">Platform Mock Participation</h3>
           {enrolled ? (
             <>
               <p className="text-sm text-text-muted">
@@ -71,7 +71,7 @@ export function ParticipationCharts({ participation }) {
           )}
         </section>
         <section className={card}>
-          <h3 className="font-semibold">Participation by mock</h3>
+          <h3 className="font-semibold">Participation by Mock</h3>
           {papers.length ? (
             <>
               <p className="text-xs text-text-muted">Top five papers by enrolment</p>
@@ -130,7 +130,7 @@ export function ParticipationCharts({ participation }) {
 export function CoverageChart({ subjects }) {
   return (
     <section className={card + ' min-w-0'}>
-      <h2 className="font-semibold">Question bank coverage</h2>
+      <h2 className="font-semibold">Question Bank Coverage</h2>
       <p className="text-xs text-text-muted">
         Active topics with at least one active global question, largest gaps first.
       </p>

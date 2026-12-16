@@ -174,7 +174,7 @@ export function UsersTable({
 
       <ConfirmDialog
         open={Boolean(deleting)}
-        title="Move to recycle bin?"
+        title="Move to Recycle Bin?"
         description={
           deleting
             ? `${deleting.fullName} will be signed out and hidden from lists. You can restore the account later.`

@@ -59,7 +59,7 @@ export function ResetPasswordPage() {
 
   return (
     <AuthLayout
-      title="Set a new password"
+      title="Set a New Password"
       description={invalidLink ? undefined : 'Choose a new password, then sign in again.'}
       brand={brand}
       footer={<Link to="/login">Back to sign in</Link>}

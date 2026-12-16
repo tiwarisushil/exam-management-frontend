@@ -192,7 +192,7 @@ function TrueFalseEditor({ form, setForm, errors, readOnly }) {
   return (
     <fieldset className={ANSWER_BLOCK} disabled={readOnly || hideKey}>
       <legend className={fieldLabel}>
-        Correct answer
+        Correct Answer
         {hideKey && <span className={fieldHintInline}>Answer key hidden for your role</span>}
       </legend>
       <div className={segmented} role="radiogroup" aria-label="Correct answer">
@@ -237,7 +237,7 @@ function BlankEditor({ form, setForm, errors, readOnly }) {
   return (
     <fieldset className={ANSWER_BLOCK} disabled={readOnly}>
       <legend className={fieldLabel}>
-        Accepted answers
+        Accepted Answers
         <span className={fieldHintInline}>
           Matched without regard to case or surrounding spaces
         </span>

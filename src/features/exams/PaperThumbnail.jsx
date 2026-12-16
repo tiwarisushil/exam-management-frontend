@@ -9,7 +9,7 @@ export function PaperThumbnail({ url, className }) {
   return (
     <div
       className={cn(
-        'relative grid aspect-[3/2] w-full place-items-center overflow-hidden bg-surface-muted text-text-subtle',
+        'relative grid aspect-[3/2] w-full shrink-0 place-items-center overflow-hidden bg-surface-muted text-text-subtle',
         className,
       )}
       aria-hidden="true"
@@ -18,7 +18,7 @@ export function PaperThumbnail({ url, className }) {
         <img
           src={url}
           alt=""
-          className="absolute inset-0 size-full object-contain"
+          className="absolute inset-0 size-full object-cover"
           loading="lazy"
           onError={() => setFailedUrl(url)}
         />

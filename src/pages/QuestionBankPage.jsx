@@ -1,3 +1,4 @@
+import {Classification} from '../features/questions/Classification.jsx';
 import { readPageSize } from '../lib/pagination.js';
 import { Library, Plus, Search, SlidersHorizontal, X } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
@@ -12,12 +13,27 @@ import { Field } from '../components/Field.jsx';
 import { FormDialog } from '../components/FormDialog.jsx';
 import { Pagination } from '../components/Pagination.jsx';
 import { Spinner } from '../components/Spinner.jsx';
+import {
+  GenerateQuestionsButton,
+  GenerationProgress,
+} from '../features/questions/QuestionGeneration.jsx';
+import { QuestionGenerationQuota } from '../features/questions/QuestionGenerationQuota.jsx';
 import { QuestionInfoDialog } from '../features/questions/QuestionInfo.jsx';
 import { QuestionRow } from '../features/questions/QuestionRow.jsx';
-import { DIFFICULTIES, TYPE_META, TYPE_ORDER } from '../features/questions/question-model.js';
+import {
+  DIFFICULTIES,
+  TYPE_META,
+  TYPE_ORDER,
+  refId,
+} from '../features/questions/question-model.js';
 import { useBoardCatalog, useClassCatalog } from '../features/admin/queries.js';
-import { useMySubjects, useQuestionList } from '../features/questions/queries.js';
-import { useTopicCatalog } from '../features/topics/queries.js';
+import {
+  useGlobalQuestionCurriculum,
+  useMySubjects,
+  useQuestionList,
+} from '../features/questions/queries.js';
+import { useQuestionGeneration } from '../features/questions/useQuestionGeneration.js';
+import { useTopic, useTopicCatalog } from '../features/topics/queries.js';
 import {
   button,
   card,
@@ -39,6 +55,7 @@ import { useDebouncedValue } from '../lib/useDebouncedValue.js';
 import { DATE_OPTIONS, readDateRange } from '../lib/date-range.js';
 
 const DEFAULT_FILTERS = {
+  bank: '',
   subjectId: '',
   topicId: '',
   boardId: '',
@@ -46,11 +63,17 @@ const DEFAULT_FILTERS = {
   type: '',
   difficulty: '',
   source: '',
+  aiGenerated: '',
   status: 'active',
 };
+const BANK_OPTIONS = [
+  { value: '', label: 'All questions' },
+  { value: 'organisation', label: 'Organisation questions' },
+  { value: 'global', label: 'Global Question Bank' },
+];
 const FILTER_GROUPS = [
-  { label: 'Curriculum', keys: ['subjectId', 'topicId', 'boardId', 'classId'] },
-  { label: 'Question details', keys: ['type', 'difficulty', 'source', 'status'] },
+  { label: 'Curriculum', keys: ['subjectId', 'topicId', 'subtopicId', 'boardId', 'classId'] },
+  { label: 'Question Details', keys: ['type', 'difficulty', 'source', 'status', 'aiGenerated'] },
 ];
 
 function selectedFilters(filters) {
@@ -60,6 +83,12 @@ function selectedFilters(filters) {
 /** Filters live in the URL so they survive reloads, back/forward and shared links. */
 function useFilters() {
   const [params, setParams] = useSearchParams();
+  const selectedBank = params.get('bank');
+  const bank = isPlatform
+    ? 'organisation'
+    : ['organisation', 'global'].includes(selectedBank)
+      ? selectedBank
+      : 'all';
 
   const filters = {
     ...Object.fromEntries(
@@ -69,6 +98,8 @@ function useFilters() {
     pageSize: readPageSize(params.get('limit')),
     page: Math.max(1, Number(params.get('page')) || 1),
     ...readDateRange(params),
+    bank: !isPlatform && bank !== 'all' ? bank : '',
+    ...(bank === 'global' && { source: '', status: 'active' }),
   };
 
   function update(changes) {
@@ -88,15 +119,18 @@ function useFilters() {
     );
   }
 
-  return { filters, update };
+  return { filters, update, bank };
 }
 
 export function QuestionBankPage() {
   const { user, can } = useAuth();
   const canWrite = can(PERMISSIONS.QUESTION_WRITE);
+  const generation = useQuestionGeneration(user.id, canWrite);
   const readsAll = can(PERMISSIONS.QUESTION_READ_ALL);
 
-  const { filters, update } = useFilters();
+  const { filters, update, bank } = useFilters();
+  const global = bank === 'global';
+  const localSubjects = useMySubjects({ enabled: bank === 'all' });
   const { dateField, dateFrom, dateTo } = filters;
   const active = Boolean(filters.q || dateFrom || dateTo) || selectedFilters(filters).length > 0;
   const [detail, setDetail] = useState(null);
@@ -132,6 +166,7 @@ export function QuestionBankPage() {
       topicId: filters.topicId || undefined,
       classId: filters.classId || undefined,
       onlyMine: filters.source === 'mine' ? true : undefined,
+      aiGenerated: filters.aiGenerated === 'true' ? true : undefined,
       isActive: filters.status === 'all' ? undefined : filters.status === 'active',
     }),
     [
@@ -148,18 +183,22 @@ export function QuestionBankPage() {
       filters.topicId,
       filters.classId,
       filters.source,
+      filters.aiGenerated,
       filters.status,
     ],
   );
 
-  const list = useQuestionList(query);
+  const list = useQuestionList(query, { bank });
   const items = list.data?.data ?? [];
   const meta = list.data?.meta;
   const total = meta?.total ?? 0;
   const firstShown = total === 0 ? 0 : (filters.page - 1) * filters.pageSize + 1;
   const lastShown = Math.min(filters.page * filters.pageSize, total);
   const newQuestionParams = new URLSearchParams();
-  if (filters.subjectId) {
+  if (
+    filters.subjectId &&
+    (bank !== 'all' || localSubjects.data?.some((subject) => refId(subject) === filters.subjectId))
+  ) {
     newQuestionParams.set('subjectId', filters.subjectId);
     if (filters.topicId) newQuestionParams.set('topicId', filters.topicId);
   }
@@ -169,20 +208,32 @@ export function QuestionBankPage() {
     <div className={cn(page, 'min-w-0 max-sm:gap-4')}>
       <header className={pageHead}>
         <div>
-          <h1 className={pageTitle}>{isPlatform ? 'Global question bank' : 'Question Bank'}</h1>
+          <h1 className={pageTitle}>{isPlatform ? 'Global Question Bank' : 'Question Bank'}</h1>
           <p className={pageSubtitle}>
-            {readsAll
-              ? 'Every question across all subjects.'
-              : 'Questions in the subjects assigned to you.'}
+            {global
+              ? 'Browse shared Global questions. These questions are read-only.'
+              : bank === 'all'
+                ? 'Browse organisation questions and read-only Global questions.'
+                : readsAll
+                  ? 'Every question across all subjects.'
+                  : 'Questions in the subjects assigned to you.'}
           </p>
         </div>
-        <div className="flex flex-wrap gap-2 max-sm:w-full">
+        <div className="flex flex-wrap items-center gap-2 max-sm:w-full">
           {isPlatform && (
             <Link to="/curriculum" className={cn(button('secondary'), 'max-sm:h-11 max-sm:grow')}>
               Manage curriculum
             </Link>
           )}
-          {canWrite && (
+          {canWrite && !isPlatform && !global && generation.availability?.quota && (
+            <QuestionGenerationQuota
+              quota={generation.availability.quota}
+              className="min-w-48 border border-border bg-surface px-3 py-2 max-sm:w-full"
+              showTitle
+            />
+          )}
+          {canWrite && !global && <GenerateQuestionsButton generation={generation} />}
+          {canWrite && !global && (
             <Link to={newQuestionHref} className={cn(button('primary'), 'max-sm:h-11 max-sm:grow')}>
               <Plus size={18} aria-hidden="true" />
               Add question
@@ -191,13 +242,20 @@ export function QuestionBankPage() {
         </div>
       </header>
 
+      {canWrite && (
+        <GenerationProgress key={generation.request?.payload.requestId} generation={generation} />
+      )}
+
       <QuestionBankFilters
+        key={bank}
+        bank={bank}
         filters={filters}
         update={update}
         search={searchInput}
         setSearch={setSearchInput}
       />
 
+      {user.role==='admin'&&canWrite&&!global&&<Classification/>}
       <div className="flex min-h-5 items-center gap-3">
         <p className={cn(muted, small)} aria-live="polite">
           {list.isPending
@@ -207,14 +265,14 @@ export function QuestionBankPage() {
         {list.isFetching && !list.isPending && <Spinner size={14} label="Updating" />}
       </div>
 
-      <ErrorNotice error={list.error} title="Couldn't load questions" onRetry={list.refetch} />
+      <ErrorNotice error={list.error} title="Couldn't Load Questions" onRetry={list.refetch} />
 
       {!list.isPending && !list.error && items.length === 0 && (
         <div className={card}>
           {active ? (
             <EmptyState
               icon={Search}
-              title="No questions match these filters"
+              title="No Questions Match These Filters"
               description="Try a different search, or clear the filters to see everything in your scope."
               action={
                 <button
@@ -232,10 +290,15 @@ export function QuestionBankPage() {
           ) : (
             <EmptyState
               icon={Library}
-              title="Your question bank is empty"
-              description="Questions you add here can be reused across any of your exams, so you only write them once."
+              title={global ? 'No Active Global Questions' : 'Your Question Bank Is Empty'}
+              description={
+                global
+                  ? undefined
+                  : 'Questions you add here can be reused across any of your exams, so you only write them once.'
+              }
               action={
-                canWrite && (
+                canWrite &&
+                !global && (
                   <Link to={newQuestionHref} className={button('primary')}>
                     <Plus size={18} aria-hidden="true" />
                     Add a question
@@ -256,9 +319,10 @@ export function QuestionBankPage() {
         >
           {items.map((question) => (
             <QuestionRow
-              key={question.id}
+              key={`${question.source ?? bank}:${question.id}`}
               question={question}
               currentUserId={user.id}
+              global={global || question.source === 'global'}
               onInspect={setDetail}
             />
           ))}
@@ -278,30 +342,131 @@ export function QuestionBankPage() {
   );
 }
 
-const namedOptions = (items = []) => items.map(({ id, name }) => ({ value: id, label: name }));
+const namedOptions = (items = []) =>
+  items.map((item) => ({
+    value: refId(item),
+    label: item.global ? `${item.name} · Global` : item.name,
+  }));
 const codedOptions = (items = []) =>
-  items.map(({ id, name, code }) => ({ value: id, label: `${code} · ${name}`, name }));
+  namedOptions(items).map(({ value, label }, index) => ({
+    value,
+    label: `${items[index].code} · ${label}`,
+    name: label,
+  }));
 
-function QuestionBankFilters({ filters, update, search, setSearch }) {
+function QuestionBankFilters({ filters, update, search, setSearch, bank }) {
   const [draft, setDraft] = useState(null);
   const searchRef = useRef(null);
-  const subjectRef = useRef(null);
-  const subjects = useMySubjects();
-  const classes = useClassCatalog();
-  const boards = useBoardCatalog();
-  const topics = useTopicCatalog({ subjectId: filters.subjectId || undefined });
-  const draftTopics = useTopicCatalog({
-    subjectId: draft?.subjectId || undefined,
-    enabled: draft !== null,
+  const initialFilterRef = useRef(null);
+  const draftBank = draft ? (isPlatform ? 'organisation' : draft.bank || 'all') : bank;
+  const showGlobal = bank !== 'organisation' || draftBank !== 'organisation';
+  const showLocal = bank !== 'global' || draftBank !== 'global';
+  const subjects = useMySubjects({ enabled: showLocal });
+  const classes = useClassCatalog({ enabled: showLocal });
+  const boards = useBoardCatalog({ enabled: showLocal });
+  const curriculum = useGlobalQuestionCurriculum(showGlobal);
+  const globalCatalogue = showGlobal ? curriculum.data : undefined;
+  const catalogue = (scope, local = [], shared = []) => [
+    ...(scope === 'global' ? [] : local),
+    ...(scope === 'all'
+      ? shared.map((item) => ({ ...item, global: true }))
+      : scope === 'global'
+        ? shared
+        : []),
+  ];
+  const isGlobalSubject = (subjectId) =>
+    !subjects.data?.some((subject) => refId(subject) === subjectId) &&
+    globalCatalogue?.subjects?.some((subject) => refId(subject) === subjectId);
+  const canLoadLocalTopics = (scope, subjectId) =>
+    scope !== 'global' &&
+    !isGlobalSubject(subjectId) &&
+    (scope === 'organisation' || !curriculum.isPending);
+  const topics = useTopicCatalog({
+    allPages: true,
+    subjectId: filters.subjectId || undefined,
+    enabled: canLoadLocalTopics(bank, filters.subjectId),
   });
-  const loadingDraftTopics = draftTopics.isPending || draftTopics.isPlaceholderData;
+  const globalTopics = (subjectId) =>
+    (globalCatalogue?.topics ?? []).filter(
+      (topic) => !subjectId || refId(topic.subjectId) === subjectId,
+    );
+  const appliedTopics = catalogue(
+    bank,
+    isGlobalSubject(filters.subjectId) ? [] : topics.data,
+    globalTopics(filters.subjectId),
+  );
+  const topicOptions = namedOptions(appliedTopics);
+  const linkedTopic = useTopic(
+    filters.topicId,
+    canLoadLocalTopics(bank, filters.subjectId) &&
+      !topics.isPending &&
+      !topics.isPlaceholderData &&
+      !topicOptions.some(({ value }) => value === filters.topicId),
+  ).data;
+  if (linkedTopic && !topicOptions.some(({ value }) => value === linkedTopic.id)) {
+    topicOptions.push(...namedOptions([linkedTopic]));
+  }
+  const draftTopics = useTopicCatalog({
+    allPages: true,
+    subjectId: draft?.subjectId || undefined,
+    enabled: draft !== null && canLoadLocalTopics(draftBank, draft.subjectId),
+  });
+  const loadingDraftTopics =
+    (draftBank !== 'organisation' && curriculum.isPending) ||
+    (canLoadLocalTopics(draftBank, draft?.subjectId) &&
+      (draftTopics.isPending || draftTopics.isPlaceholderData));
+  const draftRows = catalogue(
+    draftBank,
+    isGlobalSubject(draft?.subjectId) || draftTopics.isPlaceholderData ? [] : draftTopics.data,
+    globalTopics(draft?.subjectId),
+  );
+  const selectedTopic =
+    draftRows.find((row) => refId(row) === draft?.topicId) ??
+    (draft?.topicId === linkedTopic?.id ? linkedTopic : null);
+  // Keep one URL parameter for both levels, including existing accordion links.
+  const parentId = refId(selectedTopic?.parentId) || draft?.topicId || '';
+  const childId = selectedTopic?.parentId ? draft.topicId : '';
+  const roots = namedOptions(draftRows.filter((row) => !row.parentId));
+  const children = namedOptions(
+    draftRows.filter((row) => parentId && refId(row.parentId) === parentId),
+  );
+  if (parentId && !roots.some((row) => row.value === parentId) && selectedTopic) {
+    roots.push(...namedOptions([selectedTopic.parentId || selectedTopic]));
+  }
+  if (childId && !children.some((row) => row.value === childId))
+    children.push(...namedOptions([selectedTopic]));
+  const appliedTopic = appliedTopics.find((row) => refId(row) === filters.topicId) ?? linkedTopic;
+  const appliedParent =
+    appliedTopics.find((row) => refId(row) === refId(appliedTopic?.parentId)) ??
+    appliedTopic?.parentId;
   const applied = selectedFilters(filters);
+  const curriculumOptions = (scope) => ({
+    subjectId: codedOptions(catalogue(scope, subjects.data, globalCatalogue?.subjects)),
+    boardId: namedOptions(catalogue(scope, boards.data, globalCatalogue?.boards)),
+    classId: codedOptions(catalogue(scope, classes.data, globalCatalogue?.classes)),
+  });
+  const currentOptions = curriculumOptions(bank);
+  const draftOptions = draftBank === bank ? currentOptions : curriculumOptions(draftBank);
 
   const fields = {
-    subjectId: { label: 'Subject', empty: 'All subjects', options: codedOptions(subjects.data) },
-    topicId: { label: 'Topic', empty: 'All topics', options: namedOptions(topics.data) },
-    boardId: { label: 'Board', empty: 'All boards', options: namedOptions(boards.data) },
-    classId: { label: 'Class', empty: 'All classes', options: codedOptions(classes.data) },
+    bank: { label: 'Question bank', options: BANK_OPTIONS },
+    subjectId: {
+      label: 'Subject',
+      empty: 'All subjects',
+      options: currentOptions.subjectId,
+    },
+    topicId: { label: 'Topic', empty: 'All topics', options: topicOptions },
+    subtopicId: { label: 'Subtopic', empty: 'All subtopics', options: children },
+    boardId: {
+      label: 'Board',
+      empty: 'All boards',
+      options: currentOptions.boardId,
+    },
+    classId: {
+      label: 'Class',
+      empty: 'All classes',
+      options: currentOptions.classId,
+    },
     type: {
       label: 'Question type',
       empty: 'All types',
@@ -320,6 +485,11 @@ function QuestionBankFilters({ filters, update, search, setSearch }) {
       empty: 'Anyone',
       options: [{ value: 'mine', label: 'Me' }],
     },
+    aiGenerated: {
+      label: 'AI generation',
+      empty: 'All questions',
+      options: [{ value: 'true', label: 'AI-generated only' }],
+    },
     status: {
       label: 'Status',
       options: [
@@ -331,6 +501,17 @@ function QuestionBankFilters({ filters, update, search, setSearch }) {
   };
 
   function changeFilter(key, value) {
+    if (key === 'bank') {
+      return {
+        bank: value,
+        subjectId: '',
+        topicId: '',
+        boardId: '',
+        classId: '',
+        source: '',
+        status: 'active',
+      };
+    }
     return { [key]: value, ...(key === 'subjectId' && { topicId: '' }) };
   }
 
@@ -413,7 +594,10 @@ function QuestionBankFilters({ filters, update, search, setSearch }) {
             {applied.map((key) => {
               const { label, options } = fields[key];
               const option = options.find((entry) => entry.value === filters[key]);
-              const choice = option?.name ?? option?.label ?? 'Unavailable';
+              const choice =
+                key === 'topicId' && appliedParent?.name
+                  ? appliedParent.name + ' › ' + option?.label
+                  : (option?.name ?? option?.label ?? 'Unavailable');
               return (
                 <button
                   key={key}
@@ -442,9 +626,9 @@ function QuestionBankFilters({ filters, update, search, setSearch }) {
         <FormDialog
           open={draft !== null}
           size="wide"
-          title="Filter questions"
+          title="Filter Questions"
           submitLabel="Apply filters"
-          initialFocusRef={subjectRef}
+          initialFocusRef={initialFilterRef}
           onClose={() => setDraft(null)}
           onSubmit={() => {
             update(draft);
@@ -453,51 +637,87 @@ function QuestionBankFilters({ filters, update, search, setSearch }) {
         >
           {draft && (
             <div className="flex min-w-0 max-h-[calc(100dvh-11rem)] flex-col gap-4 overflow-y-auto p-1">
+              {!isPlatform && (
+                <Field label="Question bank">
+                  {(props) => (
+                    <select
+                      {...props}
+                      ref={initialFilterRef}
+                      className={cn(select, 'max-sm:h-11')}
+                      value={draft.bank}
+                      onChange={(event) => {
+                        const next = changeFilter('bank', event.target.value);
+                        setDraft((current) => ({ ...current, ...next }));
+                      }}
+                    >
+                      {BANK_OPTIONS.map(({ value, label }) => (
+                        <option key={value} value={value}>
+                          {label}
+                        </option>
+                      ))}
+                    </select>
+                  )}
+                </Field>
+              )}
+              {draftBank !== 'organisation' && (
+                <ErrorNotice
+                  error={curriculum.error}
+                  title="Couldn't Load Global Curriculum"
+                  onRetry={curriculum.refetch}
+                />
+              )}
               {FILTER_GROUPS.map(({ label, keys }) => (
                 <fieldset
                   key={label}
                   className="grid min-w-0 grid-cols-2 gap-3 border-t border-border pt-2 max-[520px]:grid-cols-1"
                 >
                   <legend className="pr-2 text-sm font-semibold">{label}</legend>
-                  {keys.map((key) => {
-                    const field = fields[key];
-                    const isTopic = key === 'topicId';
-                    const options = isTopic
-                      ? namedOptions(draftTopics.isPlaceholderData ? [] : draftTopics.data)
-                      : field.options;
-                    const value = draft[key];
-                    return (
-                      <Field key={key} label={field.label}>
-                        {(props) => (
-                          <select
-                            {...props}
-                            ref={key === 'subjectId' ? subjectRef : undefined}
-                            className={cn(select, 'min-w-0 truncate max-sm:h-11')}
-                            value={value}
-                            disabled={isTopic && loadingDraftTopics}
-                            onChange={(event) => {
-                              const next = changeFilter(key, event.target.value);
-                              setDraft((current) => ({ ...current, ...next }));
-                            }}
-                          >
-                            {field.empty && (
-                              <option value="">
-                                {isTopic && loadingDraftTopics ? 'Loading topics…' : field.empty}
-                              </option>
-                            )}
-                            {options.map((option) => (
-                              <option key={option.value} value={option.value}>
-                                {option.label}
-                              </option>
-                            ))}
-                            {value && !options.some((option) => option.value === value) && (
-                              <option value={value}>Unavailable</option>
-                            )}
-                          </select>
-                        )}
-                      </Field>
-                    );
-                  })}
+                  {keys
+                    .filter(
+                      (key) => draftBank !== 'global' || (key !== 'source' && key !== 'status'),
+                    )
+                    .map((key) => {
+                      const field = fields[key];
+                      const isChild = key === 'subtopicId';
+                      const isTopic = key === 'topicId' || isChild;
+                      if (isChild && !parentId) return null;
+                      const options =
+                        key === 'topicId' ? roots : (draftOptions[key] ?? field.options);
+                      const value = isChild ? childId : isTopic ? parentId : draft[key];
+                      return (
+                        <Field key={key} label={field.label}>
+                          {(props) => (
+                            <select
+                              {...props}
+                              ref={isPlatform && key === 'subjectId' ? initialFilterRef : undefined}
+                              className={cn(select, 'min-w-0 truncate max-sm:h-11')}
+                              value={value}
+                              disabled={isTopic && loadingDraftTopics}
+                              onChange={(event) => {
+                                const next = isChild
+                                  ? { topicId: event.target.value || parentId }
+                                  : changeFilter(key, event.target.value);
+                                setDraft((current) => ({ ...current, ...next }));
+                              }}
+                            >
+                              {field.empty && (
+                                <option value="">
+                                  {isTopic && loadingDraftTopics ? 'Loading topics…' : field.empty}
+                                </option>
+                              )}
+                              {options.map((option) => (
+                                <option key={option.value} value={option.value}>
+                                  {option.label}
+                                </option>
+                              ))}
+                              {value && !options.some((option) => option.value === value) && (
+                                <option value={value}>Unavailable</option>
+                              )}
+                            </select>
+                          )}
+                        </Field>
+                      );
+                    })}
                 </fieldset>
               ))}
               <button

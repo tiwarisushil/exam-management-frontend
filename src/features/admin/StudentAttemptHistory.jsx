@@ -1,4 +1,6 @@
 import { useLocalPagination } from '../../lib/pagination.js';
+import { useSort } from '../../lib/sort.js';
+import { SortHeader } from '../../components/SortHeader.jsx';
 import { Pagination } from '../../components/Pagination.jsx';
 import { ClipboardList } from 'lucide-react';
 import { Link, useSearchParams } from 'react-router';
@@ -15,6 +17,8 @@ import { useStudentAttemptHistory } from './queries.js';
 import {
   SubjectPerformanceDetails,
   SubjectPerformancePanel,
+  TopicPerformanceDetails,
+  TopicPerformancePanel,
 } from '../attempts/SubjectPerformance.jsx';
 
 export function StudentAttemptHistory({ studentId }) {
@@ -25,9 +29,21 @@ export function StudentAttemptHistory({ studentId }) {
   const items = history.data?.items ?? [];
   const summary = history.data?.summary;
 
+  const sorting = useSort(items, HISTORY_COLUMNS);
+  // Sorting covers every attempt, then the current page is cut from the sorted list.
   const pagination = useLocalPagination(
-    items,
-    `${studentId}:${dates.dateFrom ?? ''}:${dates.dateTo ?? ''}`,
+    sorting.rows,
+    `${studentId}:${dates.dateFrom ?? ''}:${dates.dateTo ?? ''}:${sorting.sortKey}`,
+  );
+  const header = (label, column, first, className) => (
+    <SortHeader
+      label={label}
+      column={column}
+      first={first}
+      sort={sorting.sort}
+      onSort={sorting.toggle}
+      className={className}
+    />
   );
 
   return (
@@ -42,7 +58,7 @@ export function StudentAttemptHistory({ studentId }) {
           heading={
             <h2 id="attempt-history-heading" className={sectionTitle}>
               <ClipboardList size={18} aria-hidden="true" />
-              Attempt history
+              Attempt History
             </h2>
           }
         />
@@ -60,7 +76,7 @@ export function StudentAttemptHistory({ studentId }) {
         )}
         <ErrorNotice
           error={history.error}
-          title="Couldn't load attempt history"
+          title="Couldn't Load Attempt History"
           onRetry={history.refetch}
         />
 
@@ -71,7 +87,7 @@ export function StudentAttemptHistory({ studentId }) {
         ) : items.length === 0 ? (
           <EmptyState
             icon={ClipboardList}
-            title={filtered ? 'No attempts in this date range' : 'No attempts yet'}
+            title={filtered ? 'No Attempts in This Date Range' : 'No Attempts Yet'}
             description={
               filtered
                 ? 'Choose different dates or clear the filter.'
@@ -83,17 +99,13 @@ export function StudentAttemptHistory({ studentId }) {
             <table className={table}>
               <thead>
                 <tr>
-                  <th scope="col">Paper</th>
-                  <th scope="col">Type</th>
-                  <th scope="col">Status</th>
-                  <th scope="col" className={num}>
-                    Score
-                  </th>
-                  <th scope="col" className={num}>
-                    %
-                  </th>
-                  <th scope="col">Warnings</th>
-                  <th scope="col">Started</th>
+                  {header('Paper', 'title', 'asc')}
+                  {header('Type', 'type', 'asc')}
+                  {header('Status', 'status', 'asc')}
+                  {header('Score', 'score', 'desc', num)}
+                  {header('%', 'percent', 'desc', num)}
+                  {header('Warnings', 'warnings', 'desc', num)}
+                  {header('Started', 'startAt', 'desc')}
                 </tr>
               </thead>
               <tbody>
@@ -102,6 +114,7 @@ export function StudentAttemptHistory({ studentId }) {
                     <td>
                       <div className="font-medium">{row.title}</div>
                       <SubjectPerformanceDetails subjects={row.subjectPerformance} />
+                      <TopicPerformanceDetails topics={row.topicPerformance} />
                       {row.sourceType === 'exam' && row.examId ? (
                         <Link
                           to={`/exams/${row.examId}?tab=results`}
@@ -167,11 +180,25 @@ export function StudentAttemptHistory({ studentId }) {
 
       <SubjectPerformancePanel
         subjects={summary?.subjectPerformance}
-        title={filtered ? 'Lifetime student performance' : 'Student performance'}
+        title={filtered ? 'Lifetime Student Performance' : 'Student Performance'}
+      />
+      <TopicPerformancePanel
+        topics={summary?.topicPerformance}
+        title={filtered ? 'Lifetime Topic Performance' : 'Topic Performance'}
       />
     </section>
   );
 }
+
+const HISTORY_COLUMNS = {
+  title: (row) => row.title,
+  type: (row) => (row.sourceType === 'mock_exam' ? 'Mock' : 'Exam'),
+  status: (row) => row.status,
+  score: (row) => row.score,
+  percent: (row) => row.percent,
+  warnings: (row) => row.integrityWarningCount ?? 0,
+  startAt: (row) => (row.startAt ? Date.parse(row.startAt) : null),
+};
 
 function Stat({ label, value }) {
   return (

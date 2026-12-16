@@ -193,7 +193,7 @@ export function QuestionContentPreview({ form }) {
 
       {showKey && (form.explanation.html || form.explanation.media.length > 0) && (
         <div className="flex flex-col gap-2 border-t border-border pt-3">
-          <h3 className={sectionTitle}>Answer explanation</h3>
+          <h3 className={sectionTitle}>Answer Explanation</h3>
           {form.explanation.html && <RichText html={form.explanation.html} />}
           <StemMedia media={form.explanation.media} />
         </div>

@@ -12,6 +12,13 @@ export function RequireStaff() {
   return <Outlet />;
 }
 
+/** Staff pages limited to some roles, e.g. analytics for admins and teachers. */
+export function RequireRole({ roles }) {
+  const { user } = useAuth();
+  if (!roles.includes(user?.role)) return <Navigate to={homePathFor(user)} replace />;
+  return <Outlet />;
+}
+
 /** Student ExamShell: staff are sent to their home. */
 export function RequireStudent() {
   const { user, can } = useAuth();

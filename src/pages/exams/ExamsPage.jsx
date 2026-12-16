@@ -144,7 +144,7 @@ export function ExamsPage() {
         tabs={STATUS_TABS}
         value={status}
         onChange={(value) => update({ status: value })}
-        label="Exam status"
+        label="Exam Status"
         wrapOnMobile
       />
 
@@ -213,13 +213,13 @@ export function ExamsPage() {
         {exams.isFetching && <Spinner size={14} />}
       </div>
 
-      <ErrorNotice error={exams.error} title="Couldn't load exams" onRetry={exams.refetch} />
+      <ErrorNotice error={exams.error} title="Couldn't Load Exams" onRetry={exams.refetch} />
 
       {exams.data && rows.length === 0 && (
         <div className={card}>
           <EmptyState
             icon={ClipboardList}
-            title={filtered ? 'No exams match' : 'No exams yet'}
+            title={filtered ? 'No Exams Match' : 'No Exams Yet'}
             description={
               filtered
                 ? 'Adjust the filters or try another search.'

@@ -6,10 +6,9 @@ import { useNavigate } from 'react-router';
 
 import { ConfirmDialog } from '../../components/ConfirmDialog.jsx';
 import { StatusBadge } from '../../components/StatusBadge.jsx';
+import { UserAvatar } from '../../components/UserAvatar.jsx';
 import { useToast } from '../../components/useToast.js';
-import { initials } from '../../lib/format.js';
 import {
-  avatar,
   badge,
   cn,
   codeChip,
@@ -110,9 +109,7 @@ export function TeacherMetricsTable({ rows, compact = false }) {
             >
               <td role="cell" className="max-md:col-span-2">
                 <span className={cn(person, !compact && 'max-md:pr-11')}>
-                  <span className={avatar.sm} aria-hidden="true">
-                    {initials(row.fullName)}
-                  </span>
+                  <UserAvatar name={row.fullName} photo={row.photo} size="sm" />
                   <span className={personText}>
                     <span
                       className={cn(personName, 'max-md:whitespace-normal max-md:wrap-anywhere')}
@@ -207,7 +204,7 @@ export function TeacherMetricsTable({ rows, compact = false }) {
 
       <ConfirmDialog
         open={deleting !== null}
-        title={`Delete ${deleting?.fullName ?? 'teacher'}?`}
+        title={`Delete ${deleting?.fullName ?? 'Teacher'}?`}
         description="They are signed out and the account moves to the recycle bin. Their questions and exams stay where they are, and restoring the account brings it all back."
         confirmLabel="Move to recycle bin"
         tone="danger"

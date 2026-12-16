@@ -71,7 +71,7 @@ export function PlatformOrganisationCreateForm({ plans, onSubmit, busy, error })
   return (
     <form className="platform-organisation-create grid max-w-4xl gap-5" onSubmit={onSubmit}>
       <fieldset className="platform-fieldset">
-        <legend>Organisation and branding</legend>
+        <legend>Organisation and Branding</legend>
         <Input
           name="slug"
           label="Login URL slug"
@@ -81,7 +81,7 @@ export function PlatformOrganisationCreateForm({ plans, onSubmit, busy, error })
         <BrandFields />
       </fieldset>
       <fieldset className="platform-fieldset">
-        <legend>First administrator</legend>
+        <legend>First Administrator</legend>
         <Input label="Full name" name="fullName" />
         <Input label="Email" name="email" type="email" />
         <Input
@@ -93,7 +93,7 @@ export function PlatformOrganisationCreateForm({ plans, onSubmit, busy, error })
         />
       </fieldset>
       <fieldset className="platform-fieldset">
-        <legend>Subscription plan</legend>
+        <legend>Subscription Plan</legend>
         <Field label="Subscription plan" className="col-span-full [&>label]:sr-only">
           {(props) => (
             <select
@@ -118,6 +118,18 @@ export function PlatformOrganisationCreateForm({ plans, onSubmit, busy, error })
         {selectedPlan?.tier === 'custom' && (
           <CustomPlanFields key={selectedPlan._id} plan={selectedPlan} />
         )}
+        <Input
+          label="AI-generated questions per UTC month"
+          name="monthlyAiQuestionLimit"
+          type="number"
+          min="0"
+          max="1000000"
+          step="1"
+        />
+        <p className="col-span-full text-sm text-text-muted">
+          Each generated question counts once. Enter 0 to disable AI generation for this
+          organisation.
+        </p>
       </fieldset>
       {error && (
         <p className={notice.error} role="alert">
@@ -141,7 +153,7 @@ export function PlatformPlanForm({ plan, onSubmit, busy, error }) {
   return (
     <form className="grid gap-5" onSubmit={onSubmit}>
       <fieldset className="platform-fieldset">
-        <legend>Plan and limits</legend>
+        <legend>Plan and Limits</legend>
         <Input
           label="Plan name"
           name="name"
@@ -189,7 +201,7 @@ export function PlatformPlanForm({ plan, onSubmit, busy, error }) {
         )}
       </fieldset>
       <fieldset className="platform-fieldset">
-        <legend>Usage rates</legend>
+        <legend>Usage Rates</legend>
         <Input
           label="Currency code"
           name="currency"
@@ -235,11 +247,11 @@ export function PlatformOrganisationForm({ organisation, plans, onSubmit, busy, 
   return (
     <form className="grid gap-5" onSubmit={onSubmit}>
       <fieldset className="platform-fieldset" disabled={busy}>
-        <legend>Organisation details</legend>
+        <legend>Organisation Details</legend>
         <BrandFields brand={organisation} />
       </fieldset>
       <fieldset className="platform-fieldset" disabled={busy}>
-        <legend>Access and subscription</legend>
+        <legend>Access and Subscription</legend>
         <label className="grid gap-1 text-sm">
           Assign a plan
           <select
@@ -260,6 +272,19 @@ export function PlatformOrganisationForm({ organisation, plans, onSubmit, busy, 
           <input type="checkbox" name="enabled" defaultChecked={organisation.enabled !== false} />{' '}
           Organisation enabled
         </label>
+        <Input
+          label="AI-generated questions per UTC month"
+          name="monthlyAiQuestionLimit"
+          type="number"
+          min="0"
+          max="1000000"
+          step="1"
+          required={false}
+          defaultValue={organisation.monthlyAiQuestionLimit ?? ''}
+        />
+        <p className="col-span-full text-sm text-text-muted">
+          Leave blank for unlimited generation or enter 0 to disable it.
+        </p>
         {plan?.tier === 'custom' && (
           <CustomPlanFields
             key={planId}

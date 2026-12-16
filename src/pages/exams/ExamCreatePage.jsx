@@ -12,6 +12,7 @@ import {
   examPayloadFromForm,
   validatePaper,
   validateExamForm,
+  subjectQuestionTotal,
 } from '../../features/exams/exam-form.js';
 import { useCreateExam } from '../../features/exams/queries.js';
 import {
@@ -42,13 +43,14 @@ export function ExamCreatePage() {
   }));
   const [errors, setErrors] = useState({});
   const [formError, setFormError] = useState(null);
+  const subjectTotal = subjectQuestionTotal(form);
 
-  if (subjects.isPending) return <FullPageState loading title="Loading subjects" />;
+  if (subjects.isPending) return <FullPageState loading title="Loading Subjects" />;
 
   async function submit(event) {
     event.preventDefault();
     const found = validateExamForm(form);
-    const markingErrors = validatePaper(paper);
+    const markingErrors = validatePaper(paper, subjectTotal);
     setErrors(found);
     if (Object.keys(found).length > 0 || Object.keys(markingErrors).length > 0) {
       setFormError('Fix the highlighted fields.');
@@ -56,13 +58,15 @@ export function ExamCreatePage() {
     }
 
     try {
-      const exam = await create.mutateAsync(examPayloadFromForm({
-        ...form,
-        markingScheme: paper.markingScheme,
-        marksPerQuestion: paper.marksPerQuestion,
-        negativeMarksPerQuestion: paper.negativeMarksPerQuestion,
-        markingSections: paper.sections,
-      }));
+      const exam = await create.mutateAsync(
+        examPayloadFromForm({
+          ...form,
+          markingScheme: paper.markingScheme,
+          marksPerQuestion: paper.marksPerQuestion,
+          negativeMarksPerQuestion: paper.negativeMarksPerQuestion,
+          markingSections: paper.sections,
+        }),
+      );
       toast.success('Draft exam created', 'Next, choose the questions for its paper.');
       navigate(`/exams/${exam.id}?tab=paper`, { replace: true });
     } catch (error) {
@@ -75,7 +79,7 @@ export function ExamCreatePage() {
     <div className={page}>
       <header className={pageHead}>
         <div>
-          <h1 className={pageTitle}>Create exam</h1>
+          <h1 className={pageTitle}>Create Exam</h1>
           <p className={pageSubtitle}>
             Step 1 of 3: details. Then build the paper and assign students before publishing.
           </p>
@@ -100,6 +104,8 @@ export function ExamCreatePage() {
           saving={create.isPending}
           dirty
           showActions={false}
+          configureSections
+          subjectTotal={subjectTotal}
         />
 
         <div className={rowBetween}>

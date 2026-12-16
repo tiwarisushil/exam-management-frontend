@@ -70,7 +70,7 @@ export function BoardsPage() {
 
   const pagination = useLocalPagination(visible, showArchived);
 
-  if (metrics.isPending) return <FullPageState loading title="Loading boards" />;
+  if (metrics.isPending) return <FullPageState loading title="Loading Boards" />;
 
   async function toggle(item) {
     try {
@@ -113,7 +113,7 @@ export function BoardsPage() {
         </button>
       </header>
 
-      <ErrorNotice error={metrics.error} title="Couldn't load boards" onRetry={metrics.refetch} />
+      <ErrorNotice error={metrics.error} title="Couldn't Load Boards" onRetry={metrics.refetch} />
 
       {archivedCount > 0 && (
         <label className={cn(checkLine, 'max-sm:min-h-11')}>
@@ -130,7 +130,7 @@ export function BoardsPage() {
         <div className={card}>
           <EmptyState
             icon={Landmark}
-            title="No boards yet"
+            title="No Boards Yet"
             description="Add boards such as CBSE, ICSE, ISC or State Board, then tag questions with them."
             action={
               <button type="button" className={button('primary')} onClick={() => setEditing('new')}>
@@ -276,7 +276,7 @@ export function BoardsPage() {
 
       <ConfirmDialog
         open={deleting !== null}
-        title={`Delete ${deleting?.code ?? 'board'}?`}
+        title={`Delete ${deleting?.code ?? 'Board'}?`}
         description="It moves to the recycle bin and disappears from lists and pickers. Questions keep their tag, so restoring the board brings it back. Archive it instead to keep it visible."
         confirmLabel="Move to recycle bin"
         tone="danger"
@@ -344,7 +344,7 @@ function BoardDialog({ item, nextOrder, onClose }) {
   return (
     <FormDialog
       open
-      title={item ? `Edit ${item.code}` : 'Add a board'}
+      title={item ? `Edit ${item.code}` : 'Add a Board'}
       description="For example CBSE, ICSE, ISC or a State Board."
       submitLabel={item ? 'Save board' : 'Create board'}
       busy={save.isPending}

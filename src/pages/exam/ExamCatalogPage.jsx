@@ -45,7 +45,7 @@ export function ExamCatalogPage() {
     <div className={page}>
       <header className={pageHead}>
         <div>
-          <h1 className={pageTitle}>Mock catalog</h1>
+          <h1 className={pageTitle}>Mock Catalog</h1>
           <p className={pageSubtitle}>
             {isIndividual
               ? 'Take a Super Admin mock or build a practice paper using topics you choose.'
@@ -61,7 +61,7 @@ export function ExamCatalogPage() {
 
       <ErrorNotice
         error={catalog.error}
-        title="Couldn't load the catalog"
+        title="Couldn't Load the Catalog"
         onRetry={catalog.refetch}
       />
 
@@ -72,12 +72,12 @@ export function ExamCatalogPage() {
       ) : (
         <>
           <section className="flex flex-col gap-3">
-            <h2 className="text-[15px] font-semibold tracking-[-0.02em]">Mock exams</h2>
+            <h2 className="text-[15px] font-semibold tracking-[-0.02em]">Mock Exams</h2>
             {mocks.length === 0 ? (
               <div className={card}>
                 <EmptyState
                   icon={GraduationCap}
-                  title="No mock exams open"
+                  title="No Mock Exams Open"
                   description="Published practice papers will appear here for one-click enrolment."
                 />
               </div>

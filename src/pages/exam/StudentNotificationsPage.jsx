@@ -49,7 +49,7 @@ export function StudentNotificationsPage() {
         ) : null}
       </header>
 
-      <ErrorNotice error={list.error} title="Couldn't load notifications" onRetry={list.refetch} />
+      <ErrorNotice error={list.error} title="Couldn't Load Notifications" onRetry={list.refetch} />
 
       {list.isPending ? (
         <div className="flex justify-center py-16">
@@ -59,7 +59,7 @@ export function StudentNotificationsPage() {
         <div className={card}>
           <EmptyState
             icon={Bell}
-            title="No notifications yet"
+            title="No Notifications Yet"
             description="When staff publish exam results, you will see it here."
           />
         </div>

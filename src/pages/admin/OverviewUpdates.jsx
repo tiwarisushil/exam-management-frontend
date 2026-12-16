@@ -16,7 +16,7 @@ export function OverviewUpdates({ compact = false }) {
     return (
       <ErrorNotice
         error={overview.error}
-        title="Could not load overview updates"
+        title="Could Not Load Overview Updates"
         onRetry={overview.refetch}
       />
     );
@@ -69,11 +69,11 @@ export function OverviewUpdates({ compact = false }) {
         {next && (
           <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1 py-3">
             <h2 className="text-sm font-semibold">
-              {exams.openNow?.length ? 'Exam open now' : 'Next exam'}
+              {exams.openNow?.length ? 'Exam Open Now' : 'Next Exam'}
             </h2>
             <Link
               className="font-medium wrap-anywhere text-primary-ink hover:underline"
-              to={canManageExams ? '/exams/' + next.id : '/admin/overview/exams/' + next.id}
+              to={canManageExams ? '/exams/' + next.id : '/analytics/exam/' + next.id}
             >
               {next.title}
             </Link>
@@ -84,7 +84,7 @@ export function OverviewUpdates({ compact = false }) {
         )}
         {notices.length > 0 && (
           <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1 py-3">
-            <h2 className="text-sm font-semibold">Needs attention</h2>
+            <h2 className="text-sm font-semibold">Needs Attention</h2>
             <ul className="flex flex-wrap gap-x-4 gap-y-1 text-sm">
               {notices.map(({ label, to }) => (
                 <li key={label}>
@@ -119,7 +119,7 @@ export function OverviewUpdates({ compact = false }) {
           <span className={cn('inline-grid size-8 shrink-0 place-items-center', tone.amber)}>
             <Bell size={17} aria-hidden="true" />
           </span>
-          Needs attention
+          Needs Attention
         </h2>
         {notices.length ? (
           <ul className="divide-y divide-border">
@@ -153,7 +153,7 @@ export function OverviewUpdates({ compact = false }) {
           <span className={cn('inline-grid size-8 shrink-0 place-items-center', tone.blue)}>
             <CalendarClock size={17} aria-hidden="true" />
           </span>
-          Exam schedule
+          Exam Schedule
         </h2>
         {schedule.length ? (
           <ul className="divide-y divide-border sm:max-h-64 sm:overflow-y-auto sm:pr-1">
@@ -161,7 +161,7 @@ export function OverviewUpdates({ compact = false }) {
               <li key={exam.id}>
                 <Link
                   className="flex items-center justify-between gap-3 py-2.5 hover:text-primary-ink"
-                  to={canManageExams ? '/exams/' + exam.id : '/admin/overview/exams/' + exam.id}
+                  to={canManageExams ? '/exams/' + exam.id : '/analytics/exam/' + exam.id}
                 >
                   <span className="min-w-0">
                     <span className="block font-medium wrap-anywhere">{exam.title}</span>
@@ -189,7 +189,7 @@ export function OverviewUpdates({ compact = false }) {
           <span className={cn('inline-grid size-8 shrink-0 place-items-center', tone.green)}>
             <BookOpen size={17} aria-hidden="true" />
           </span>
-          Teaching readiness
+          Teaching Readiness
         </h2>
         <dl className="grid gap-3">
           {[

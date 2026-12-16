@@ -11,12 +11,42 @@ const DEBOUNCE_MS = 1_500;
  */
 export function useAutosave(
   attemptId,
-  { initialAnswers = [], enabled = true, ready = false, directToken } = {},
+  { currentId, initialAnswers = [], enabled = true, ready = false, directToken } = {},
 ) {
   const [answers, setAnswers] = useState({});
   const [flaggedIds, setFlaggedIds] = useState(() => new Set());
   const [saveState, setSaveState] = useState('idle'); // idle | saving | saved | offline | error
   const [lastSavedAt, setLastSavedAt] = useState(null);
+  const clock = useRef(new Map());
+  const tick = useRef(null);
+  const pendingTimes = useRef(new Map());
+  useEffect(() => {
+    if (!currentId || !enabled || !ready) return;
+    let start = performance.now();
+    let active = !document.hidden;
+    const record = () => {
+      const now = performance.now();
+      const seconds =
+        clock.current.get(currentId) ??
+        initialAnswers.find((r) => r.questionId === currentId)?.timeSpentSeconds ??
+        0;
+      clock.current.set(currentId, seconds + (active ? (now - start) / 1000 : 0));
+      if (active) pendingTimes.current.set(currentId, Math.round(clock.current.get(currentId)));
+      start = now;
+      active = !document.hidden;
+    };
+    tick.current = record;
+    document.addEventListener('visibilitychange', record);
+    const interval = window.setInterval(() => {
+      if (active && navigator.onLine) flushRef.current?.();
+    }, 30000);
+    return () => {
+      record();
+      tick.current = null;
+      window.clearInterval(interval);
+      document.removeEventListener('visibilitychange', record);
+    };
+  }, [currentId, enabled, ready, initialAnswers]);
   const dirtyRef = useRef(new Map());
   const lastEditTime = useRef(0);
   const answersRef = useRef(answers);
@@ -89,10 +119,15 @@ export function useAutosave(
   const flush = useCallback(async () => {
     if (!attemptId || !enabled) return { ok: false };
     if (flushInFlight.current) return flushInFlight.current;
+    tick.current?.();
     const edits = [...dirtyRef.current].slice(0, 100);
-    if (edits.length === 0) return { ok: true };
+    const timing = [...pendingTimes.current]
+      .slice(0, 100)
+      .map(([questionId, seconds]) => ({ questionId, seconds }));
+    if (edits.length === 0 && !timing.length) return { ok: true };
 
     const payload = {
+      timing,
       answers: edits.map(([questionId, editedAt]) => ({
         questionId,
         value: answersRef.current[questionId] ?? null,
@@ -115,6 +150,9 @@ export function useAutosave(
         const { data } = await (directToken
           ? directAttemptApi.saveAnswers(attemptId, payload, directToken)
           : attemptApi.saveAnswers(attemptId, payload));
+        for (const { questionId, seconds } of timing)
+          if (pendingTimes.current.get(questionId) === seconds)
+            pendingTimes.current.delete(questionId);
         for (const [id, editedAt] of edits) {
           if (dirtyRef.current.get(id) === editedAt) dirtyRef.current.delete(id);
         }
@@ -168,12 +206,14 @@ export function useAutosave(
       window.clearTimeout(timerRef.current);
       timerRef.current = null;
     }
-    while (dirtyRef.current.size > 0) {
+    tick.current?.();
+    while (dirtyRef.current.size > 0 || pendingTimes.current.size > 0) {
       const { ok, error } = await flush();
       if (error?.code === 'ATTEMPT_NOT_IN_PROGRESS' || error?.code === 'ATTEMPT_TIME_UP') {
         // The server has closed the paper. Let the submit endpoint return its final state.
         return;
       }
+      if (!ok && !dirtyRef.current.size) return;
       if (!ok) {
         throw (
           error ?? new Error('Your latest answers could not be saved. Reconnect and try again.')

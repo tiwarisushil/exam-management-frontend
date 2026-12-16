@@ -55,7 +55,7 @@ export function ExamCameraPreview({ autoStart = true } = {}) {
       aria-label="Camera preview"
     >
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h3 className="text-xs font-semibold">Camera preview</h3>
+        <h3 className="text-xs font-semibold">Camera Preview</h3>
         {active ? (
           <span role="status" className="text-xs font-medium text-text">
             Camera active

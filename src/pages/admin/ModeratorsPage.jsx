@@ -155,7 +155,7 @@ export function ModeratorsPage() {
         {list.isFetching && <Spinner size={14} />}
       </div>
 
-      <ErrorNotice error={list.error} title="Couldn't load moderators" onRetry={list.refetch} />
+      <ErrorNotice error={list.error} title="Couldn't Load Moderators" onRetry={list.refetch} />
 
       {list.data && (
         <section className={cardFlush}>

@@ -1,5 +1,6 @@
 import { examBoards } from '../../features/exams/exam-form.js';
 import {
+  ChartColumn,
   SquareCheck,
   SquareX,
   FileText,
@@ -10,11 +11,12 @@ import {
   Trash2,
   Undo2,
 } from 'lucide-react';
-import { useRef, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import { useNavigate, useParams, useSearchParams } from 'react-router';
 
 import { useBreadcrumbTitle } from '../../layout/breadcrumb-title.js';
 import { MockMetadataPanel } from './MockMetadataPanel.jsx';
+import { MockResultsPanel } from './MockResultsPanel.jsx';
 import { isPlatform } from '../../config/organisation.js';
 import { PERMISSIONS, useAuth } from '../../auth/useAuth.js';
 import { PublishedAudiencePanel } from '../../features/exams/PublishedAudiencePanel.jsx';
@@ -24,11 +26,11 @@ import { PaperThumbnailEditor } from '../../features/exams/PaperThumbnailEditor.
 import { useThumbnailSelection } from '../../features/exams/useThumbnailSelection.js';
 import { DetailEditToggle } from '../../components/DetailEditToggle.jsx';
 import { EmptyState } from '../../components/EmptyState.jsx';
+import { ErrorNotice } from '../../components/ErrorNotice.jsx';
 import { FullPageState } from '../../components/FullPageState.jsx';
 import { StatusBadge } from '../../components/StatusBadge.jsx';
 import { Tabs } from '../../components/Tabs.jsx';
 import { useToast } from '../../components/useToast.js';
-import { useClassCatalog, useSubjectCatalog } from '../../features/admin/queries.js';
 import { ExamDetailsForm } from '../../features/exams/ExamDetailsForm.jsx';
 import {
   examFormFromExam,
@@ -38,6 +40,7 @@ import {
 import { PaperBuilder, PaperTabActions } from '../../features/exams/PaperBuilder.jsx';
 import {
   useDeleteMockExam,
+  useMockCatalog,
   useMockExam,
   usePublishMockExam,
   useReplaceMockExamThumbnail,
@@ -73,7 +76,7 @@ export function MockExamDetailPage() {
   const mockExam = useMockExam(id);
   useBreadcrumbTitle(mockExam.data?.title);
 
-  if (mockExam.isPending) return <FullPageState loading title="Loading mock exam" />;
+  if (mockExam.isPending) return <FullPageState loading title="Loading Mock Exam" />;
 
   if (mockExam.error) {
     return (
@@ -83,8 +86,8 @@ export function MockExamDetailPage() {
             icon={GraduationCap}
             title={
               mockExam.error.status === 404
-                ? 'Mock exam not found'
-                : 'Could not load this mock exam'
+                ? 'Mock Exam Not Found'
+                : 'Could Not Load This Mock Exam'
             }
             description={mockExam.error.message}
           />
@@ -99,10 +102,18 @@ export function MockExamDetailPage() {
 function MockExamWorkspace({ mockExam }) {
   const [params, setParams] = useSearchParams();
   const [paperPanel, setPaperPanel] = useState(null);
-  const { user } = useAuth();
-  const allowedTabs = user.role === 'teacher' ? ['details', 'paper'] : TAB_VALUES;
-  const tab = allowedTabs.includes(params.get('tab')) ? params.get('tab') : 'details';
+  const { user, can } = useAuth();
   const isDraft = mockExam.status === 'draft';
+  const allowedTabs =
+    user.role === 'teacher'
+      ? [
+          'details',
+          'paper',
+          ...(can(PERMISSIONS.MOCK_EXAM_PUBLISH_OWN) ? ['publish'] : []),
+          ...(!isDraft && can(PERMISSIONS.MOCK_EXAM_RESULTS_OWN) ? ['results'] : []),
+        ]
+      : TAB_VALUES;
+  const tab = allowedTabs.includes(params.get('tab')) ? params.get('tab') : 'details';
   const failing = mockExam.readiness.checks.filter((check) => !check.passed).length;
   const savePaper = useSetMockExamPaper(mockExam.id);
 
@@ -120,7 +131,8 @@ function MockExamWorkspace({ mockExam }) {
       icon: Rocket,
       badge: isDraft && failing ? failing : undefined,
     },
-    { value: 'access', label: isPlatform ? 'Plans & access' : 'Audience', icon: Settings2 },
+    { value: 'results', label: 'Results', icon: ChartColumn },
+    { value: 'access', label: isPlatform ? 'Plans & Access' : 'Audience', icon: Settings2 },
     ...(!isPlatform ? [{ value: 'landing', label: 'Landing', icon: LayoutTemplate }] : []),
   ].filter((item) => allowedTabs.includes(item.value));
 
@@ -138,7 +150,8 @@ function MockExamWorkspace({ mockExam }) {
             {tab !== 'paper' && (
               <>
                 <span>
-                  {pluralize(mockExam.questionCount, 'question')} · {mockExam.totalMarks} marks
+                  {pluralize(mockExam.questionCount, 'question')} ·{' '}
+                  {pluralize(mockExam.totalMarks, 'mark')}
                 </span>
                 {mockExam.subjectIds.map((subject) => (
                   <span key={subject.id} className={cn(codeChip, tone.blue)}>
@@ -159,7 +172,7 @@ function MockExamWorkspace({ mockExam }) {
             )}
           </p>
         </div>
-        <DeleteMockExamButton mockExam={mockExam} />
+        {tab !== 'results' && <DeleteMockExamButton mockExam={mockExam} />}
       </header>
 
       <Tabs
@@ -169,7 +182,8 @@ function MockExamWorkspace({ mockExam }) {
         onChange={(value) =>
           setParams(value === 'details' ? {} : { tab: value }, { replace: true })
         }
-        label="Mock exam sections"
+        label="Mock Exam Sections"
+        wrapOnMobile={allowedTabs.includes('results')}
       />
 
       <div
@@ -181,6 +195,7 @@ function MockExamWorkspace({ mockExam }) {
         </div>
         <PaperBuilder
           key={mockExam.id}
+          mockExam
           paperStep={tab === 'paper'}
           openPanel={paperPanel}
           setOpenPanel={setPaperPanel}
@@ -188,6 +203,7 @@ function MockExamWorkspace({ mockExam }) {
           exam={mockExam}
           canEdit={isDraft}
           savePaper={savePaper}
+          enableQuestionRegeneration={isPlatform}
         />
       </div>
       {allowedTabs.includes('publish') && (
@@ -198,6 +214,7 @@ function MockExamWorkspace({ mockExam }) {
           />
         </div>
       )}
+      {tab === 'results' && <MockResultsPanel id={mockExam.id} />}
       {tab === 'access' && <MockMetadataPanel mock={mockExam} />}
       {!isPlatform && allowedTabs.includes('landing') && (
         <div hidden={tab !== 'landing'}>
@@ -210,12 +227,14 @@ function MockExamWorkspace({ mockExam }) {
 
 function DetailsPanel({ mockExam, canEdit }) {
   const toast = useToast();
-  const { user: author } = useAuth();
-  const subjects = useSubjectCatalog({ assignedOnly: author.role === 'teacher' });
-  const classes = useClassCatalog();
+  const { teacher, subjects, classes, batches } = useMockCatalog();
   const update = useUpdateMockExam(mockExam.id);
   const [editing, setEditing] = useState(false);
-  const [form, setForm] = useState(() => examFormFromExam(mockExam, { scheduled: false }));
+  const savedDetails = useMemo(
+    () => examFormFromExam(mockExam, { scheduled: false, forTeacher: teacher }),
+    [mockExam, teacher],
+  );
+  const [form, setForm] = useState(savedDetails);
   const [errors, setErrors] = useState({});
   const [dirty, setDirty] = useState(false);
 
@@ -227,7 +246,7 @@ function DetailsPanel({ mockExam, canEdit }) {
   ];
 
   function cancelEditing() {
-    setForm(examFormFromExam(mockExam, { scheduled: false }));
+    setForm(savedDetails);
     setErrors({});
     setDirty(false);
     setEditing(false);
@@ -258,23 +277,27 @@ function DetailsPanel({ mockExam, canEdit }) {
   return (
     <form className="flex flex-col gap-4" onSubmit={submit} noValidate>
       <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
-        <h2 className={sectionTitle}>Mock exam details</h2>
+        <h2 className={sectionTitle}>Mock Exam Details</h2>
         <DetailEditToggle
           editing={editing}
-          onEdit={() => setEditing(true)}
+          onEdit={() => {
+            setForm(savedDetails);
+            setEditing(true);
+          }}
           onCancel={cancelEditing}
           canEdit={canEdit}
           hint={canEdit ? undefined : 'Details are locked while the mock exam is published.'}
         />
       </div>
       <ExamDetailsForm
-        form={form}
+        form={editing ? form : savedDetails}
         setForm={(updater) => {
           setForm(updater);
           setDirty(true);
         }}
         errors={errors}
         subjects={subjectOptions}
+        batches={batches}
         classes={[
           ...(classes.data ?? []),
           ...(mockExam.classIds ?? []).filter(
@@ -295,7 +318,7 @@ function DetailsPanel({ mockExam, canEdit }) {
             <button
               type="submit"
               className={button('primary')}
-              disabled={!dirty || update.isPending}
+              disabled={!dirty || update.isPending || (teacher && !batches.data?.length)}
             >
               {update.isPending ? 'Saving…' : 'Save details'}
             </button>
@@ -307,6 +330,7 @@ function DetailsPanel({ mockExam, canEdit }) {
 }
 
 const CHECK_TARGETS = {
+  CURRICULUM_READY: 'paper',
   SUBJECT_QUESTION_TARGETS: 'paper',
   HAS_QUESTIONS: 'paper',
   NO_EMPTY_SECTIONS: 'paper',
@@ -328,21 +352,34 @@ function PublishPanel({ mockExam, goTo }) {
 
   const isDraft = mockExam.status === 'draft';
   const canPublish = can(PERMISSIONS.MOCK_EXAM_PUBLISH);
+  const ownOnly = !canPublish && can(PERMISSIONS.MOCK_EXAM_PUBLISH_OWN);
+  const batches = mockExam.organisationAudience?.batches ?? [];
+  const readyForBatches =
+    ownOnly && batches.length > 0 && mockExam.readiness.ready && !thumbnail.error;
 
   const readyForAudience = canPublish && hasThumbnail && mockExam.readiness.ready;
 
   function publishPaper(audience) {
-    publish.mutate({ thumbnail: thumbnail.file, audience }, {
-      onSuccess: (result) => {
-        if (thumbnail.file && !result.thumbnailUrl) {
-          toast.error('Mock exam published without a thumbnail', 'Add the image from the Published tab.');
-        } else {
-          toast.success('Mock exam published', `Snapshot version ${result.snapshotVersion} is ready.`);
-        }
-        thumbnail.clear();
-        setView(null);
+    publish.mutate(
+      { thumbnail: thumbnail.file, audience },
+      {
+        onSuccess: (result) => {
+          if (thumbnail.file && !result.thumbnailUrl) {
+            toast.error(
+              'Mock exam published without a thumbnail',
+              'Add the image from the Published tab.',
+            );
+          } else {
+            toast.success(
+              'Mock exam published',
+              `Snapshot version ${result.snapshotVersion} is ready.`,
+            );
+          }
+          thumbnail.clear();
+          setView(null);
+        },
       },
-    });
+    );
   }
 
   function saveThumbnail() {
@@ -388,7 +425,7 @@ function PublishPanel({ mockExam, goTo }) {
     <section className={card} aria-labelledby="publish-heading">
       <h2 id="publish-heading" className={sectionTitle}>
         <Rocket size={18} aria-hidden="true" />
-        {isDraft ? 'Ready to publish?' : `Published · version ${mockExam.snapshotVersion}`}
+        {isDraft ? 'Ready to Publish?' : `Published · Version ${mockExam.snapshotVersion}`}
       </h2>
 
       <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(16rem,22rem)]">
@@ -396,8 +433,9 @@ function PublishPanel({ mockExam, goTo }) {
           {isDraft ? (
             <>
               <p className={cn(muted, small)}>
-                Publishing freezes the paper into a snapshot. Students can enrol and start any time
-                after that. You can also feature it on the landing page.
+                {ownOnly
+                  ? 'Publishing locks the paper. Students in your selected batches can enrol and start immediately.'
+                  : 'Publishing freezes the paper into a snapshot. Students can enrol and start any time after that. You can also feature it on the landing page.'}
               </p>
               <ul className="flex flex-col gap-2">
                 {mockExam.readiness.checks.map((check) => (
@@ -441,29 +479,51 @@ function PublishPanel({ mockExam, goTo }) {
                   <dd>{formatDuration(mockExam.durationMinutes)}</dd>
                 </div>
               </dl>
-              <div className={rowBetween}>
-                <span className={cn(muted, small)}>
-                  Students can start this mock any time. Unpublish is blocked once someone has started
-                  an attempt.
-                </span>
+              {canPublish && (
+                <div className={rowBetween}>
+                  <span className={cn(muted, small)}>
+                    Students can start this mock any time. Unpublish is blocked once someone has
+                    started an attempt.
+                  </span>
+                  <button
+                    type="button"
+                    className={button('secondary')}
+                    onClick={() => setView('unpublish')}
+                    disabled={!canPublish || unpublish.isPending || replaceThumbnail.isPending}
+                  >
+                    <Undo2 size={16} aria-hidden="true" />
+                    Unpublish
+                  </button>
+                </div>
+              )}
+            </>
+          )}
+          {ownOnly && (
+            <div className="flex flex-col gap-2">
+              <p className={fieldLabel}>Batches</p>
+              <p className="wrap-anywhere">
+                {batches.join(', ') || 'Choose at least one assigned batch in Details.'}
+              </p>
+              {isDraft && (
                 <button
                   type="button"
-                  className={button('secondary')}
-                  onClick={() => setView('unpublish')}
-                  disabled={!canPublish || unpublish.isPending || replaceThumbnail.isPending}
+                  className={cn(linkQuiet, 'self-start')}
+                  onClick={() => goTo('details')}
                 >
-                  <Undo2 size={16} aria-hidden="true" />
-                  Unpublish
+                  Change batches in Details
                 </button>
-              </div>
-            </>
+              )}
+            </div>
           )}
         </div>
         <PaperThumbnailEditor
           paper={mockExam}
           isMock
           selection={thumbnail}
-          editable={canPublish && (isDraft || mockExam.status === 'published')}
+          editable={
+            (canPublish && (isDraft || mockExam.status === 'published')) || (ownOnly && isDraft)
+          }
+          optional={ownOnly}
           busy={publish.isPending || replaceThumbnail.isPending || unpublish.isPending}
           onSelectionChange={replaceThumbnail.reset}
           onSave={mockExam.status === 'published' ? saveThumbnail : undefined}
@@ -471,7 +531,38 @@ function PublishPanel({ mockExam, goTo }) {
         />
       </div>
 
-      {isDraft && (
+      {ownOnly && isDraft && (
+        <div className={rowEnd}>
+          <button
+            type="button"
+            className={button('primary')}
+            disabled={!readyForBatches || publish.isPending}
+            onClick={() => {
+              publish.reset();
+              setView('confirm-batches');
+            }}
+          >
+            Publish mock exam
+          </button>
+          <ConfirmDialog
+            open={view === 'confirm-batches'}
+            title="Publish Mock Exam?"
+            description="Students in the following batches will be able to enrol immediately."
+            confirmLabel="Publish to batches"
+            confirmDisabled={!readyForBatches}
+            busy={publish.isPending}
+            onConfirm={() =>
+              publishPaper({ mode: 'groups', batches, classIds: [], excludedStudentIds: [] })
+            }
+            onCancel={() => setView(null)}
+          >
+            <p className="my-3 font-semibold wrap-anywhere">{batches.join(', ')}</p>
+            <ErrorNotice error={publish.error} title="Could Not Publish" />
+          </ConfirmDialog>
+        </div>
+      )}
+
+      {canPublish && isDraft && (
         <div className={rowEnd}>
           <button
             type="button"
@@ -499,7 +590,7 @@ function PublishPanel({ mockExam, goTo }) {
 
       <ConfirmDialog
         open={view === 'unpublish'}
-        title="Return to draft?"
+        title="Return to Draft?"
         description="The mock exam leaves the landing page and students will not see it until it is published again."
         confirmLabel="Unpublish"
         busy={unpublish.isPending}
@@ -547,7 +638,7 @@ function LandingPanel({ mockExam }) {
   if (!canLanding) {
     return (
       <section className={card}>
-        <h2 className={sectionTitle}>Landing page</h2>
+        <h2 className={sectionTitle}>Landing Page</h2>
         <p className={cn(muted, small)}>
           Only admins can feature mock exams on the public landing page.
           {mockExam.listedOnLanding
@@ -562,7 +653,7 @@ function LandingPanel({ mockExam }) {
     <section className={card} aria-labelledby="landing-heading">
       <h2 id="landing-heading" className={sectionTitle}>
         <LayoutTemplate size={18} aria-hidden="true" />
-        Landing page
+        Landing Page
       </h2>
       <p className={cn(muted, small)}>
         Feature this published mock exam on the public home page so visitors can find it.

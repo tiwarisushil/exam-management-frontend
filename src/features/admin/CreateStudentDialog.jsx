@@ -113,7 +113,7 @@ export function CreateStudentDialog({ open, onClose, onCreated }) {
   return (
     <FormDialog
       open={open}
-      title="Add a student"
+      title="Add a Student"
       size="wide"
       description="Email and password are needed for platform sign-in. Registration number and date of birth enable direct-link exams."
       submitLabel="Create student"

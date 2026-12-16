@@ -9,6 +9,8 @@ import {
   PanelLeftOpen,
   Search,
   GraduationCap,
+  Sparkles,
+  TrendingUp,
 } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { Link, matchPath, NavLink, Outlet, useLocation } from 'react-router';
@@ -31,26 +33,33 @@ const SECTIONS = [
     items: [{ to: '/exam', label: 'Home', icon: LayoutDashboard, end: true }],
   },
   {
-    title: 'Your work',
+    title: 'Your Work',
     items: [
-      { to: '/exam/exams', color: 'blue', label: 'My papers', icon: ClipboardList },
+      { to: '/exam/exams', color: 'blue', label: 'My Papers', icon: ClipboardList },
       {
         to: '/exam/catalog',
         color: 'violet',
-        label: 'Mock catalog',
+        label: 'Mock Catalog',
         icon: Search,
       },
       ...(isIndividual
         ? [
             {
+              to: '/exam/ai-mock',
+              color: 'peach',
+              label: 'AI Mock',
+              icon: Sparkles,
+            },
+            {
               to: '/exam/academic-profile',
               color: 'green',
-              label: 'Academic profile',
+              label: 'Academic Profile',
               icon: GraduationCap,
             },
           ]
         : []),
       { to: '/exam/results', color: 'amber', label: 'Results', icon: BarChart3 },
+      { to: '/exam/analytics', color: 'green', label: 'My Analytics', icon: TrendingUp },
       {
         to: '/exam/notifications',
         color: 'peach',
@@ -303,8 +312,8 @@ function StudentSidebar({ collapsed, onToggleCollapsed, mobileOpen, onCloseMobil
           type="button"
           className={cn(iconButton, collapsed && 'min-[861px]:size-10')}
           onClick={() => setConfirmLogout(true)}
-          aria-label="Sign out"
-          title="Sign out"
+          aria-label="Sign Out"
+          title="Sign Out"
         >
           <LogOut size={18} strokeWidth={1.75} />
         </button>
@@ -312,7 +321,7 @@ function StudentSidebar({ collapsed, onToggleCollapsed, mobileOpen, onCloseMobil
 
       <ConfirmDialog
         open={confirmLogout}
-        title="Sign out?"
+        title="Sign Out?"
         description="You can sign back in any time before or during an exam window."
         confirmLabel="Sign out"
         busy={loggingOut}

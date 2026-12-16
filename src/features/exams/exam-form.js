@@ -16,11 +16,12 @@ const paperSettings = Object.freeze({
 export const DEFAULT_SETTINGS = Object.freeze({ ...paperSettings, graceSeconds: 60 });
 export const MAX_EXAM_DURATION_MINUTES = 600;
 
-export function emptyMockExamForm() {
+export function emptyMockExamForm({ forTeacher = false } = {}) {
   return {
     title: '',
     description: '',
     subjectIds: [],
+    ...(forTeacher && { batches: [] }),
     subjectQuestionCounts: {},
     requireSubjectQuestionCounts: true,
     classIds: [],
@@ -69,7 +70,7 @@ export function examBoards(exam) {
   return exam.boardIds?.length ? exam.boardIds : exam.boardId ? [exam.boardId] : [];
 }
 
-export function examFormFromExam(exam, { scheduled = true } = {}) {
+export function examFormFromExam(exam, { scheduled = true, forTeacher = false } = {}) {
   const settings = { ...DEFAULT_SETTINGS, ...exam.settings };
   if (!scheduled) delete settings.graceSeconds;
   return {
@@ -77,6 +78,7 @@ export function examFormFromExam(exam, { scheduled = true } = {}) {
     accessMode: exam.accessMode ?? 'platform',
     description: sanitizeRichText(exam.description).html,
     subjectIds: exam.subjectIds.map((subject) => subject.id ?? subject),
+    ...(!scheduled && forTeacher && { batches: exam.organisationAudience?.batches ?? [] }),
     subjectQuestionCounts: Object.fromEntries(
       (exam.subjectQuestionTargets ?? []).map(({ subjectId, count }) => [subjectId, String(count)]),
     ),
@@ -101,6 +103,8 @@ export function validateExamForm(form, { now = new Date(), requireFuture = true 
 
   if (form.title.trim().length < 3) errors.title = 'Use at least 3 characters';
   if (form.subjectIds.length === 0) errors.subjectIds = 'Pick at least one subject';
+  if (form.batches?.length === 0) errors.batches = 'Select at least one assigned batch';
+  if (form.batches?.length > 100) errors.batches = 'Select up to 100 batches';
   if (hasSubjectQuestionCounts(form)) {
     let total = 0;
     for (const id of form.subjectIds) {
@@ -148,6 +152,13 @@ function hasSubjectQuestionCounts(form) {
   );
 }
 
+export function subjectQuestionTotal(form) {
+  const counts = form.subjectIds.map((id) => Number(form.subjectQuestionCounts[id]));
+  if (!counts.length || counts.some((count) => !Number.isInteger(count) || count < 1))
+    return undefined;
+  return counts.reduce((sum, count) => sum + count, 0);
+}
+
 export function examPayloadFromForm(form) {
   const instructions = sanitizeRichText(form.description);
   const scheduled = 'scheduleStart' in form;
@@ -156,6 +167,7 @@ export function examPayloadFromForm(form) {
     title: form.title.trim(),
     description: instructions.text ? instructions.html : '',
     subjectIds: form.subjectIds,
+    ...(!scheduled && form.batches && { batches: form.batches }),
     ...(hasSubjectQuestionCounts(form) && {
       subjectQuestionTargets: form.subjectIds.map((subjectId) => ({
         subjectId,
@@ -177,14 +189,20 @@ export function examPayloadFromForm(form) {
           marksPerQuestion: Number(form.marksPerQuestion ?? 1),
           negativeMarksPerQuestion: Number(form.negativeMarksPerQuestion ?? 0),
         }
-      : {
+      : {}),
+    ...(form.markingScheme !== 'paper' || form.markingSections
+      ? {
           sections: (form.markingSections ?? [newSection(0)]).map((section) => ({
             title: section.title,
-            marksPerQuestion: Number(section.marksPerQuestion ?? 1),
-            negativeMarksPerQuestion: Number(section.negativeMarksPerQuestion ?? 0),
+            questionLimit: toNumber(section.questionLimit),
+            ...(form.markingScheme !== 'paper' && {
+              marksPerQuestion: Number(section.marksPerQuestion ?? 1),
+              negativeMarksPerQuestion: Number(section.negativeMarksPerQuestion ?? 0),
+            }),
             questions: [],
           })),
-        }),
+        }
+      : {}),
   };
 }
 
@@ -202,6 +220,7 @@ export function paperStateFromExam(exam) {
       id: section.id,
       title: section.title,
       instructions: section.instructions ?? '',
+      questionLimit: section.questionLimit == null ? '' : String(section.questionLimit),
       marksPerQuestion: String(section.marksPerQuestion ?? 1),
       negativeMarksPerQuestion: String(section.negativeMarksPerQuestion ?? 0),
       questions: section.questions.map((entry) => ({
@@ -223,10 +242,52 @@ export function newSection(index) {
     uid: uid(),
     title: `Section ${String.fromCharCode(65 + index)}`,
     instructions: '',
+    questionLimit: '',
     marksPerQuestion: '1',
     negativeMarksPerQuestion: '0',
     questions: [],
   };
+}
+
+export const MAX_SECTION_QUESTIONS = 500;
+
+export function sectionSlotsLeft(section) {
+  const limit = toNumber(section.questionLimit);
+  if (!Number.isInteger(limit) || limit < 1 || limit > MAX_SECTION_QUESTIONS) return 0;
+  return Math.max(0, limit - section.questions.length);
+}
+
+export function allocateSectionSlots(sections, count) {
+  const slots = sections.map(sectionSlotsLeft);
+  const total = slots.reduce((sum, available) => sum + available, 0);
+  if (!Number.isInteger(count) || count < 1 || count > total) return null;
+
+  // Round down each proportional share, then award leftover slots by largest remainder.
+  // Equal remainders follow the order of sections on the paper.
+  const allocation = slots.map((available) => Math.floor((count * available) / total));
+  const remaining = count - allocation.reduce((sum, assigned) => sum + assigned, 0);
+  const ranked = slots
+    .map((available, index) => ({ index, remainder: (count * available) % total }))
+    .sort((a, b) => b.remainder - a.remainder || a.index - b.index);
+  for (const { index } of ranked.slice(0, remaining)) allocation[index] += 1;
+  return allocation;
+}
+
+export function replaceSectionQuestions(entries, questions) {
+  const replacements = new Map();
+  for (const question of questions) {
+    const subjectId = refId(question.subjectId);
+    if (!replacements.has(subjectId)) replacements.set(subjectId, []);
+    replacements.get(subjectId).push(question);
+  }
+
+  return entries.map((entry) => {
+    if (entry.source === 'global') return entry;
+    const question = replacements.get(refId(entry.question?.subjectId))?.shift();
+    return question
+      ? { ...entry, questionId: question.id, source: question.source, question }
+      : entry;
+  });
 }
 
 const toNumber = (value) =>
@@ -293,7 +354,14 @@ export function sectionTotal(state, section) {
 }
 
 /** Field errors keyed like the server's: sections.N.marksPerQuestion, sections.N.questions.M.marks. */
-export function validatePaper(state) {
+export function sectionLimitTotal(sections) {
+  return sections.reduce((sum, section) => {
+    const limit = toNumber(section.questionLimit);
+    return Number.isInteger(limit) && limit > 0 ? sum + limit : sum;
+  }, 0);
+}
+
+export function validatePaper(state, subjectTotal) {
   const errors = {};
   const check = (field, raw, { required, max }) => {
     if (raw === '' || raw === undefined) {
@@ -314,6 +382,16 @@ export function validatePaper(state) {
   }
   state.sections.forEach((section, s) => {
     if (!section.title.trim()) errors[`sections.${s}.title`] = 'Name the section';
+    const limit = toNumber(section.questionLimit);
+    if (limit == null) {
+      errors[`sections.${s}.questionLimit`] = 'Enter a question limit';
+    } else if (!Number.isInteger(limit) || limit < 1 || limit > MAX_SECTION_QUESTIONS) {
+      errors[`sections.${s}.questionLimit`] =
+        `Enter a whole number from 1 to ${MAX_SECTION_QUESTIONS}`;
+    } else if (section.questions.length > limit) {
+      errors[`sections.${s}.questionLimit`] =
+        `This section already has ${section.questions.length} questions`;
+    }
     if (state.markingScheme === 'section') {
       check(`sections.${s}.marksPerQuestion`, section.marksPerQuestion, { required: true });
       check(`sections.${s}.negativeMarksPerQuestion`, section.negativeMarksPerQuestion, {
@@ -329,6 +407,9 @@ export function validatePaper(state) {
       });
     }
   });
+  if (subjectTotal != null && sectionLimitTotal(state.sections) > subjectTotal) {
+    errors.sectionQuestionLimits = `Section limits must total at most ${subjectTotal} questions.`;
+  }
 
   return errors;
 }
@@ -347,6 +428,7 @@ export function paperPayload(state) {
     sections: state.sections.map((section) => ({
       ...(section.id ? { id: section.id } : {}),
       title: section.title.trim(),
+      questionLimit: toNumber(section.questionLimit),
       ...(section.instructions.trim() ? { instructions: section.instructions.trim() } : {}),
       ...(bySection
         ? {

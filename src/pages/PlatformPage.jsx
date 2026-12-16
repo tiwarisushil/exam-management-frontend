@@ -23,12 +23,17 @@ import {
 import { PlatformSidebar } from '../layout/PlatformSidebar.jsx';
 import { WorkspaceShell } from '../layout/WorkspaceShell.jsx';
 
-import { platformApi as api } from '../api/client.js';
+import { decodeTokenClaims, platformApi as api } from '../api/client.js';
+import { MockGenerationMonitor } from '../features/mock-exams/MockGenerationMonitor.jsx';
+import { OrganisationAiUsageHistory } from '../features/questions/OrganisationAiUsageHistory.jsx';
+import { QuestionGenerationQuota } from '../features/questions/QuestionGenerationQuota.jsx';
+import { useQuestionGeneration } from '../features/questions/useQuestionGeneration.js';
 import {
   button,
   cn,
   dialogWide,
   iconButton,
+  linkQuiet,
   notice,
   page,
   pageHead,
@@ -151,6 +156,10 @@ export function PlatformPage() {
   const section = PLATFORM_NAVIGATION.find(({ to }) => matchPath(to, location.pathname));
   const organisationAnalyticsId = matchPath('/organisations/:id', location.pathname)?.params.id;
   const [signedIn, setSignedIn] = useState(false);
+  const platformAuthorId = signedIn ? decodeTokenClaims(api.getAccessToken()).sub : null;
+  const mockGeneration = useQuestionGeneration(platformAuthorId, Boolean(platformAuthorId), {
+    mockExam: true,
+  });
   const [message, setMessage] = useState('');
   const [error, setError] = useState('');
   const [usage, setUsage] = useState(null);
@@ -169,6 +178,7 @@ export function PlatformPage() {
         query: { page: directoryPage, limit: pageSize, search: query || undefined, ...dates },
       }),
     enabled: signedIn && section?.to === '/organisations' && !params.get('analytics'),
+    refetchInterval: 30_000,
   });
 
   const load = useCallback(async () => {
@@ -273,6 +283,9 @@ export function PlatformPage() {
     breadcrumbArea: 'platform',
     storageKey: 'ems.platform-sidebar.collapsed',
     renderSidebar: (props) => <PlatformSidebar {...props} busy={busy} onSignOut={signOut} />,
+    floatingContent: platformAuthorId && (
+      <MockGenerationMonitor key={platformAuthorId} generation={mockGeneration} />
+    ),
   };
 
   if (matchPath(PLATFORM_ORGANISATION_CREATE_PATH, location.pathname)) {
@@ -281,7 +294,7 @@ export function PlatformPage() {
         <div className={page}>
           <header className={pageHead}>
             <div>
-              <h1 className={pageTitle}>Create organisation</h1>
+              <h1 className={pageTitle}>Create Organisation</h1>
               <p className={pageSubtitle}>
                 Set up the organisation’s sign-in page, first administrator, and subscription.
               </p>
@@ -300,6 +313,7 @@ export function PlatformPage() {
                   logoUrl: '',
                   themeColor,
                   tagline,
+                  monthlyAiQuestionLimit: Number(fields.monthlyAiQuestionLimit),
                   ...subscriptionFields(
                     plans.find((plan) => plan._id === fields.planId),
                     fields,
@@ -315,7 +329,7 @@ export function PlatformPage() {
             />
           ) : (
             <FullPageState
-              title="A subscription plan is required"
+              title="A Subscription Plan Is Required"
               action={
                 <Link to="/plans" className={button('primary')}>
                   Open subscription plans
@@ -341,7 +355,7 @@ export function PlatformPage() {
     const days = params.get('days') === '30' ? 30 : 90;
     return (
       <WorkspaceShell {...shellProps}>
-        <Suspense fallback={<FullPageState loading title="Loading mock results" />}>
+        <Suspense fallback={<FullPageState loading title="Loading Mock Results" />}>
           <PlatformMockResults
             key={mockResults.params.id + ':' + days}
             id={mockResults.params.id}
@@ -354,8 +368,8 @@ export function PlatformPage() {
   if (showLearning) {
     return (
       <WorkspaceShell {...shellProps}>
-        <Suspense fallback={<FullPageState loading title="Loading platform workspace" />}>
-          <PlatformLearningRoutes />
+        <Suspense fallback={<FullPageState loading title="Loading Platform Workspace" />}>
+          <PlatformLearningRoutes mockGeneration={mockGeneration} />
         </Suspense>
       </WorkspaceShell>
     );
@@ -380,7 +394,7 @@ export function PlatformPage() {
     return (
       <WorkspaceShell {...shellProps}>
         <div className={page}>
-          <Suspense fallback={<FullPageState loading title="Loading organisation analytics" />}>
+          <Suspense fallback={<FullPageState loading title="Loading Organisation Analytics" />}>
             <PlatformEntityAnalytics view="organisations" id={organisationAnalyticsId} />
           </Suspense>
         </div>
@@ -392,7 +406,7 @@ export function PlatformPage() {
     return (
       <WorkspaceShell {...shellProps}>
         <FullPageState
-          title="Page not found"
+          title="Page Not Found"
           action={
             <Link to="/" className={button('secondary')}>
               Go to overview
@@ -426,7 +440,7 @@ export function PlatformPage() {
         </header>
 
         {section.to === '/' && (
-          <Suspense fallback={<FullPageState loading title="Loading analytics" />}>
+          <Suspense fallback={<FullPageState loading title="Loading Analytics" />}>
             <PlatformOverview />
           </Suspense>
         )}
@@ -492,7 +506,7 @@ export function PlatformPage() {
                 role="region"
                 aria-label="Organisations table"
               >
-                <table className={cn(table, 'min-w-[46rem]! [&_td]:px-6 [&_th]:px-6')}>
+                <table className={cn(table, 'min-w-[60rem]! [&_td]:px-6 [&_th]:px-6')}>
                   <thead>
                     <tr>
                       <th scope="col" className="min-w-48">
@@ -502,6 +516,9 @@ export function PlatformPage() {
                         Plan
                       </th>
                       <th scope="col">Status</th>
+                      <th scope="col" className="min-w-52">
+                        Monthly AI questions
+                      </th>
                       <th scope="col">Joined</th>
                       <th scope="col">Actions</th>
                     </tr>
@@ -548,6 +565,17 @@ export function PlatformPage() {
                             >
                               {org.enabled === false ? 'Disabled' : expired ? 'Expired' : 'Enabled'}
                             </span>
+                          </td>
+                          <td>
+                            <QuestionGenerationQuota quota={org.aiQuestionQuota} />
+                            <button
+                              type="button"
+                              className={cn(linkQuiet, 'mt-2 text-xs')}
+                              aria-label={`AI usage history for ${org.name}`}
+                              onClick={() => openPanel('ai-history', org)}
+                            >
+                              View AI usage history
+                            </button>
                           </td>
                           <td className="whitespace-nowrap text-text-muted">
                             {org.createdAt ? (
@@ -610,20 +638,20 @@ export function PlatformPage() {
           </section>
         )}
         {section.to === '/plans' && (
-          <nav className="flex flex-wrap gap-2" aria-label="Plan audience">
+          <nav className="flex flex-wrap gap-2" aria-label="Plan Audience">
             <Link
               to="/plans"
               aria-current={!showIndividualPlans ? 'page' : undefined}
               className={button(showIndividualPlans ? 'secondary' : 'primary')}
             >
-              Organisation plans
+              Organisation Plans
             </Link>
             <Link
               to="/plans?audience=individual"
               aria-current={showIndividualPlans ? 'page' : undefined}
               className={button(showIndividualPlans ? 'primary' : 'secondary')}
             >
-              Individual plans
+              Individual Plans
             </Link>
           </nav>
         )}
@@ -635,7 +663,7 @@ export function PlatformPage() {
           >
             <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border p-5">
               <h2 id="organisation-plans-title" className="text-base font-semibold">
-                Organisation plans
+                Organisation Plans
               </h2>
               <button
                 type="button"
@@ -690,7 +718,7 @@ export function PlatformPage() {
       {panel?.kind === 'plan' && (
         <Dialog
           key="plan-editor"
-          title={selected ? 'Edit ' + selected.name : 'Create organisation plan'}
+          title={selected ? 'Edit ' + selected.name : 'Create Organisation Plan'}
           description="Existing organisations keep their saved terms until you assign the plan again."
           busy={busy}
           onClose={closePanel}
@@ -737,6 +765,10 @@ export function PlatformPage() {
                 themeColor,
                 tagline,
                 enabled: enabled === 'on',
+                monthlyAiQuestionLimit:
+                  fields.monthlyAiQuestionLimit === ''
+                    ? null
+                    : Number(fields.monthlyAiQuestionLimit),
                 ...subscriptionFields(
                   plans.find((plan) => plan._id === planId),
                   fields,
@@ -749,9 +781,16 @@ export function PlatformPage() {
           />
         </Dialog>
       )}
+      {panel?.kind === 'ai-history' && (
+        <OrganisationAiUsageHistory
+          key={selected.slug}
+          organisation={selected}
+          onClose={closePanel}
+        />
+      )}
       {panel?.kind === 'billing' && (
         <Dialog
-          title={selected.name + ' billing'}
+          title={selected.name + ' Billing'}
           description="View usage and the estimated total for a UTC billing month."
           busy={busy}
           onClose={closePanel}

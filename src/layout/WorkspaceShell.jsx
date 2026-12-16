@@ -16,6 +16,7 @@ export function WorkspaceShell({
   workspace = BRAND.workspace,
   breadcrumbArea,
   breadcrumbHome,
+  floatingContent,
 }) {
   const location = useLocation();
   const [collapsed, setCollapsed] = useState(() => localStorage.getItem(storageKey) === '1');
@@ -81,6 +82,7 @@ export function WorkspaceShell({
         )}
         {children}
       </main>
+      {floatingContent}
     </div>
   );
 }

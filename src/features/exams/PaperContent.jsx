@@ -58,27 +58,21 @@ function PaperQuestion({ entry, number }) {
 
 export function PaperContent({ exam }) {
   let number = 0;
+  const header = exam.printHeader ?? {
+    title: exam.title,
+    time: `${exam.durationMinutes} minutes`,
+    maxMarks: String(exam.totalMarks),
+  };
   return (
     <main>
       <header className="block">
-        <div className="paper-label">Question paper</div>
-        <h1>{exam.title}</h1>
+        <h1>{header.title}</h1>
+        {header.subtitle && <div className="subtitle">{header.subtitle}</div>}
         <div className="specifications">
-          <span>
-            <b>Time allowed:</b> {exam.durationMinutes} minutes
-          </span>
-          <span>
-            <b>Maximum marks:</b> {exam.totalMarks}
-          </span>
+          <span>Time : {header.time}</span>
+          <span>Max. Marks : {header.maxMarks}</span>
         </div>
-        <div className="candidate">
-          <div>
-            Name <span />
-          </div>
-          <div>
-            Roll No. <span />
-          </div>
-        </div>
+        {header.note && <RichText className="note" html={header.note} />}
         {exam.description?.trim() && (
           <>
             <h3>Instructions</h3>
