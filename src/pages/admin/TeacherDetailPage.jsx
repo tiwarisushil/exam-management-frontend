@@ -181,7 +181,7 @@ function TeacherDetail({ account }) {
         setNewPassword(password);
       } else if (confirm === 'delete') {
         await remove.mutateAsync(account.id);
-        toast.success('Account moved to the recycle bin', 'You can restore it from there.');
+        toast.success('Account permanently deleted');
         navigate('/admin/teachers');
       }
     } catch (error) {
@@ -229,8 +229,8 @@ function TeacherDetail({ account }) {
       delete: {
         title: `Delete ${account.fullName}?`,
         description:
-          'They are signed out and the account moves to the recycle bin. Their questions and exams stay where they are, and restoring the account brings it all back. To only block their login, disable the account instead.',
-        label: 'Move to recycle bin',
+          'This permanently deletes the account and transfers their questions and exams to you. This cannot be undone. To only block their login, disable the account instead.',
+        label: 'Delete permanently',
         danger: true,
       },
     }[confirm] ?? {};
@@ -413,7 +413,7 @@ function TeacherDetail({ account }) {
           )}
           <ActionRow
             title="Delete Account"
-            detail="Signs them out and moves the account to the recycle bin. You can restore it."
+            detail="Permanently deletes the account and transfers their work to you."
             label="Delete"
             icon={Trash2}
             danger

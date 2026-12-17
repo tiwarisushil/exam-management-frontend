@@ -157,7 +157,7 @@ function AccountDetail({ account, listPath, role }) {
         setNewPassword(password);
       } else if (confirm === 'delete') {
         await remove.mutateAsync(account.id);
-        toast.success('Account moved to the recycle bin');
+        toast.success('Account permanently deleted');
         navigate(listPath);
       }
     } catch (error) {
@@ -190,8 +190,8 @@ function AccountDetail({ account, listPath, role }) {
       delete: {
         title: `Delete ${account.fullName}?`,
         description:
-          'They are signed out and the account moves to the recycle bin. You can restore it later.',
-        label: 'Move to recycle bin',
+          'This signs them out and permanently deletes their account. This cannot be undone.',
+        label: 'Delete permanently',
         danger: true,
       },
     }[confirm] ?? {};
@@ -391,7 +391,7 @@ function AccountDetail({ account, listPath, role }) {
           )}
           <ActionRow
             title="Delete Account"
-            detail="Signs them out and moves the account to the recycle bin."
+            detail="Signs them out and permanently deletes the account."
             label="Delete"
             icon={Trash2}
             danger
@@ -400,7 +400,7 @@ function AccountDetail({ account, listPath, role }) {
         </div>
         {role === 'student' && (
           <p className={cn(fieldHint, 'mt-2')}>
-            Students with exam attempts or results cannot be purged from the recycle bin.
+            Students with exam attempts or results cannot be deleted.
           </p>
         )}
       </section>

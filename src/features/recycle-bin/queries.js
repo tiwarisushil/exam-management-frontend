@@ -14,7 +14,6 @@ export const BIN_TABS = [
   { type: 'question', label: 'Questions' },
   { type: 'exam', label: 'Exams' },
   { type: 'mock_exam', label: 'Mock Exams' },
-  { type: 'user', label: 'Users' },
   ...(isPlatform ? [{ type: 'organisation', label: 'Organisations' }] : []),
   { type: 'subject', label: 'Subjects' },
   { type: 'board', label: 'Boards' },

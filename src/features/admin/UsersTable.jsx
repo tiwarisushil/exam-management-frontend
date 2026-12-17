@@ -43,7 +43,7 @@ export function UsersTable({
   async function confirmDelete() {
     try {
       await remove.mutateAsync(deleting.id);
-      toast.success(`${deleting.fullName} moved to the recycle bin`);
+      toast.success(`${deleting.fullName} permanently deleted`);
     } catch (error) {
       toast.error('Could not delete the account', error.message);
     } finally {
@@ -161,7 +161,7 @@ export function UsersTable({
                   type="button"
                   className={cn(iconButton, mobileCards && 'max-md:size-11')}
                   aria-label={`Delete ${row.fullName}`}
-                  title="Move to recycle bin"
+                  title="Delete permanently"
                   onClick={() => setDeleting(row)}
                 >
                   <Trash2 size={16} />
@@ -174,13 +174,13 @@ export function UsersTable({
 
       <ConfirmDialog
         open={Boolean(deleting)}
-        title="Move to Recycle Bin?"
+        title="Permanently delete account?"
         description={
           deleting
-            ? `${deleting.fullName} will be signed out and hidden from lists. You can restore the account later.`
+            ? `${deleting.fullName} will be signed out and their account permanently deleted. This cannot be undone.`
             : ''
         }
-        confirmLabel="Move to bin"
+        confirmLabel="Delete permanently"
         tone="danger"
         busy={remove.isPending}
         onConfirm={confirmDelete}

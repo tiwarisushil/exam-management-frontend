@@ -44,7 +44,7 @@ export function TeacherMetricsTable({ rows, compact = false }) {
   async function confirmDelete() {
     try {
       await remove.mutateAsync(deleting.id);
-      toast.success(`${deleting.fullName} moved to the recycle bin`);
+      toast.success(`${deleting.fullName} permanently deleted`);
     } catch (error) {
       toast.error('Could not delete the teacher', error.message);
     } finally {
@@ -190,7 +190,7 @@ export function TeacherMetricsTable({ rows, compact = false }) {
                     }}
                     onKeyDown={(event) => event.stopPropagation()}
                     aria-label={`Delete ${row.fullName}`}
-                    title="Move to recycle bin"
+                    title="Delete permanently"
                   >
                     <Trash2 size={16} />
                   </button>
@@ -205,8 +205,8 @@ export function TeacherMetricsTable({ rows, compact = false }) {
       <ConfirmDialog
         open={deleting !== null}
         title={`Delete ${deleting?.fullName ?? 'Teacher'}?`}
-        description="They are signed out and the account moves to the recycle bin. Their questions and exams stay where they are, and restoring the account brings it all back."
-        confirmLabel="Move to recycle bin"
+        description="This permanently deletes the account and transfers their questions and exams to you. This cannot be undone."
+        confirmLabel="Delete permanently"
         tone="danger"
         busy={remove.isPending}
         onConfirm={confirmDelete}

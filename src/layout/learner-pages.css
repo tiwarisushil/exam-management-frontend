@@ -450,10 +450,6 @@
   background: #122e5b;
   color: white;
 }
-.ls-bundle-title h1 { margin: 6px 0 9px; line-height: 1.2; }
-.ls-bundle-title p { color: #455d81; font-size: 14px; }
-.ls-bundle-page .ls-detail { gap: 20px; }
-.ls-bundle-page .ls-detail > section:first-child { gap: 13px; overflow-wrap: anywhere; }
 .ls-test-toolbar, .ls-test-meta {
   display: flex;
   flex-wrap: wrap;
@@ -662,114 +658,100 @@
   .individual-app .live-exam__instructions button { align-self: end; }
 }
 
-/* The bundle workspace fills the space below the actual (one or two row) topbar. */
-.learner-site:has(main > .ls-bundle-page) {
-  display: grid;
-  grid-template-rows: auto minmax(0, 1fr);
-  height: 100dvh;
-  min-height: 0;
-}
-.learner-site:has(main > .ls-bundle-page) .ls-wrap {
-  min-height: 0;
-}
+/* Bundle details and tests share the page scroll. */
 .learner-site main > .ls-bundle-page {
-  height: 100%;
-  gap: 12px;
-  padding-block: 16px max(16px, env(safe-area-inset-bottom));
+  max-width: 1320px;
+  margin-inline: auto;
+  gap: 16px;
+  padding-top: 18px;
 }
-.learner-site main > .ls-bundle-page > .ls-bundle-title {
-  padding-block: 14px;
+.ls-bundle-page > .ls-link {
+  display: inline-flex;
+  align-items: center;
+  align-self: flex-start;
+  gap: 7px;
+  font-weight: 650;
 }
 .ls-bundle-page .ls-detail {
-  flex: 1;
-  min-height: 0;
-  grid-template-rows: minmax(0, 1fr);
-  grid-template-columns: minmax(280px, 32%) minmax(0, 1fr);
+  grid-template-columns: minmax(320px, 36%) minmax(0, 1fr);
+  gap: clamp(16px, 2vw, 28px);
 }
-.ls-bundle-info {
-  min-height: 0;
-  max-height: 100%;
-  overflow: auto;
+.learner-site .ls-bundle-page .ls-detail > .ls-bundle-info {
+  --inset: clamp(16px, 1.6vw, 24px);
+  min-width: 0;
+  padding: 0;
+  background: white;
+  border: 1px solid var(--ls-line);
+  box-shadow: 0 8px 28px #173b780a;
 }
 .ls-bundle-summary {
-  display: flex;
-  flex-direction: column;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 12px;
+  padding: var(--inset);
 }
-.ls-bundle-info > :not(.ls-bundle-summary),
-.ls-bundle-summary > :not(img) { flex-shrink: 0; }
-.ls-bundle-summary img {
-  min-height: 0;
-  max-height: min(26dvh, 320px);
+.learner-site main .ls-bundle-summary img {
+  width: calc(100% + 2 * var(--inset));
+  max-width: none;
+  margin: calc(-1 * var(--inset)) calc(-1 * var(--inset)) 4px;
   background: #f3f6fc;
 }
-.ls-info-toggle { display: none; }
-.ls-test-panel {
-  align-self: stretch;
-  display: grid;
-  grid-template-rows: auto minmax(0, 1fr);
-  min-width: 0;
-  min-height: 0;
+.learner-site main .ls-bundle-summary h1 {
+  font-size: clamp(21px, 2vw, 27px);
+  font-weight: 750;
+  letter-spacing: -.035em;
+  line-height: 1.22;
+  color: #102750;
 }
-.ls-test-list {
-  min-height: 0;
-  overflow-y: auto;
-  overscroll-behavior-y: contain;
-  scroll-padding-block: 4px;
+.ls-bundle-benefits, .ls-bundle-benefits span, .ls-bundle-checkout {
+  display: flex;
+  align-items: center;
 }
-.ls-test-list:focus-visible {
-  outline: 3px solid #83aaff;
-  outline-offset: -3px;
+.ls-bundle-benefits {
+  flex-wrap: wrap;
+  gap: 6px 16px;
+  color: #41577b;
+  font-size: 13px;
+  font-weight: 550;
 }
-.learner-site main .ls-test-list :is(a, button) { scroll-margin-block-start: 0; }
-@media (max-height: 850px), (max-width: 1120px) {
-  .learner-site main > .ls-bundle-page { gap: 8px; padding-block: 10px; }
-  .learner-site main > .ls-bundle-page > .ls-bundle-title { padding: 10px 16px; }
-  .ls-bundle-title .ls-eyebrow { display: none; }
-  .learner-site main .ls-bundle-title h1 { font-size: clamp(20px, 2vw, 28px); margin: 0; }
-  .learner-site main .ls-bundle-title h1 + p { margin-top: 4px; }
-  .ls-bundle-page .ls-detail > .ls-bundle-info { padding: 12px; gap: 8px; }
-  .ls-bundle-summary { gap: 8px; }
-  .ls-bundle-summary img { max-height: 21dvh; }
+.ls-bundle-benefits span { gap: 5px; }
+.ls-bundle-benefits svg { color: var(--ls-blue); }
+.ls-bundle-checkout {
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+  padding: 14px var(--inset);
+  border-top: 1px solid var(--ls-line);
+  background: #f8faff;
 }
-@media (max-width: 799px), (max-height: 620px) {
-  .ls-bundle-page .ls-detail {
-    grid-template-columns: minmax(0, 1fr);
-    grid-template-rows: auto minmax(0, 1fr);
-    gap: 8px;
-  }
-  .learner-site .ls-bundle-page .ls-detail > .ls-bundle-info {
-    display: flex;
-    flex-flow: row wrap;
-    align-items: center;
-    padding: 6px 10px;
-    gap: 6px;
-    border-top-width: 1px;
-    max-height: 35dvh;
-  }
-  .ls-info-toggle {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 8px;
-    min-height: 44px;
-    color: #1749b7;
-    font-weight: 700;
-    flex: 1 1 auto;
-  }
-  .ls-bundle-info > .ls-action { flex: 1 1 auto; padding: 8px; }
-  .ls-bundle-summary { order: 2; width: 100%; padding-block: 6px; }
-  .ls-bundle-summary[data-expanded='false'] { display: none; }
-  .ls-bundle-summary img { width: auto; align-self: center; }
-  .learner-site .ls-bundle-page .ls-test-toolbar { padding: 6px 10px; gap: 6px; }
+.ls-bundle-checkout span {
+  display: block;
+  font-size: 12px;
+  color: #51637f;
+  font-weight: 600;
+}
+.ls-bundle-page .ls-bundle-checkout strong {
+  display: block;
+  font-size: 25px;
+  line-height: 1.2;
+  letter-spacing: -.03em;
+}
+.ls-bundle-checkout .ls-action {
+  gap: 10px;
+  min-height: 46px;
+  flex: 1 1 145px;
+  max-width: 220px;
+}
+.ls-bundle-page :is(h1, h3) { text-wrap: balance; }
+.ls-test-panel { min-width: 0; }
+.ls-test-toolbar h2 span {
+  margin-left: 4px;
+  font-size: .85em;
+  color: #bad0fa;
+}
+.ls-bundle-page .ls-test-list > li { scroll-margin-top: 140px; }
+@media (max-width: 799px) {
+  .learner-site main > .ls-bundle-page { max-width: 580px; gap: 12px; padding-top: 12px; }
+  .ls-bundle-page .ls-detail { grid-template-columns: minmax(0, 1fr); }
   .learner-site .ls-bundle-page .ls-test-toolbar button { width: auto; }
-  .learner-site .ls-bundle-page .ls-test-toolbar h2 { font-size: 15px; }
-}
-@media (max-height: 620px) and (max-width: 1120px) {
-  .learner-site:has(main > .ls-bundle-page) .ls-nav { display: none; }
-}
-@media (max-height: 620px) {
-  .ls-bundle-title p { display: none; }
-  .learner-site:has(main > .ls-bundle-page) .ls-head .ls-wrap { min-height: 0; padding-block: 2px; }
-  .ls-bundle-page .ls-detail:has(.ls-info-toggle[aria-expanded='true']) .ls-bundle-info { max-height: 45dvh; }
 }

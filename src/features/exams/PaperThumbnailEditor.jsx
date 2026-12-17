@@ -40,7 +40,7 @@ export function PaperThumbnailEditor({
           <Field
             optional={optional}
             label={paper.thumbnailUrl ? 'Replace thumbnail' : 'Thumbnail image'}
-            hint="For the best fit, upload a 3:2 landscape image (such as 1200 × 800 px). Other ratios are cropped to fill the frame. PNG, JPEG, WebP or GIF, up to 5 MB."
+            hint="A 3:2 landscape image (such as 1200 × 800 px) fills the frame. Other ratios leave space above and below or on the sides. PNG, JPEG, WebP or GIF, up to 5 MB."
             error={selection.error && <span role="alert">{selection.error}</span>}
           >
             {(props) => (

@@ -18,7 +18,7 @@ export function PaperThumbnail({ url, className }) {
         <img
           src={url}
           alt=""
-          className="absolute inset-0 size-full object-cover"
+          className="absolute inset-0 size-full object-contain"
           loading="lazy"
           onError={() => setFailedUrl(url)}
         />

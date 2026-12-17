@@ -249,9 +249,9 @@ export function useDeleteUser() {
       ['users', 'list'],
       ['subjects', 'catalog'],
       ['batches'],
-      ['exams', 'batches'],
+      ['exams'],
+      ['mock-exams'],
       questionKeys.all,
-      binKeys.all,
     ],
   );
 }

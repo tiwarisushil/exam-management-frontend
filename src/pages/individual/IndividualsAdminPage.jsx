@@ -92,7 +92,7 @@ export function IndividualsAdminPage() {
         setCurrentPage(currentPage - 1);
       }
       await client.invalidateQueries();
-      toast.success('Individual moved to the Recycle Bin');
+      toast.success('Individual account permanently deleted');
     },
   });
 
@@ -322,10 +322,10 @@ export function IndividualsAdminPage() {
         title="Delete individual?"
         description={
           selected &&
-          `This will sign out ${selected.fullName} (${selected.email}) and move their account to the Recycle Bin. You can restore it later.`
+          `This will sign out ${selected.fullName} (${selected.email}) and permanently delete their account. This cannot be undone.`
         }
         tone="danger"
-        confirmLabel="Delete"
+        confirmLabel="Delete permanently"
         busy={remove.isPending}
         onCancel={() => setSelected(null)}
         onConfirm={() => remove.mutate(selected._id)}

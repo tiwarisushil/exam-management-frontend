@@ -1,3 +1,4 @@
+import { ArrowLeft, ArrowRight, Infinity as Lifetime, RotateCcw } from 'lucide-react';
 import { TestAccess, IncludedTests } from './TestAccess.jsx';
 import { bundleAction } from './login-action.js';
 import { useLoginAction } from './useLoginAction.js';
@@ -92,14 +93,18 @@ export function BundleSummary({ bundle, detail = false }) {
   return (
     <>
       {bundle.thumbnailUrl && (
-        <img className="aspect-video w-full object-cover" alt="" src={bundle.thumbnailUrl} />
+        <img
+          className="aspect-video w-full bg-surface-muted object-contain"
+          alt=""
+          src={bundle.thumbnailUrl}
+        />
       )}
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <h2 className={cardTitle}>
-          {detail ? (bundle.purchase ? 'Your bundle' : 'Bundle price') : bundle.name}
-        </h2>
-        <strong>{money(bundle.amountMinor)}</strong>
-      </div>
+      {!detail && (
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <h2 className={cardTitle}>{bundle.name}</h2>
+          <strong>{money(bundle.amountMinor)}</strong>
+        </div>
+      )}
       {bundle.categories?.length > 0 && (
         <div className="flex flex-wrap gap-2">
           {bundle.categories.map((c) => (
@@ -109,7 +114,22 @@ export function BundleSummary({ bundle, detail = false }) {
           ))}
         </div>
       )}
-      <p className="whitespace-pre-wrap text-sm text-text-muted">{bundle.description}</p>
+      {detail && (
+        <>
+          <h1 id="bundle-title">{bundle.name}</h1>
+          <div className="ls-bundle-benefits">
+            <span>
+              <Lifetime size={17} aria-hidden="true" /> Lifetime access
+            </span>
+            <span>
+              <RotateCcw size={14} aria-hidden="true" /> Unlimited retakes
+            </span>
+          </div>
+        </>
+      )}
+      {bundle.description && (
+        <p className="whitespace-pre-wrap text-sm text-text-muted">{bundle.description}</p>
+      )}
       {!detail && (
         <p className="text-sm">
           {bundle.tests.length} tests · Lifetime access · Unlimited paid retakes
@@ -291,7 +311,6 @@ export function BundleDetail() {
   const [params] = useSearchParams();
   const [notice, setNotice] = useState(null);
   const chosen = params.get('test');
-  const [showInfo, setShowInfo] = useState(false);
   const [trialOnly, setTrialOnly] = useState(false);
   const query = useBundles('/' + id);
   const b = query.data;
@@ -332,56 +351,51 @@ export function BundleDetail() {
   return (
     <div className={page + ' ls-bundle-page'}>
       <Link className="ls-link" to={b.purchase ? '/exam/my-bundles' : '/exam/bundles'}>
-        {b.purchase ? '← My Bundles' : '← Explore Bundles'}
+        <ArrowLeft size={16} aria-hidden="true" />
+        {b.purchase ? 'My Bundles' : 'Explore Bundles'}
       </Link>
       {notice && <p role="status">{notice}</p>}
-      <header className="ls-bundle-title">
-        <span className="ls-eyebrow">{b.purchase ? 'My bundle' : 'Mock test bundle'}</span>
-        <h1>{b.name}</h1>
-        <p>{b.tests.length} mock tests · Lifetime access · Unlimited retakes after purchase</p>
-      </header>
       <div className="ls-detail">
-        <section className={card + ' ls-bundle-info'}>
-          <button
-            type="button"
-            className="ls-info-toggle"
-            aria-controls="bundle-summary"
-            aria-expanded={showInfo}
-            onClick={() => setShowInfo(!showInfo)}
-          >
-            {showInfo ? 'Hide bundle details' : 'Bundle details'}
-            <span aria-hidden="true">{showInfo ? '−' : '+'}</span>
-          </button>
-          <div id="bundle-summary" className="ls-bundle-summary" data-expanded={showInfo}>
+        <section className="ls-bundle-info" aria-labelledby="bundle-title">
+          <div className="ls-bundle-summary">
             <BundleSummary bundle={b} detail />
           </div>
-          {query.guest ? (
-            <button className="ls-action" onClick={() => loginFor(bundleAction(b))}>
-              Buy Bundle {money(b.amountMinor)}
-            </button>
-          ) : (
-            !b.purchase && (
-              <button className="ls-action" disabled={buy.isPending} onClick={() => buy.mutate()}>
+          <div className="ls-bundle-checkout">
+            <div>
+              <span>Bundle price</span>
+              <strong>{money(b.amountMinor)}</strong>
+            </div>
+            {!b.purchase && (
+              <button
+                type="button"
+                className="ls-action"
+                disabled={buy.isPending}
+                onClick={() => (query.guest ? loginFor(bundleAction(b)) : buy.mutate())}
+              >
                 {buy.isPending
                   ? 'Opening checkout…'
-                  : (demo || b.preview ? 'Simulate purchase · ' : 'Buy Bundle ') +
-                    money(b.amountMinor)}
+                  : !query.guest && (demo || b.preview)
+                    ? 'Simulate purchase'
+                    : 'Buy Bundle'}
+                {!buy.isPending && <ArrowRight size={17} aria-hidden="true" />}
               </button>
-            )
-          )}
+            )}
+          </div>
           <ErrorNotice error={buy.error} title="Purchase not confirmed" onRetry={query.refetch} />
           <ErrorNotice error={enrol.error} title="Unable to open test" onRetry={query.refetch} />
         </section>
         <section className="ls-test-panel">
           <div className="ls-test-toolbar">
-            <h2 id="included-tests">Included tests ({filtered ? trials : b.tests.length})</h2>
+            <h2 id="included-tests">
+              Included tests <span>({filtered ? trials : b.tests.length})</span>
+            </h2>
             {trials > 0 && (
               <button type="button" aria-pressed={filtered} onClick={() => setTrialOnly(!filtered)}>
                 {filtered ? 'Show all tests' : 'Free trials (' + trials + ')'}
               </button>
             )}
           </div>
-          <ol className="ls-test-list" tabIndex={0} aria-labelledby="included-tests">
+          <ol className="ls-test-list" aria-labelledby="included-tests">
             {b.tests.map((t, i) => {
               if (filtered && t.access !== 'trial') return null;
               const locked = !['available', 'trial', 'resume'].includes(t.access);
