@@ -111,8 +111,9 @@ export function RecycleBinPage() {
         <div>
           <h1 className={pageTitle}>Recycle Bin</h1>
           <p className={pageSubtitle}>
-            Deleted items wait here. Restore one and it comes back exactly as it was, or delete it
-            for good.
+            {type === 'organisation'
+              ? 'Restore an organisation to return it to the directory with its previous settings and data.'
+              : 'Restore deleted items or delete them for good.'}
           </p>
         </div>
       </header>
@@ -171,19 +172,21 @@ export function RecycleBinPage() {
                     type="button"
                     className={button('secondary', 'sm')}
                     onClick={() => restoreItem(item)}
-                    disabled={restore.isPending}
+                    disabled={restore.isPending || list.isPlaceholderData}
                   >
                     <RotateCcw size={14} aria-hidden="true" />
                     Restore
                   </button>
-                  <button
-                    type="button"
-                    className={button('dangerText', 'sm')}
-                    onClick={() => setPurging(item)}
-                  >
-                    <Trash2 size={14} aria-hidden="true" />
-                    Delete forever
-                  </button>
+                  {item.type !== 'organisation' && !list.isPlaceholderData && (
+                    <button
+                      type="button"
+                      className={button('dangerText', 'sm')}
+                      onClick={() => setPurging(item)}
+                    >
+                      <Trash2 size={14} aria-hidden="true" />
+                      Delete forever
+                    </button>
+                  )}
                 </div>
               </li>
             ))}

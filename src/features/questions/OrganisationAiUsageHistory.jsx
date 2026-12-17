@@ -6,6 +6,7 @@ import { DetailDialog } from '../../components/DetailDialog.jsx';
 import { ErrorNotice } from '../../components/ErrorNotice.jsx';
 import { Pagination } from '../../components/Pagination.jsx';
 import { cn, table } from '../../lib/ui.js';
+import { QuestionGenerationQuota } from './QuestionGenerationQuota.jsx';
 
 const generatedTime = new Intl.DateTimeFormat('en-IN', { dateStyle: 'medium', timeStyle: 'short' });
 const questionCount = new Intl.NumberFormat('en-IN');
@@ -22,6 +23,9 @@ export function OrganisationAiUsageHistory({ organisation, onClose }) {
 
   return (
     <DetailDialog title={`${organisation.name} AI usage history`} onClose={onClose}>
+      {organisation.aiQuestionQuota && (
+        <QuestionGenerationQuota quota={organisation.aiQuestionQuota} showTitle />
+      )}
       {history.isPending && (
         <p className="text-sm text-text-muted" role="status">
           Loading usage history…

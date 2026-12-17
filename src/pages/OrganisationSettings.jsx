@@ -46,21 +46,14 @@ export function BrandFields({ brand = {} }) {
 }
 
 export function Usage({ data }) {
-  const money = new Intl.NumberFormat(undefined, {
-    style: 'currency',
-    currency: data.price.currency,
-  });
-  const divisor = 10 ** money.resolvedOptions().maximumFractionDigits;
   return (
     <section className={card}>
       <h2>Usage for {data.month} (UTC)</h2>
       <p>
-        {data.peakSeats} peak active students and {data.exams} regular exams first published
+        {data.peakSeats} peak active students
       </p>
       <p>
-        {data.price.externalSettlement
-          ? 'Settled outside the platform'
-          : money.format(data.amountMinor / divisor)}
+        First publications this month: {data.exams} regular exams and {data.mockExams ?? 0} mock exams
       </p>
     </section>
   );

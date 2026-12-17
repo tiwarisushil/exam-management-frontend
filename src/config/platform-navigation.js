@@ -34,7 +34,7 @@ export const PLATFORM_NAVIGATION = [
     color: 'green',
     label: 'Organisations',
     icon: Building2,
-    description: 'Manage organisation access, branding, and billing.',
+    description: 'Manage organisation access, limits, and payment records.',
   },
   { to: '/individuals', color: 'green', label: 'Individuals', icon: GraduationCap },
   {
@@ -63,9 +63,9 @@ export const PLATFORM_NAVIGATION = [
   {
     to: '/plans',
     color: 'green',
-    label: 'Plans',
+    label: 'Individual AI Allowances',
     icon: Layers3,
-    description: 'Manage organisation subscriptions.',
+    description: 'Manage AI question allowances for individuals.',
   },
   { to: '/admin/recycle-bin', label: 'Recycle Bin', icon: Trash2 },
 ];

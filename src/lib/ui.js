@@ -207,6 +207,12 @@ export const dialogActions = 'mt-1 flex justify-end gap-2 max-sm:flex-wrap';
 
 /* ---------- Tables and lists ---------- */
 
+export function accessRow(suspended, expired = false) {
+  if (expired) return 'bg-gray-100 text-gray-600 grayscale hover:bg-gray-200';
+  if (suspended) return 'bg-danger-soft hover:bg-red-100';
+  return 'hover:bg-surface-muted/50';
+}
+
 export const table =
   'w-full min-w-[36rem] border-collapse text-[13.5px] [&_td]:border-b [&_td]:border-border [&_td]:px-4 [&_td]:py-3 [&_td]:align-middle [&_th]:border-b [&_th]:border-border [&_th]:bg-surface-muted [&_th]:px-4 [&_th]:py-2.5 [&_th:not([class*=text-center])]:text-left [&_th]:text-xs [&_th]:font-semibold [&_th]:whitespace-nowrap [&_th]:text-text-muted [&_tr:last-child_td]:border-b-0';
 export const num = 'text-center tabular-nums';

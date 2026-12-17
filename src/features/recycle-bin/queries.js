@@ -1,6 +1,7 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
 import { recycleBinApi } from '../../api/endpoints.js';
+import { isPlatform } from '../../config/organisation.js';
 
 export const binKeys = {
   all: ['recycle-bin'],
@@ -14,6 +15,7 @@ export const BIN_TABS = [
   { type: 'exam', label: 'Exams' },
   { type: 'mock_exam', label: 'Mock Exams' },
   { type: 'user', label: 'Users' },
+  ...(isPlatform ? [{ type: 'organisation', label: 'Organisations' }] : []),
   { type: 'subject', label: 'Subjects' },
   { type: 'board', label: 'Boards' },
   { type: 'topic', label: 'Topics' },

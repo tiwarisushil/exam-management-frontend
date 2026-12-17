@@ -1,5 +1,5 @@
 .platform-dialog {
-  width: min(42rem, calc(100% - 2rem));
+  width: min(56rem, calc(100% - 2rem));
   max-height: calc(100dvh - 2rem);
 }
 
@@ -22,7 +22,7 @@
   font-weight: 650;
 }
 
-.platform-dialog input {
+.platform-dialog input:not([type='checkbox']) {
   min-height: 2.55rem;
   padding-inline: 0.75rem;
 }

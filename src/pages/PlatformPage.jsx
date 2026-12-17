@@ -1,21 +1,19 @@
 import { CategoryPage } from './individual/CategoryAdmin.jsx';
 import { BundleAdmin } from './individual/BundleAdmin.jsx';
-import { useLocalPagination } from '../lib/pagination.js';
 import { Pagination } from '../components/Pagination.jsx';
 import { useDebouncedValue } from '../lib/useDebouncedValue.js';
 import { ErrorNotice } from '../components/ErrorNotice.jsx';
+import { AccessStatusButton } from '../components/AccessStatusButton.jsx';
+import { AccessStatusFilter } from '../components/AccessStatusFilter.jsx';
+import { ConfirmDialog } from '../components/ConfirmDialog.jsx';
 import { DateRangeFilter } from '../components/DateRangeFilter.jsx';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { FullPageState } from '../components/FullPageState.jsx';
-import {
-  PlatformOrganisationCreateForm,
-  PlatformOrganisationForm,
-  PlatformPlanForm,
-} from './PlatformManagement.jsx';
-import { subscriptionFields } from '../lib/custom-plan.js';
+import { PlatformOrganisationCreateForm, PlatformOrganisationForm } from './PlatformManagement.jsx';
+import { organisationFields } from '../lib/organisation-configuration.js';
 import { formatDate } from '../lib/format.js';
 import { applyDateRange, readDateRange } from '../lib/date-range.js';
-import { ArrowUpRight, CalendarDays, Plus, Search, X } from 'lucide-react';
+import { Copy, Plus, Search, Settings, Trash2, X } from 'lucide-react';
 import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react';
 import { Link, matchPath, Navigate, useLocation, useNavigate, useSearchParams } from 'react-router';
 import {
@@ -28,9 +26,9 @@ import { WorkspaceShell } from '../layout/WorkspaceShell.jsx';
 import { decodeTokenClaims, platformApi as api } from '../api/client.js';
 import { MockGenerationMonitor } from '../features/mock-exams/MockGenerationMonitor.jsx';
 import { OrganisationAiUsageHistory } from '../features/questions/OrganisationAiUsageHistory.jsx';
-import { QuestionGenerationQuota } from '../features/questions/QuestionGenerationQuota.jsx';
 import { useQuestionGeneration } from '../features/questions/useQuestionGeneration.js';
 import {
+  accessRow,
   button,
   cn,
   dialogWide,
@@ -43,7 +41,7 @@ import {
   pageTitle,
   table,
 } from '../lib/ui.js';
-import { Input } from './OrganisationSettings.jsx';
+import { useToast } from '../components/useToast.js';
 import { PlatformLogin } from './PlatformLogin.jsx';
 import { IndividualPlansSection } from './individual/IndividualPlansSection.jsx';
 import './platform.css';
@@ -66,15 +64,9 @@ const PlatformLearningRoutes = lazy(() =>
   })),
 );
 
-const currentMonth = () => new Date().toISOString().slice(0, 7);
-
 function money(amount, currency) {
   const formatter = new Intl.NumberFormat(undefined, { style: 'currency', currency });
   return formatter.format(amount / 10 ** formatter.resolvedOptions().maximumFractionDigits);
-}
-
-function priceOf({ currency, studentRate, examRate }) {
-  return { currency, studentRate: Number(studentRate), examRate: Number(examRate) };
 }
 
 function Dialog({ title, description, busy, onClose, children }) {
@@ -121,34 +113,8 @@ function Dialog({ title, description, busy, onClose, children }) {
   );
 }
 
-function BillingSummary({ data }) {
-  return (
-    <dl className="grid grid-cols-2 gap-px overflow-hidden border border-border bg-border">
-      <div className="bg-primary-soft p-4">
-        <dt className="text-sm text-text-muted">Estimated total</dt>
-        <dd className="mt-1 text-2xl font-bold text-primary-ink">
-          {data.price.externalSettlement
-            ? 'Settled outside the platform'
-            : money(data.amountMinor, data.price.currency)}
-        </dd>
-      </div>
-      <div className="bg-surface p-4">
-        <dt className="text-sm text-text-muted">Peak active students</dt>
-        <dd className="mt-1 text-xl font-semibold">{data.peakSeats}</dd>
-      </div>
-      <div className="bg-surface p-4">
-        <dt className="text-sm text-text-muted">Regular exams published</dt>
-        <dd className="mt-1 text-xl font-semibold">{data.exams}</dd>
-      </div>
-      <div className="bg-surface p-4">
-        <dt className="text-sm text-text-muted">Current seats</dt>
-        <dd className="mt-1 text-xl font-semibold">{data.seats}</dd>
-      </div>
-    </dl>
-  );
-}
-
 export function PlatformPage() {
+  const toast = useToast();
   const queryClient = useQueryClient();
   const location = useLocation();
   const navigate = useNavigate();
@@ -163,28 +129,26 @@ export function PlatformPage() {
   });
   const [message, setMessage] = useState('');
   const [error, setError] = useState('');
-  const [usage, setUsage] = useState(null);
   const [busy, setBusy] = useState(false);
   const [filter, setFilter] = useState('');
+  const [status, setStatus] = useState('');
   const [panel, setPanel] = useState(null);
-  const [plans, setPlans] = useState([]);
 
   const [directoryPage, setDirectoryPage] = useState(1);
   const [pageSize, setPageSize] = useState(20);
   const query = useDebouncedValue(filter.trim(), 300);
   const directory = useQuery({
-    queryKey: ['platform-directory', directoryPage, pageSize, query, dates],
+    queryKey: ['platform-directory', directoryPage, pageSize, query, status, dates],
     queryFn: () =>
       api.get('/organisations', {
-        query: { page: directoryPage, limit: pageSize, search: query || undefined, ...dates },
+        query: { page: directoryPage, limit: pageSize, search: query, status, ...dates },
       }),
     enabled: signedIn && section?.to === '/organisations' && !params.get('analytics'),
     refetchInterval: 30_000,
   });
 
   const load = useCallback(async () => {
-    const plansResponse = await api.get('/plans');
-    setPlans(plansResponse.data);
+    await api.get('/learning/workspace-user');
     setSignedIn(true);
     await queryClient.invalidateQueries({ queryKey: ['platform-directory'] });
   }, [queryClient]);
@@ -200,7 +164,6 @@ export function PlatformPage() {
 
   function closePanel() {
     setPanel(null);
-    setUsage(null);
     setError('');
   }
   function signOut() {
@@ -209,6 +172,7 @@ export function PlatformPage() {
     setSignedIn(false);
     setDirectoryPage(1);
     setFilter('');
+    setStatus('');
     setMessage('');
     closePanel();
   }
@@ -246,18 +210,31 @@ export function PlatformPage() {
   }
   function openPanel(kind, org) {
     setPanel({ kind, org });
-    setUsage(null);
     setError('');
-    if (kind === 'billing')
-      void run(async () => setUsage(await getUsage(org.slug, currentMonth())));
   }
-  async function getUsage(slug, month) {
-    return (await api.get('/organisations/' + slug + '/billing', { query: { month } })).data;
+
+  function toggleAccess(org) {
+    const enabled = org.enabled === false;
+    return run(async () => {
+      await api.patch('/organisations/' + org.slug, { enabled });
+      if (status && visible.length === 1 && directoryPage > 1) setDirectoryPage(directoryPage - 1);
+      await queryClient.invalidateQueries();
+      toast.success(org.name + (enabled ? ' enabled' : ' suspended'));
+    });
+  }
+
+  async function copyLoginUrl(org) {
+    const url = new URL('/' + org.slug + '/login', window.location.origin).href;
+    try {
+      await navigator.clipboard.writeText(url);
+      toast.success('Login URL copied for ' + org.name);
+    } catch {
+      window.prompt('Copy the login URL for ' + org.name, url);
+    }
   }
 
   const visible = directory.data?.data ?? [];
   const organisationCount = directory.data?.meta?.total ?? 0;
-  const planPages = useLocalPagination(plans);
 
   if (!signedIn) {
     return (
@@ -297,47 +274,32 @@ export function PlatformPage() {
             <div>
               <h1 className={pageTitle}>Create Organisation</h1>
               <p className={pageSubtitle}>
-                Set up the organisation’s sign-in page, first administrator, and subscription.
+                Set up the organisation’s sign-in page, first administrator, and usage limits.
               </p>
             </div>
           </header>
-          {plans.length ? (
-            <PlatformOrganisationCreateForm
-              plans={plans}
-              busy={busy}
-              error={error}
-              onSubmit={submit(async (fields) => {
-                const { slug, name, themeColor, tagline, fullName, email, password } = fields;
-                await api.post('/organisations', {
-                  slug,
-                  name,
-                  logoUrl: '',
-                  themeColor,
-                  tagline,
-                  monthlyAiQuestionLimit: Number(fields.monthlyAiQuestionLimit),
-                  ...subscriptionFields(
-                    plans.find((plan) => plan._id === fields.planId),
-                    fields,
-                  ),
-                  owner: { fullName, email, password },
-                });
-                setFilter('');
-                setDirectoryPage(1);
-                setMessage('Organisation created.');
-                await queryClient.invalidateQueries({ queryKey: ['platform-directory'] });
-                navigate('/organisations', { replace: true });
-              })}
-            />
-          ) : (
-            <FullPageState
-              title="A Subscription Plan Is Required"
-              action={
-                <Link to="/plans" className={button('primary')}>
-                  Open subscription plans
-                </Link>
-              }
-            />
-          )}
+          <PlatformOrganisationCreateForm
+            busy={busy}
+            error={error}
+            onSubmit={submit(async (fields) => {
+              const { slug, name, themeColor, tagline, fullName, email, password } = fields;
+              await api.post('/organisations', {
+                slug,
+                name,
+                logoUrl: '',
+                themeColor,
+                tagline,
+                ...organisationFields(fields),
+                owner: { fullName, email, password },
+              });
+              setFilter('');
+              setStatus('');
+              setDirectoryPage(1);
+              setMessage('Organisation created.');
+              await queryClient.invalidateQueries({ queryKey: ['platform-directory'] });
+              navigate('/organisations', { replace: true });
+            })}
+          />
         </div>
       </WorkspaceShell>
     );
@@ -466,6 +428,16 @@ export function PlatformPage() {
           >
             <DateRangeFilter
               label="Filter organisations"
+              actions={
+                <AccessStatusFilter
+                  includeExpired
+                  value={status}
+                  onChange={(value) => {
+                    setStatus(value);
+                    setDirectoryPage(1);
+                  }}
+                />
+              }
               className="border-0 border-b border-border sm:px-6"
               applied={dates}
               onChange={(range) => {
@@ -510,29 +482,31 @@ export function PlatformPage() {
                 role="region"
                 aria-label="Organisations table"
               >
-                <table className={cn(table, 'min-w-[60rem]! [&_td]:px-6 [&_th]:px-6')}>
+                <table
+                  className={cn(table, 'min-w-[52rem]! [&_td]:px-3! [&_td]:py-2! [&_th]:px-3!')}
+                >
                   <thead>
                     <tr>
-                      <th scope="col" className="min-w-48">
+                      <th scope="col" className="min-w-36">
                         Organisation
                       </th>
                       <th scope="col" className="min-w-28">
-                        Plan
+                        Amount
                       </th>
                       <th scope="col">Status</th>
-                      <th scope="col" className="min-w-52">
-                        Monthly AI questions
-                      </th>
+                      <th scope="col">Monthly AI questions</th>
                       <th scope="col">Joined</th>
                       <th scope="col">Actions</th>
                     </tr>
                   </thead>
                   <tbody>
                     {visible.map((org) => {
+                      const quota = org.aiQuestionQuota;
                       const expired =
                         org.subscription?.expiresOn < new Date().toISOString().slice(0, 10);
+                      const suspended = org.enabled === false;
                       return (
-                        <tr key={org.slug} className="hover:bg-surface-muted/50">
+                        <tr key={org.slug} className={accessRow(suspended, expired)}>
                           <td>
                             <Link
                               className="font-semibold text-primary-ink wrap-anywhere hover:underline"
@@ -541,44 +515,43 @@ export function PlatformPage() {
                               {org.name}
                             </Link>
                           </td>
-                          <td className="text-sm font-medium">
-                            {org.subscription?.name ?? 'No plan'}
+                          <td className="whitespace-nowrap font-medium">
+                            {org.subscription?.amountMinor == null
+                              ? '—'
+                              : money(
+                                  org.subscription.amountMinor,
+                                  org.subscription.amountCurrency ?? 'INR',
+                                )}
                             {org.subscription?.expiresOn && (
                               <p className="text-xs text-text-muted">
                                 Expires {org.subscription.expiresOn} (UTC)
                               </p>
                             )}
-                            {org.subscription?.amountMinor != null && (
-                              <p className="text-xs text-text-muted">
-                                {money(
-                                  org.subscription.amountMinor,
-                                  org.subscription.amountCurrency,
-                                )}{' '}
-                                · {org.subscription.priceInterval}
-                              </p>
-                            )}
                           </td>
                           <td>
-                            <span
-                              className={cn(
-                                'inline-flex px-2.5 py-1 text-xs font-semibold',
-                                org.enabled === false || expired
-                                  ? 'bg-danger-soft text-danger-ink'
-                                  : 'bg-success-soft text-success',
-                              )}
-                            >
-                              {org.enabled === false ? 'Disabled' : expired ? 'Expired' : 'Enabled'}
-                            </span>
+                            <AccessStatusButton
+                              name={org.name}
+                              suspended={suspended}
+                              expired={expired}
+                              disabled={busy}
+                              onClick={() =>
+                                expired ? openPanel('manage', org) : toggleAccess(org)
+                              }
+                            />
                           </td>
-                          <td>
-                            <QuestionGenerationQuota quota={org.aiQuestionQuota} />
+                          <td className="whitespace-nowrap">
+                            <div className="font-medium tabular-nums">
+                              {quota
+                                ? `${quota.used.toLocaleString('en-IN')} / ${quota.limit?.toLocaleString('en-IN') ?? 'Unlimited'} used`
+                                : '—'}
+                            </div>
                             <button
                               type="button"
-                              className={cn(linkQuiet, 'mt-2 text-xs')}
+                              className={cn(linkQuiet, 'text-xs hover:underline')}
                               aria-label={`AI usage history for ${org.name}`}
                               onClick={() => openPanel('ai-history', org)}
                             >
-                              View AI usage history
+                              Usage history
                             </button>
                           </td>
                           <td className="whitespace-nowrap text-text-muted">
@@ -589,31 +562,37 @@ export function PlatformPage() {
                             )}
                           </td>
                           <td>
-                            <div className="flex gap-2 whitespace-nowrap">
+                            <div className="flex w-max items-center gap-1">
                               <button
                                 type="button"
-                                className={cn(button('secondary', 'sm'), 'gap-1.5')}
-                                aria-label={'Billing for ' + org.name}
-                                onClick={() => openPanel('billing', org)}
-                                disabled={busy}
-                              >
-                                <CalendarDays size={15} aria-hidden="true" /> Billing
-                              </button>
-                              <button
-                                type="button"
-                                className={button('secondary', 'sm')}
+                                className={iconButton}
+                                title="Manage organisation"
                                 aria-label={'Manage ' + org.name}
                                 onClick={() => openPanel('manage', org)}
                                 disabled={busy}
                               >
-                                Manage
+                                <Settings size={16} aria-hidden="true" />
                               </button>
-                              <a
-                                className={cn(button('secondary', 'sm'), 'gap-1.5')}
-                                href={'/' + org.slug + '/login'}
+                              <button
+                                type="button"
+                                className={iconButton}
+                                title="Copy login URL"
+                                aria-label={'Copy login URL for ' + org.name}
+                                onClick={() => copyLoginUrl(org)}
+                                disabled={busy}
                               >
-                                Open login <ArrowUpRight size={15} aria-hidden="true" />
-                              </a>
+                                <Copy size={16} aria-hidden="true" />
+                              </button>
+                              <button
+                                type="button"
+                                className={cn(iconButton, 'text-danger! hover:bg-danger-soft!')}
+                                title="Delete organisation"
+                                aria-label={'Delete ' + org.name}
+                                onClick={() => openPanel('delete', org)}
+                                disabled={busy}
+                              >
+                                <Trash2 size={16} aria-hidden="true" />
+                              </button>
                             </div>
                           </td>
                         </tr>
@@ -624,8 +603,8 @@ export function PlatformPage() {
               </div>
             ) : (
               <p className="p-8 text-center text-sm text-text-muted">
-                {query
-                  ? 'No organisations match your search.'
+                {query || status || dates.dateFrom || dates.dateTo
+                  ? 'No organisations match your filters.'
                   : 'Create an organisation to get started.'}
               </p>
             )}
@@ -643,133 +622,58 @@ export function PlatformPage() {
         )}
         {section.to === '/exam-categories' && <CategoryPage />}
         {section.to === '/bundles' && <BundleAdmin />}
-        {section.to === '/plans' && (
-          <details>
-            <summary className="cursor-pointer">Manage AI question allowances</summary>
-            <IndividualPlansSection />
-          </details>
-        )}
-        {section.to === '/plans' && (
-          <section
-            className="overflow-hidden border border-border bg-surface"
-            aria-labelledby="organisation-plans-title"
-          >
-            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border p-5">
-              <h2 id="organisation-plans-title" className="text-base font-semibold">
-                Organisation Plans
-              </h2>
-              <button
-                type="button"
-                className={button('primary')}
-                disabled={busy}
-                onClick={() => openPanel('plan')}
-              >
-                <Plus size={18} aria-hidden="true" /> Create organisation plan
-              </button>
-            </div>
-            {plans.length ? (
-              <ul className="divide-y divide-border">
-                {planPages.rows.map((plan) => (
-                  <li
-                    key={plan._id}
-                    className="flex flex-wrap items-center justify-between gap-4 px-5 py-4"
-                  >
-                    <div>
-                      <p className="font-semibold">{plan.name}</p>
-                      <p className="mt-1 text-sm text-text-muted">
-                        {plan.studentLimit ?? 'Unlimited'} students and{' '}
-                        {plan.examLimit ?? 'unlimited'} exams per month
-                      </p>
-                      <p className="mt-1 text-xs text-text-muted">
-                        {plan.tier === 'custom'
-                          ? 'Manual assignment'
-                          : plan.available
-                            ? 'Listed in the public catalogue'
-                            : 'Hidden from the public catalogue'}
-                      </p>
-                    </div>
-                    <button
-                      className={button('secondary', 'sm')}
-                      disabled={busy}
-                      aria-label={'Edit ' + plan.name}
-                      onClick={() => openPanel('plan', plan)}
-                    >
-                      Edit
-                    </button>
-                  </li>
-                ))}
-              </ul>
-            ) : (
-              <p className="p-8 text-center text-sm text-text-muted">
-                Create a subscription plan to get started.
-              </p>
-            )}
-            <Pagination {...planPages.controls} />
-          </section>
-        )}
+        {section.to === '/plans' && <IndividualPlansSection />}
       </div>
-      {panel?.kind === 'plan' && (
-        <Dialog
-          key="plan-editor"
-          title={selected ? 'Edit ' + selected.name : 'Create Organisation Plan'}
-          description="Existing organisations keep their saved terms until you assign the plan again."
+      {panel?.kind === 'delete' && (
+        <ConfirmDialog
+          open
+          title="Delete organisation?"
+          description={`Move ${selected.name} (${selected.slug}) to the Recycle Bin? Everyone in this organisation will lose access until you restore it. Its data will be kept.`}
+          tone="danger"
+          confirmLabel="Delete"
           busy={busy}
-          onClose={closePanel}
-        >
-          <PlatformPlanForm
-            plan={selected}
-            busy={busy}
-            error={error}
-            onSubmit={submit(async (fields) => {
-              const payload = {
-                ...priceOf(fields),
-                name: fields.name,
-                tier: fields.tier,
-                available: fields.available === 'on',
-                studentLimit: fields.studentLimit ? Number(fields.studentLimit) : null,
-                examLimit: fields.examLimit ? Number(fields.examLimit) : null,
-              };
-              if (selected) await api.patch('/plans/' + selected._id, payload);
-              else await api.post('/plans', payload);
+          onCancel={closePanel}
+          onConfirm={() =>
+            run(async () => {
+              await api.delete('/organisations/' + selected.slug);
+              if (visible.length === 1 && directoryPage > 1) setDirectoryPage(directoryPage - 1);
               closePanel();
-              setMessage('Plan saved.');
-              await load();
-            })}
-          />
-        </Dialog>
+              setMessage('Organisation moved to the Recycle Bin.');
+              await queryClient.invalidateQueries();
+            })
+          }
+        >
+          {error && (
+            <p role="alert" className="text-sm text-danger">
+              {error}
+            </p>
+          )}
+        </ConfirmDialog>
       )}
       {panel?.kind === 'manage' && (
         <Dialog
           title={'Manage ' + selected.name}
-          description="Edit branding, assign a plan, or manage workspace access."
+          description="Edit branding, access, limits, and the recorded amount."
           busy={busy}
           onClose={closePanel}
         >
           <PlatformOrganisationForm
             organisation={selected}
-            plans={plans}
             busy={busy}
             error={error}
             onSubmit={submit(async (fields) => {
-              const { planId, enabled, name, themeColor, tagline } = fields;
+              const { enabled, name, themeColor, tagline } = fields;
               const path = '/organisations/' + selected.slug;
               await api.patch(path, {
                 name,
                 themeColor,
                 tagline,
                 enabled: enabled === 'on',
-                monthlyAiQuestionLimit:
-                  fields.monthlyAiQuestionLimit === ''
-                    ? null
-                    : Number(fields.monthlyAiQuestionLimit),
-                ...subscriptionFields(
-                  plans.find((plan) => plan._id === planId),
-                  fields,
-                ),
+                ...organisationFields(fields, selected.subscription?.amountCurrency),
               });
               closePanel();
               setMessage('Organisation updated.');
-              await load();
+              await queryClient.invalidateQueries({ queryKey: ['platform-directory'] });
             })}
           />
         </Dialog>
@@ -780,43 +684,6 @@ export function PlatformPage() {
           organisation={selected}
           onClose={closePanel}
         />
-      )}
-      {panel?.kind === 'billing' && (
-        <Dialog
-          title={selected.name + ' Billing'}
-          description="View usage and the estimated total for a UTC billing month."
-          busy={busy}
-          onClose={closePanel}
-        >
-          <form
-            className="flex flex-wrap items-end gap-3"
-            onSubmit={submit(async ({ month }) => {
-              setUsage(null);
-              setUsage(await getUsage(selected.slug, month));
-            })}
-          >
-            <Input label="Billing month" name="month" type="month" defaultValue={currentMonth()} />
-            <button className={button('secondary')} disabled={busy}>
-              View usage
-            </button>
-          </form>
-          {busy && (
-            <p role="status" className="text-sm text-text-muted">
-              Loading usage…
-            </p>
-          )}
-          {error && (
-            <p className={notice.error} role="alert">
-              {error}
-            </p>
-          )}
-          {usage && (
-            <>
-              <p className="text-sm font-semibold">Usage for {usage.month}</p>
-              <BillingSummary data={usage} />
-            </>
-          )}
-        </Dialog>
       )}
     </WorkspaceShell>
   );
