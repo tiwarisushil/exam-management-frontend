@@ -1,3 +1,4 @@
+import { isIndividual } from '../../config/organisation.js';
 import { useLocalPagination } from '../../lib/pagination.js';
 import { Pagination } from '../../components/Pagination.jsx';
 import { BarChart3 } from 'lucide-react';
@@ -47,6 +48,11 @@ export function StudentResultsPage() {
             publish automatically).
           </p>
         </div>
+        {isIndividual && (
+          <Link className="ls-action" to="/exam/analytics">
+            My analytics
+          </Link>
+        )}
       </header>
 
       <ErrorNotice
@@ -66,8 +72,8 @@ export function StudentResultsPage() {
             title="No Attempts Yet"
             description="When you start a scheduled exam or mock paper, your history and scores show up here."
             action={
-              <Link to="/exam/catalog" className={button('primary')}>
-                Browse exams
+              <Link to={isIndividual ? '/exam/bundles' : '/exam/catalog'} className={button('primary')}>
+                {isIndividual ? 'Explore bundles' : 'Browse exams'}
               </Link>
             }
           />
@@ -92,7 +98,7 @@ export function StudentResultsPage() {
 
           <section className={cardFlush}>
             <div className="overflow-x-auto">
-              <table className={table}>
+              <table className={cn(table, isIndividual && 'ls-results')}>
                 <thead>
                   <tr>
                     <th scope="col">Paper</th>
@@ -142,11 +148,15 @@ export function StudentResultsPage() {
                             <span className={cn(muted, small, 'block')}>Awaiting publish</span>
                           ) : null}
                         </td>
-                        <td className={num}>
+                        <td data-label="Score" className={num}>
                           {showScore ? `${row.score} / ${row.maxScore}` : '—'}
                         </td>
-                        <td className={num}>{showScore ? `${row.percent}%` : '—'}</td>
-                        <td className={small}>{row.startAt ? formatDateTime(row.startAt) : '—'}</td>
+                        <td data-label="Percentage" className={num}>
+                          {showScore ? `${row.percent}%` : '—'}
+                        </td>
+                        <td data-label="Started" className={small}>
+                          {row.startAt ? formatDateTime(row.startAt) : '—'}
+                        </td>
                         <td>
                           {canOpen ? (
                             <Link
@@ -161,7 +171,11 @@ export function StudentResultsPage() {
                               }
                               className={button('secondary', 'sm')}
                             >
-                              {row.status === 'in_progress' ? 'Resume' : 'View'}
+                              {row.status === 'in_progress'
+                                ? 'Resume'
+                                : isIndividual
+                                  ? 'View result'
+                                  : 'View'}
                             </Link>
                           ) : null}
                         </td>

@@ -1,3 +1,4 @@
+import { TrialOffer } from '../individual/BundlePages.jsx';
 import { Link, useLocation, useParams } from 'react-router';
 
 import { SquareClock } from '../../components/SquareIcons.jsx';
@@ -65,7 +66,9 @@ export function ExamDonePage() {
   return (
     <AttemptResultView status={status} resultQuery={resultQuery}>
       <div className="flex flex-wrap justify-center gap-2">
-        {status?.sourceType === 'mock_exam' && status?.mockExamId ? (
+        {status?.trialBundleId && status.status !== 'in_progress' ? (
+          <TrialOffer mockId={status.mockExamId} bundleId={status.trialBundleId} />
+        ) : status?.sourceType === 'mock_exam' && status?.mockExamId ? (
           <Link to={`/exam/mock/${status.mockExamId}`} className={button('primary')}>
             Retake mock
           </Link>

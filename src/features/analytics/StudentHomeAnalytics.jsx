@@ -101,10 +101,10 @@ export function StudentHomeAnalytics() {
             action={
               !filtered && (
                 <Link
-                  to={isIndividual ? '/exam/catalog' : '/exam/exams'}
+                  to={isIndividual ? '/exam/bundles' : '/exam/exams'}
                   className={button('primary')}
                 >
-                  {isIndividual ? 'Browse mocks' : 'My papers'}
+                  {isIndividual ? 'Explore bundles' : 'My papers'}
                 </Link>
               )
             }

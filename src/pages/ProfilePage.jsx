@@ -1,3 +1,4 @@
+import { AcademicProfileCard } from './individual/IndividualPages.jsx';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Check, KeyRound, Lock, LogOut, Monitor, ShieldCheck } from 'lucide-react';
 import { useState } from 'react';
@@ -76,9 +77,11 @@ export function ProfilePage() {
     <div className={page}>
       <header className={pageHead}>
         <div>
-          <h1 className={pageTitle}>Profile</h1>
+          <h1 className={pageTitle}>{user.role === 'individual' ? 'My Profile' : 'Profile'}</h1>
           <p className={pageSubtitle}>
-            {['student', 'individual'].includes(user?.role)
+            {user.role === 'individual'
+              ? 'Your account, academic details and sign-in security.'
+              : user.role === 'student'
               ? 'Your account details and sign-in security.'
               : 'Your account, teaching scope and sign-in security.'}
           </p>
@@ -105,8 +108,9 @@ export function ProfilePage() {
       </section>
 
       <DetailsCard user={user} />
+      {user.role === 'individual' && <AcademicProfileCard />}
       {user.role === 'admin' && <OrganisationThemeCard />}
-      <ScopeCard user={user} />
+      {user.role !== 'individual' && <ScopeCard user={user} />}
       {user.role !== 'individual' && <PasswordCard />}
       <SessionsCard />
     </div>
@@ -527,7 +531,9 @@ function SessionsCard() {
     <section className={card} aria-labelledby="sessions-heading">
       <div className={cardHead}>
         <h2 id="sessions-heading" className={sectionTitle}>
-          <Monitor size={18} aria-hidden="true" />Where You're Signed In</h2>
+          <Monitor size={18} aria-hidden="true" />
+          Where You're Signed In
+        </h2>
         {sessions.isFetching && <Spinner size={14} />}
       </div>
 

@@ -132,7 +132,7 @@ function MockExamWorkspace({ mockExam }) {
       badge: isDraft && failing ? failing : undefined,
     },
     { value: 'results', label: 'Results', icon: ChartColumn },
-    { value: 'access', label: isPlatform ? 'Plans & Access' : 'Audience', icon: Settings2 },
+    { value: 'access', label: isPlatform ? 'Bundle Access' : 'Audience', icon: Settings2 },
     ...(!isPlatform ? [{ value: 'landing', label: 'Landing', icon: LayoutTemplate }] : []),
   ].filter((item) => allowedTabs.includes(item.value));
 

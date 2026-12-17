@@ -1,6 +1,6 @@
 import { SignInLanding } from './pages/SignInLanding.jsx';
-import { DEFAULT_THEME_COLOR, workspaceColor } from './config/brand.js';
-import { AcademicProfilePage, IndividualSignupPage } from './pages/individual/IndividualPages.jsx';
+import { DEFAULT_THEME_COLOR, SMARTTEST, workspaceColor } from './config/brand.js';
+import { IndividualSignupPage } from './pages/individual/IndividualPages.jsx';
 import { PracticeBuilderPage } from './pages/individual/PracticeBuilderPage.jsx';
 import { slug, isIndividual, isIndividualLogin, isPlatform } from './config/organisation.js';
 import { INDIVIDUAL_LOGIN_PATH } from './config/individual-navigation.js';
@@ -18,7 +18,7 @@ import {
 
 import { ApiError } from './api/client.js';
 import { AuthProvider } from './auth/AuthContext.jsx';
-import { PERMISSIONS } from './auth/useAuth.js';
+import { PERMISSIONS, useAuth } from './auth/useAuth.js';
 import { RequireAuth } from './auth/RequireAuth.jsx';
 import { RequirePermission } from './auth/RequirePermission.jsx';
 import { RequireRole, RequireStaff, RequireStudent } from './auth/RoleGate.jsx';
@@ -81,6 +81,13 @@ const StudentHomePage = lazy(() =>
 );
 const ExamLobbyPage = lazy(() =>
   import('./pages/exam/ExamLobbyPage.jsx').then((module) => ({ default: module.ExamLobbyPage })),
+);
+const LearnerStore = lazy(() => import('./pages/individual/LearnerStore.jsx'));
+const BundleList = lazy(() =>
+  import('./pages/individual/BundlePages.jsx').then((m) => ({ default: m.BundleList })),
+);
+const BundleDetail = lazy(() =>
+  import('./pages/individual/BundlePages.jsx').then((m) => ({ default: m.BundleDetail })),
 );
 const ExamGatePage = lazy(() =>
   import('./pages/exam/ExamGatePage.jsx').then((module) => ({ default: module.ExamGatePage })),
@@ -170,7 +177,7 @@ function Root() {
   const brand = branding.data;
   useEffect(() => {
     if (!brand) return;
-    document.title = brand.name;
+    document.title = isIndividual ? SMARTTEST.name : brand.name;
     const color = workspaceColor(brand.themeColor);
     if (color.toLowerCase() === DEFAULT_THEME_COLOR) return;
     const style = document.documentElement.style;
@@ -240,6 +247,25 @@ function StudentSuspense({ children }) {
   );
 }
 
+// Only the public storefront may render without a learner session.
+function BrowseAccess() {
+  return useAuth().status === 'anonymous' ? <Outlet /> : <RequireAuth />;
+}
+function BrowseLearner() {
+  return useAuth().status === 'anonymous' ? <Outlet /> : <RequireStudent />;
+}
+function IndividualCatalogRedirect() {
+  const { search, hash } = useLocation();
+  return <Navigate replace to={'/exam/bundles' + search + hash} />;
+}
+function IndividualMock() {
+  return useAuth().status === 'anonymous' ? (
+    <LearnerStore />
+  ) : (
+    <MockExamGatePage preview={<LearnerStore />} />
+  );
+}
+
 const tenantRoutes = [
   ...(isIndividual ? [{ path: INDIVIDUAL_LOGIN_PATH, element: <IndividualLoginRedirect /> }] : []),
   {
@@ -292,6 +318,34 @@ const tenantRoutes = [
         path: '/reset-password',
         element: isIndividual ? <IndividualLoginRedirect recovery /> : <ResetPasswordPage />,
       },
+      ...(isIndividual
+        ? [
+            {
+              element: <BrowseAccess />,
+              children: [
+                {
+                  element: <BrowseLearner />,
+                  children: [
+                    {
+                      element: (
+                        <StudentSuspense>
+                          <StudentShell />
+                        </StudentSuspense>
+                      ),
+                      children: [
+                        { path: '/exam', element: <LearnerStore home /> },
+                        { path: '/exam/catalog', element: <IndividualCatalogRedirect /> },
+                        { path: '/exam/bundles', element: <BundleList /> },
+                        { path: '/exam/bundles/:id', element: <BundleDetail /> },
+                        { path: '/exam/mock/:mockExamId', element: <IndividualMock /> },
+                      ],
+                    },
+                  ],
+                },
+              ],
+            },
+          ]
+        : []),
       {
         element: <RequireAuth />,
         children: [
@@ -305,15 +359,21 @@ const tenantRoutes = [
                   </StudentSuspense>
                 ),
                 children: [
-                  { path: '/exam', element: <StudentHomePage /> },
+                  ...(!isIndividual
+                    ? [
+                        { path: '/exam', element: <StudentHomePage /> },
+                        { path: '/exam/catalog', element: <ExamCatalogPage /> },
+                        { path: '/exam/mock/:mockExamId', element: <MockExamGatePage /> },
+                      ]
+                    : []),
                   { path: '/exam/exams', element: <ExamLobbyPage /> },
-                  { path: '/exam/catalog', element: <ExamCatalogPage /> },
                   ...(isIndividual
                     ? [
+                        { path: '/exam/my-bundles', element: <BundleList owned /> },
                         { path: '/exam/practice/new', element: <PracticeBuilderPage /> },
                         { path: '/exam/ai-mock', element: <IndividualAIMockPage /> },
                         { path: '/exam/practice/:id/paper', element: <PracticePaperPage /> },
-                        { path: '/exam/academic-profile', element: <AcademicProfilePage /> },
+                        { path: '/exam/academic-profile', element: <Navigate replace to="/exam/profile" /> },
                       ]
                     : []),
                   { path: '/exam/analytics', element: <MyAnalyticsPage /> },
@@ -322,7 +382,6 @@ const tenantRoutes = [
                   { path: '/exam/profile', element: <StudentProfilePage /> },
                   { path: '/exam/attempts/:attemptId/done', element: <ExamDonePage /> },
                   { path: '/exam/attempts/:attemptId', element: <ExamAttemptPage /> },
-                  { path: '/exam/mock/:mockExamId', element: <MockExamGatePage /> },
                   { path: '/exam/:examId', element: <ExamGatePage /> },
                 ],
               },

@@ -46,10 +46,10 @@ export function IndividualsAdminPage() {
   });
   const assignPlan = useMutation({
     mutationFn: ({ accountId, planId }) =>
-      api.patch('/accounts/' + accountId + '/plan', { planId }),
+      api.patch('/accounts/' + accountId + '/ai-quota', { planId }),
     onSuccess: async ({ data }) => {
       await client.invalidateQueries({ queryKey: accountsKey });
-      toast.success(data.planId ? 'Plan assigned' : 'Plan removed');
+      toast.success(data.planId ? 'AI allowance assigned' : 'AI allowance removed');
     },
   });
 
@@ -109,10 +109,10 @@ export function IndividualsAdminPage() {
         />
         <ErrorNotice
           error={plans.error}
-          title="Could Not Load Individual Plans"
+          title="Could Not Load AI allowances"
           onRetry={plans.refetch}
         />
-        <ErrorNotice error={assignPlan.error} title="Could Not Update the Assigned Plan" />
+        <ErrorNotice error={assignPlan.error} title="Could Not Update the AI allowance" />
         <div className={cardFlush}>
           <div
             className="min-w-0 overflow-x-auto"
@@ -138,7 +138,7 @@ export function IndividualsAdminPage() {
                   <th scope="col" className="w-28">
                     Joined
                   </th>
-                  <th scope="col">Plan</th>
+                  <th scope="col">AI allowance</th>
                 </tr>
               </thead>
               <tbody>
@@ -159,7 +159,11 @@ export function IndividualsAdminPage() {
                 {accounts.data?.data.map((account) => {
                   const saving =
                     assignPlan.isPending && assignPlan.variables.accountId === account._id;
-                  const planId = saving ? assignPlan.variables.planId : account.individualPlanId;
+                  const planId = saving
+                    ? assignPlan.variables.planId
+                    : account.aiQuotaId === undefined
+                      ? account.individualPlanId
+                      : account.aiQuotaId;
                   return (
                     <tr key={account._id}>
                       <td className="font-semibold wrap-anywhere">
@@ -180,7 +184,7 @@ export function IndividualsAdminPage() {
                       </td>
                       <td>
                         <select
-                          aria-label={'Plan for ' + account.fullName}
+                          aria-label={'AI allowance for ' + account.fullName}
                           aria-busy={saving}
                           className={cn(select, 'max-w-60 disabled:opacity-60 max-sm:pl-2')}
                           value={planId ?? ''}
@@ -192,11 +196,9 @@ export function IndividualsAdminPage() {
                             })
                           }
                         >
-                          <option value="">No plan</option>
+                          <option value="">No allowance</option>
                           {(plans.data ?? [])
-                            .filter(
-                              (plan) => plan.available || plan._id === account.individualPlanId,
-                            )
+                            .filter((plan) => plan.available || plan._id === planId)
                             .map((plan) => (
                               <option key={plan._id} value={plan._id} disabled={!plan.available}>
                                 {plan.name}

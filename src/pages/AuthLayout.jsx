@@ -1,9 +1,10 @@
 import { ArrowLeft, Check, ClipboardList } from 'lucide-react';
 import { OrganisationLogo } from '../components/OrganisationLogo.jsx';
+import { SMARTTEST } from '../config/brand.js';
 import './auth-layout.css';
 
 const individualBrand = {
-  name: 'Individual learning',
+  ...SMARTTEST,
   description: 'Take mock exams, build practice tests, and track your results.',
 };
 
@@ -11,7 +12,7 @@ export function AuthLayout({
   title,
   description,
   brand = individualBrand,
-  logoUrl,
+  logoUrl = brand === individualBrand ? SMARTTEST.logoUrl : undefined,
   appearance,
   footer,
   showHomeLink,

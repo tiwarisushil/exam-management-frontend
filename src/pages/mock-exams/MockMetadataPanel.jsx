@@ -11,7 +11,7 @@ import { useToast } from '../../components/useToast.js';
 import { isPlatform } from '../../config/organisation.js';
 import { useClassCatalog } from '../../features/admin/queries.js';
 import { useAssignableBatches } from '../../features/exams/queries.js';
-import { button, card, input, sectionTitle } from '../../lib/ui.js';
+import { button, card, sectionTitle } from '../../lib/ui.js';
 
 const dimensions = [
   ['classIds', 'Class/Course', 'classes'],
@@ -114,10 +114,6 @@ export function MockMetadataPanel({ mock }) {
 }
 
 function PlatformMockMetadataPanel({ mock, save }) {
-  const plans = useQuery({
-    queryKey: ['mock-plans'],
-    queryFn: async () => (await api.get('/mock-exams/plans')).data,
-  });
   const curriculum = useQuery({
     queryKey: ['platform-curriculum'],
     queryFn: async () => (await api.get('/curriculum')).data,
@@ -125,76 +121,37 @@ function PlatformMockMetadataPanel({ mock, save }) {
   function submit(event) {
     event.preventDefault();
     const data = new FormData(event.currentTarget);
-    const amount = data.get('amountMinor');
     save.mutate({
-      planIds: data.getAll('planIds'),
-      price: amount === '' ? null : { amountMinor: Number(amount), currency: data.get('currency') },
+      bundleOnly: data.has('bundleOnly'),
       eligibility: Object.fromEntries(dimensions.map(([field]) => [field, data.getAll(field)])),
     });
   }
   return (
     <div className="grid gap-4">
-      <ErrorNotice error={plans.error} title="Could Not Load Plans" onRetry={plans.refetch} />
       <ErrorNotice
         error={curriculum.error}
         title="Could Not Load Academic Options"
         onRetry={curriculum.refetch}
       />
       <ErrorNotice error={save.error} title="Could Not Save Mock Access Details" />
-      {(plans.isPending || curriculum.isPending) && <Spinner label="Loading access settings" />}
-      {plans.data && curriculum.data && (
+      {curriculum.isPending && <Spinner label="Loading access settings" />}
+      {curriculum.data && (
         <form className="grid gap-4 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]" onSubmit={submit}>
           <section className={card} aria-labelledby="mock-plans-heading">
             <h2 id="mock-plans-heading" className={sectionTitle}>
-              <Layers size={18} aria-hidden="true" /> Plans and Pricing
+              <Layers size={18} aria-hidden="true" /> Bundle access
             </h2>
-            {plans.data.length === 0 && !mock.planIds?.length ? (
-              <div className="grid gap-2 bg-surface-muted p-3 text-sm">
-                <p className="text-text-muted">
-                  Create an Individual plan to include this mock in it.
-                </p>
-                <Link
-                  className="w-fit font-semibold text-primary-ink underline"
-                  to="/plans?audience=individual"
-                >
-                  Manage individual plans
-                </Link>
-              </div>
-            ) : (
-              <AccessPicker
-                name="planIds"
-                label="Included Plans"
-                options={plans.data}
-                initialSelection={mock.planIds}
-                disabled={save.isPending}
-              />
-            )}
-            <div className="grid grid-cols-[minmax(0,1fr)_minmax(5rem,6rem)] gap-3">
-              <label className="grid content-between gap-1 text-sm font-medium">
-                Display price (minor units)
-                <input
-                  type="number"
-                  min="0"
-                  max="100000000"
-                  name="amountMinor"
-                  className={input}
-                  placeholder="No price"
-                  defaultValue={mock.price?.amountMinor ?? ''}
-                />
-              </label>
-              <label className="grid content-between gap-1 text-sm font-medium">
-                Currency
-                <input
-                  name="currency"
-                  className={input}
-                  maxLength={3}
-                  defaultValue={mock.price?.currency ?? 'INR'}
-                />
-              </label>
-            </div>
+            <label className="flex gap-2">
+              <input type="checkbox" name="bundleOnly" defaultChecked={mock.bundleOnly} />
+              Reserve for bundles before publishing
+            </label>
             <p className="text-sm text-text-muted">
-              Optional. The price is shown in the catalogue.
+              A test included in a published bundle stays protected after removal or archival.
+              Existing buyers keep access.
             </p>
+            <Link className={button('secondary', 'sm')} to="/bundles">
+              Manage bundles
+            </Link>
           </section>
           <section className={card} aria-labelledby="mock-eligibility-heading">
             <div>

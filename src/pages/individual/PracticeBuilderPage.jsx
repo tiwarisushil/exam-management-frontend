@@ -1,7 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { ArrowRight, BookOpen, Search, SlidersHorizontal } from 'lucide-react';
 import { useRef, useState } from 'react';
-import { useNavigate } from 'react-router';
+import { useNavigate, useSearchParams } from 'react-router';
 
 import { api } from '../../api/client.js';
 import { EmptyState } from '../../components/EmptyState.jsx';
@@ -106,7 +106,7 @@ export function PracticeBuilderPage() {
   }
 
   return (
-    <div className={cn(page, 'max-w-[1440px]')}>
+    <div className={page}>
       <header>
         <h1 className={pageTitle}>Build a Practice Mock</h1>
         <p className={pageSubtitle}>Choose what to study and set up a timed mock for yourself.</p>
@@ -159,7 +159,10 @@ export function TopicPicker({
   busy,
 }) {
   const [search, setSearch] = useState('');
-  const [subjectId, setSubjectId] = useState('');
+  const [params] = useSearchParams();
+  const [subjectId, setSubjectId] = useState(() =>
+    catalog.topics.some((t) => t.subjectId === params.get('subject')) ? params.get('subject') : '',
+  );
   const [showSelected, setShowSelected] = useState(false);
   const searchTerms = search.trim().toLowerCase().split(/\s+/);
   const subjects = new Map(
@@ -275,7 +278,7 @@ export function TopicPicker({
       {visibleCount > 0 ? (
         <div
           key={JSON.stringify([showSelected, subjectId, search])}
-          className="max-h-[min(45svh,420px)] overflow-y-auto border-t border-border bg-surface-muted/45 p-4 focus-visible:outline-primary min-[1140px]:max-h-[min(57svh,540px)] sm:p-5"
+          className="relative max-h-[min(45svh,420px)] overflow-y-auto border-t border-border bg-surface-muted/45 p-4 focus-visible:outline-primary min-[1140px]:max-h-[min(57svh,540px)] sm:p-5"
           role="region"
           aria-label={showSelected ? 'Selected topics' : 'Available topics'}
           tabIndex={0}

@@ -26,7 +26,7 @@ export function IndividualPlansSection() {
         client.invalidateQueries({ queryKey: individualPlansQuery.queryKey }),
         client.invalidateQueries({ queryKey: ['mock-plans'] }),
       ]);
-      toast.success(plan ? 'Individual plans updated' : 'Plan created');
+      toast.success(plan ? 'AI allowance updated' : 'AI allowance created');
     },
   });
   const planName = draftPlanName?.trim() ?? '';
@@ -44,10 +44,11 @@ export function IndividualPlansSection() {
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
             <h2 id="individual-plans-title" className={cardTitle}>
-              Individual Plans
+              AI question allowances
             </h2>
             <p className="mt-0.5 text-sm text-text-muted">
-              Plans control access to platform mocks that require a plan.
+              Set monthly AI question limits and assign them under Individuals. Bundle purchases do
+              not affect these limits.
             </p>
           </div>
           <button
@@ -57,20 +58,20 @@ export function IndividualPlansSection() {
             onClick={() => openPlan()}
           >
             <Plus size={18} aria-hidden="true" />
-            Create individual plan
+            Create AI allowance
           </button>
         </div>
         <ErrorNotice
           error={plans.error}
-          title="Could Not Load Individual Plans"
+          title="Could Not Load AI question allowances"
           onRetry={plans.refetch}
         />
         {draftPlanName === null && savePlan.variables?.changes.available !== undefined && (
-          <ErrorNotice error={savePlan.error} title="Could Not Update the Plan" />
+          <ErrorNotice error={savePlan.error} title="Could Not Update the allowance" />
         )}
-        {plans.isPending && <p role="status">Loading individual plans…</p>}
+        {plans.isPending && <p role="status">Loading AI allowances…</p>}
         {plans.data?.length === 0 && (
-          <p className="text-sm text-text-muted">No individual plans yet.</p>
+          <p className="text-sm text-text-muted">No AI allowances yet.</p>
         )}
         {plans.data?.length > 0 && (
           <ul className="divide-y divide-border border-t border-border">
@@ -115,9 +116,9 @@ export function IndividualPlansSection() {
       </section>
       <FormDialog
         open={draftPlanName !== null}
-        title={editing ? 'Edit Individual Plan' : 'Create Individual Plan'}
+        title={editing ? 'Edit AI allowance' : 'Create AI allowance'}
         initialFocusRef={planNameInput}
-        submitLabel={editing ? 'Save changes' : 'Create individual plan'}
+        submitLabel={editing ? 'Save changes' : 'Create AI allowance'}
         submitDisabled={
           planName.length < 2 ||
           (limit === '' && (!editing || editing.monthlyAiQuestionLimit != null)) ||
@@ -141,7 +142,7 @@ export function IndividualPlansSection() {
           )
         }
       >
-        <Field label="Plan name" hint="Use 2 to 80 characters.">
+        <Field label="Allowance name" hint="Use 2 to 80 characters.">
           {(props) => (
             <input
               {...props}

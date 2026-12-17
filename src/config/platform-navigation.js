@@ -1,5 +1,6 @@
 import {
   BookCopy,
+  Package,
   BookOpen,
   Building2,
   ClipboardList,
@@ -46,11 +47,25 @@ export const PLATFORM_NAVIGATION = [
   { to: '/question-bank', color: 'amber', label: 'Global Question Bank', icon: BookOpen },
   { to: '/mock-exams', color: 'blue', label: 'Platform Mocks', icon: ClipboardList },
   {
+    to: '/exam-categories',
+    color: 'violet',
+    label: 'Exam Categories',
+    icon: Tags,
+    description: 'Organise bundles by exam and choose which categories learners see.',
+  },
+  {
+    to: '/bundles',
+    color: 'amber',
+    label: 'Mock Test Bundles',
+    icon: Package,
+    description: 'Group published tests, set a one-time price and track sales.',
+  },
+  {
     to: '/plans',
     color: 'green',
     label: 'Plans',
     icon: Layers3,
-    description: 'Manage organisation subscriptions and individual mock access.',
+    description: 'Manage organisation subscriptions.',
   },
   { to: '/admin/recycle-bin', label: 'Recycle Bin', icon: Trash2 },
 ];

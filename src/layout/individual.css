@@ -1,0 +1,407 @@
+.learner-site {
+  min-height: 100vh;
+  background: #f6f8fc;
+  color: #162647;
+  --ls-blue: #2057db;
+  --ls-line: #dfe6f2;
+}
+.learner-site .ls-wrap,
+.learner-site main.ls-wrap > div {
+  width: 100%;
+  max-width: none;
+  min-width: 0;
+}
+.ls-head {
+  background: white;
+  border-bottom: 1px solid var(--ls-line);
+  position: sticky;
+  top: 0;
+  z-index: 30;
+}
+.ls-head .ls-wrap,
+.ls-brand,
+.ls-nav,
+.ls-user,
+.ls-menu a,
+.ls-menu button,
+.ls-row,
+.ls-action,
+.ls-tools,
+.ls-tools label,
+.ls-tabs,
+.ls-banner,
+.ls-hero {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.ls-head .ls-wrap {
+  padding: 0 40px;
+  gap: 26px;
+  min-height: 76px;
+}
+.ls-brand {
+  font-size: 20px;
+  color: var(--ls-blue);
+  letter-spacing: -0.6px;
+  gap: 8px;
+  min-width: 0;
+}
+.ls-nav {
+  margin: auto;
+  gap: 26px;
+  font-weight: 600;
+  font-size: 14px;
+}
+.ls-nav a {
+  padding: 25px 0;
+  border-bottom: 3px solid transparent;
+}
+.ls-nav a.active,
+.ls-nav a:hover {
+  color: var(--ls-blue);
+  border-color: currentColor;
+}
+.ls-user {
+  font-size: 14px;
+  gap: 8px;
+  cursor: pointer;
+}
+.ls-user span {
+  display: grid;
+  place-items: center;
+  background: #e1ebff;
+  color: #1749b7;
+  width: 40px;
+  height: 40px;
+  font-weight: 750;
+}
+@keyframes ls-menu-open {
+  from {
+    opacity: 0;
+    transform: translateY(-6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .learner-site .ls-menu {
+    animation: ls-menu-open 160ms ease-out;
+  }
+}
+.ls-menu {
+  z-index: 2;
+  position: absolute;
+  right: 0;
+  top: calc(100% + 12px);
+  background: white;
+  box-shadow: 0 14px 48px #15326825;
+  padding: 8px;
+  border: 1px solid var(--ls-line);
+  width: min(290px, calc(100vw - 32px));
+  overscroll-behavior: contain;
+  scroll-padding-block: 8px;
+  max-height: calc(100dvh - 96px);
+  overflow: auto;
+}
+.ls-menu a,
+.ls-menu button {
+  padding: 10px 14px;
+  font-size: 14px;
+  font-weight: 550;
+  width: 100%;
+  cursor: pointer;
+}
+.ls-menu a.active,
+.ls-menu a:hover,
+.ls-menu button:hover,
+.ls-soft {
+  background: #eef4ff;
+  color: var(--ls-blue);
+}
+.ls-menu button {
+  color: #bc3443;
+}
+.learner-site main :where(h1),
+.ls-row h1 {
+  font-size: clamp(26px, 3vw, 34px);
+  font-weight: 760;
+  letter-spacing: -0.035em;
+}
+.ls-wrap > div > h2,
+.ls-row h2,
+.ls-banner h2,
+.ls-detail h2 {
+  font-size: 23px;
+  letter-spacing: -0.025em;
+  font-weight: 720;
+}
+.ls-hero,
+.ls-banner,
+.ls-row {
+  justify-content: space-between;
+}
+.ls-hero,
+.ls-banner {
+  padding: 32px 4%;
+  background: linear-gradient(112deg, #e3eeff, #eae8ff);
+  overflow: hidden;
+}
+.ls-hero > div {
+  max-width: 570px;
+}
+.ls-hero img {
+  width: 34%;
+  max-height: 250px;
+  object-fit: contain;
+}
+.ls-hero span,
+.ls-pack > span {
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 0.14em;
+  color: #2359c9;
+}
+.ls-hero h1 {
+  font-size: clamp(32px, 4vw, 50px);
+  letter-spacing: -0.045em;
+  font-weight: 800;
+  line-height: 1.08;
+  margin: 12px 0;
+}
+.ls-hero p {
+  margin-bottom: 24px;
+  color: #475985;
+}
+.ls-action,
+.ls-tabs button {
+  background: var(--ls-blue);
+  color: white;
+  font-weight: 650;
+  font-size: 14px;
+  justify-content: center;
+  padding: 12px 18px;
+  cursor: pointer;
+  text-align: center;
+}
+.ls-action:hover {
+  background: #143eb4;
+  color: white;
+}
+.ls-action:disabled {
+  opacity: 0.55;
+}
+.ls-action.ls-soft,
+.ls-tabs button {
+  background: white;
+  color: #204aa9;
+}
+.ls-exams,
+.ls-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 16px;
+}
+.ls-exams a,
+.ls-card,
+.ls-tools label,
+.ls-tools select,
+.ls-tabs button {
+  background: white;
+  border: 1px solid var(--ls-line);
+}
+.ls-exams a {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 15px;
+  font-weight: 700;
+}
+.ls-exams a:hover,
+.ls-card:hover {
+  border-color: #99baff;
+  box-shadow: 0 8px 22px #1235670d;
+}
+.ls-row,
+.ls-banner,
+.ls-tools,
+.ls-tabs {
+  flex-wrap: wrap;
+}
+.ls-row > a,
+.ls-link {
+  font-size: 14px;
+  color: var(--ls-blue);
+  font-weight: 600;
+}
+.ls-grid {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  align-items: stretch;
+  gap: 22px;
+}
+@media (min-width: 1121px) {
+  .learner-site main:is([data-screen='bundles'], [data-screen='my-bundles'], [data-screen='exams']) .ls-grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 16px;
+  }
+}
+.ls-card,
+.ls-body,
+.ls-pack,
+.ls-placeholder {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+.ls-card > img,
+.ls-placeholder {
+  width: 100%;
+  aspect-ratio: 16/9;
+  object-fit: contain;
+  background: #edf3ff;
+}
+.ls-body {
+  padding: 20px;
+  gap: 14px;
+  flex: 1;
+  overflow-wrap: anywhere;
+}
+.ls-body > .ls-action {
+  flex-shrink: 0;
+  margin-top: auto;
+}
+.ls-body h3,
+.ls-body h2 {
+  font-size: 18px;
+  font-weight: 700;
+  line-height: 1.35;
+}
+.ls-body small,
+.ls-pack small {
+  background: #dcf7ed;
+  color: #126343;
+  padding: 4px 10px;
+  font-weight: 650;
+}
+.ls-body p,
+.ls-body span {
+  color: #52647d;
+  font-size: 14px;
+}
+.ls-tools label,
+.ls-tools select {
+  padding: 12px 16px;
+  min-width: 0;
+  font-size: 15px;
+}
+.ls-tools label {
+  flex: 1 1 300px;
+}
+.ls-tools input {
+  flex: 1;
+  min-width: 0;
+}
+.ls-tabs button[aria-pressed='true'] {
+  background: var(--ls-blue);
+  color: white;
+}
+.ls-pack,
+.ls-placeholder {
+  padding: 28px;
+  align-items: flex-start;
+  justify-content: center;
+  gap: 10px;
+  background: linear-gradient(120deg, #102b72, #2964dc);
+  color: white;
+}
+.ls-card:nth-child(3n + 2) .ls-pack {
+  background: linear-gradient(125deg, #104643, #098878);
+}
+.ls-card:nth-child(3n) .ls-pack {
+  background: linear-gradient(125deg, #311560, #7746be);
+}
+.ls-pack > span {
+  color: white;
+}
+.ls-pack strong {
+  font-size: 26px;
+}
+.ls-detail {
+  display: grid;
+  grid-template-columns: minmax(290px, 1fr) minmax(0, 2fr);
+  gap: 26px;
+  align-items: start;
+}
+.ls-detail > section:first-child {
+  border-top: 5px solid var(--ls-blue);
+}
+.ls-alerts {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+}
+.ls-alerts > span {
+  top: 8px;
+  right: 9px;
+}
+.ls-menu :is(a, button), .ls-user {
+  min-height: 44px;
+}
+@media (max-width: 1120px) {
+  .ls-head .ls-wrap {
+    min-height: 60px;
+    padding: 8px 16px;
+    gap: 2px 12px;
+  }
+  .ls-brand {
+    flex: 1 1 0;
+  }
+  .ls-menu {
+    top: calc(100% + 6px);
+    max-height: calc(100dvh - 72px - env(safe-area-inset-bottom));
+  }
+  .ls-grid {
+    gap: 16px;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-width: 650px) {
+  .ls-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .ls-hero img {
+    display: none;
+  }
+  .ls-hero,
+  .ls-banner {
+    padding: 24px 18px;
+  }
+  .ls-exams {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+  }
+  .ls-exams a {
+    padding: 10px;
+    gap: 6px;
+    font-size: 14px;
+  }
+  .ls-tools select {
+    flex: 1;
+    padding: 10px;
+    font-size: 14px;
+  }
+  .ls-head .ls-wrap { gap: 2px 4px; }
+  .ls-brand { gap: 5px; }
+  .ls-brand a { font-size: 15px; }
+  .ls-brand svg { width: 23px; flex: none; }
+  .ls-user { gap: 4px; }
+  .ls-user span { width: 36px; height: 36px; }
+  .ls-user b { display: none; }
+  .ls-head .ls-action { padding: 10px 16px; }
+}
+@media (max-width: 1120px) and (max-height: 500px) {
+  .ls-head { position: relative; }
+}

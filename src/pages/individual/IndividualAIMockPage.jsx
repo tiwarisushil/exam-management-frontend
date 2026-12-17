@@ -161,7 +161,7 @@ export function IndividualAIMockPage() {
     generation.job.data?.status === 'completed' ? generation.job.data.mockExamId : undefined;
 
   return (
-    <div className={cn(page, 'max-w-[1440px]')}>
+    <div className={page}>
       <header>
         <h1 className={pageTitle}>AI Mock</h1>
         <p className={pageSubtitle}>

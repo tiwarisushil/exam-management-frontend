@@ -1,3 +1,5 @@
+import { isIndividual } from '../../config/organisation.js';
+import { IndividualPaperCard } from '../individual/IndividualPaperCard.jsx';
 import { ClipboardList } from 'lucide-react';
 import { Link } from 'react-router';
 
@@ -33,9 +35,16 @@ export function ExamLobbyPage() {
         <div>
           <h1 className={pageTitle}>My Papers</h1>
           <p className={pageSubtitle}>
-            Papers assigned to you and mocks you enrolled in. Start when ready — answers autosave.
+            {isIndividual
+              ? 'Continue a test, review your scores or practise again.'
+              : 'Papers assigned to you and mocks you enrolled in. Start when ready — answers autosave.'}
           </p>
         </div>
+        {isIndividual && (
+          <Link className="ls-action" to="/exam/bundles">
+            Explore bundles
+          </Link>
+        )}
       </header>
 
       {error && <ErrorNotice error={error} title="Couldn't Load Exams" onRetry={refetch} />}
@@ -49,16 +58,16 @@ export function ExamLobbyPage() {
           <EmptyState
             icon={ClipboardList}
             title="No Exams Yet"
-            description="Assigned exams and enrolled mocks appear here. Browse mock practice papers in the Mock catalog."
+            description={isIndividual ? "Open a test from a bundle to see it here." : "Assigned exams and enrolled mocks appear here. Browse mock practice papers in the Mock catalog."}
             action={
-              <Link to="/exam/catalog" className={button('primary')}>
-                Mock catalog
+              <Link to={isIndividual ? '/exam/bundles' : '/exam/catalog'} className={button('primary')}>
+                {isIndividual ? 'Explore bundles' : 'Mock catalog'}
               </Link>
             }
           />
         </div>
       ) : (
-        <ul className={paperGrid}>
+        <ul className={isIndividual ? 'ls-grid' : paperGrid}>
           {items.map((exam) => (
             <li key={exam.id} className="min-w-0">
               <ExamCard exam={exam} />
@@ -114,6 +123,7 @@ function ExamCard({ exam }) {
               ? 'Details'
               : 'View';
 
+  if (isIndividual) return <IndividualPaperCard exam={exam} phase={phase} href={href} cta={cta} />;
   return (
     <article className={`${card} h-full gap-3`}>
       <PaperThumbnail url={exam.thumbnailUrl} />
@@ -151,7 +161,13 @@ function ExamCard({ exam }) {
             </>
           ) : null}
         </p>
-        {!isMock && <ExamCardCountdown scheduleStart={exam.scheduleStart} scheduleEnd={exam.scheduleEnd} completed={finished} />}
+        {!isMock && (
+          <ExamCardCountdown
+            scheduleStart={exam.scheduleStart}
+            scheduleEnd={exam.scheduleEnd}
+            completed={finished}
+          />
+        )}
       </div>
       <div className="flex flex-wrap gap-2">
         {exam.canPreview && (

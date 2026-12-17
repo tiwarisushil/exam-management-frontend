@@ -12,15 +12,16 @@ export const attemptKeys = {
   result: (id) => ['attempts', 'result', id],
 };
 
-export function useMyExams() {
+export function useMyExams(bundleId) {
   return useQuery({
-    queryKey: attemptKeys.mine,
-    queryFn: async () => (await attemptApi.mine()).data,
+    queryKey: bundleId ? [...attemptKeys.mine, bundleId] : attemptKeys.mine,
+    queryFn: async () => (await attemptApi.mine(bundleId)).data,
   });
 }
 
-export function useExamCatalog() {
+export function useExamCatalog({ enabled = true } = {}) {
   return useQuery({
+    enabled,
     queryKey: attemptKeys.catalog,
     queryFn: async () => (await attemptApi.catalog()).data,
   });
@@ -92,10 +93,10 @@ export function useStartAttempt() {
   });
 }
 
-export function useStartMockAttempt() {
+export function useStartMockAttempt(bundleId) {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: async (mockExamId) => (await attemptApi.startMock(mockExamId)).data,
+    mutationFn: async (mockExamId) => (await attemptApi.startMock(mockExamId,bundleId)).data,
     onSuccess: () => invalidateStudentExamQueries(queryClient),
   });
 }
@@ -103,7 +104,10 @@ export function useStartMockAttempt() {
 export function useEnrolMockExam() {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: async (mockExamId) => (await attemptApi.enrolMock(mockExamId)).data,
+    mutationFn: async (input) => {
+      const { mockId, bundleId } = typeof input === 'string' ? { mockId: input } : input;
+      return (await attemptApi.enrolMock(mockId, bundleId)).data;
+    },
     onSuccess: () => invalidateStudentExamQueries(queryClient),
   });
 }

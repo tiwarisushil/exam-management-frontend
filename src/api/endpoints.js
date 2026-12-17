@@ -166,14 +166,14 @@ export const recycleBinApi = {
 
 /** Student exam-day runtime (Redis-first attempts). */
 export const attemptApi = {
-  mine: () => api.get('/attempts/mine'),
+  mine: (bundleId) => api.get('/attempts/mine', { query: bundleId ? { bundleId } : undefined }),
   catalog: () => api.get('/attempts/catalog'),
   myResults: () => api.get('/attempts/results/mine'),
   myAnalytics: (query) => api.get('/analytics', { query }),
   myStudentAnalytics: (query) => api.get('/attempts/analytics/mine', { query }),
-  enrolMock: (mockExamId) => api.post(`/attempts/mock/${mockExamId}/enrol`),
+  enrolMock: (mockExamId, bundleId) => api.post(`/attempts/mock/${mockExamId}/enrol`, { bundleId }),
   start: (examId) => api.post(`/attempts/${examId}/start`),
-  startMock: (mockExamId) => api.post(`/attempts/mock/${mockExamId}/start`),
+  startMock: (mockExamId, bundleId) => api.post(`/attempts/mock/${mockExamId}/start`, bundleId ? { bundleId } : {}),
   paper: (attemptId) => api.get(`/attempts/${attemptId}/paper`),
   saveAnswers: (attemptId, payload) =>
     api.request(`/attempts/${attemptId}/answers`, { method: 'PUT', body: payload }),

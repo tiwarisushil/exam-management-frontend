@@ -91,7 +91,16 @@ export function ExamCatalogPage() {
                       showPrice={isIndividual}
                       actions={
                         mock.locked ? (
-                          <span className={cn(badge, tone.blue)}>Plan required</span>
+                          mock.bundleId ? (
+                            <Link
+                              to={'/exam/bundles/' + mock.bundleId}
+                              className={button('secondary', 'sm')}
+                            >
+                              Unlock Bundle
+                            </Link>
+                          ) : (
+                            <span className={cn(badge, tone.blue)}>Unavailable</span>
+                          )
                         ) : mock.enrolled ? (
                           <>
                             <span className={cn(badge, tone.green)}>Enrolled</span>
@@ -106,7 +115,7 @@ export function ExamCatalogPage() {
                             disabled={!mock.canEnrol || enrol.isPending}
                             onClick={() => handleEnrol(mock.id)}
                           >
-                            Enrol
+                            {mock.trial ? 'Enrol for free trial' : 'Enrol'}
                           </button>
                         )
                       }

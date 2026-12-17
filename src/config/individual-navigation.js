@@ -28,3 +28,7 @@ export function individualLoginHref({ state, search, hash }) {
   const query = params.toString();
   return INDIVIDUAL_LOGIN_PATH + (query ? '?' + query : '') + (hash ?? '');
 }
+
+export function signInToReturn({ pathname, search, hash }) {
+  return INDIVIDUAL_LOGIN_PATH + '?' + new URLSearchParams({ from: pathname + search + hash });
+}

@@ -4,7 +4,7 @@ import { createApiClient, createSessionTokenStore } from './client-core.js';
 export { ApiError, decodeTokenClaims } from './client-core.js';
 
 /** Full backend URL including the API prefix, e.g. http://localhost:4000/api/v1. */
-const root = (import.meta.env.VITE_API_BASE_URL || 'http://localhost:4000/api/v1').replace(
+export const root = (import.meta.env.VITE_API_BASE_URL || 'http://localhost:4000/api/v1').replace(
   /\/+$/,
   '',
 );

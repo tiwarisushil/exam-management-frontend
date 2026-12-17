@@ -1,9 +1,11 @@
+import { Clock3, FileCheck2, History } from 'lucide-react';
+import { useLoginAction } from '../individual/useLoginAction.js';
 import { ExamCameraPreview } from '../../features/attempts/ExamCameraPreview.jsx';
 import { requestExamFullscreen } from '../../features/attempts/useExamLockdown.js';
 import { RichText } from '../../components/RichText.jsx';
 import { isIndividual } from '../../config/organisation.js';
 import { useMemo } from 'react';
-import { Link, Navigate, useNavigate, useParams } from 'react-router';
+import { Link, Navigate, useNavigate, useParams, useSearchParams } from 'react-router';
 
 import { useBreadcrumbTitle } from '../../layout/breadcrumb-title.js';
 import { ApiError } from '../../api/client.js';
@@ -24,14 +26,16 @@ import { button, card, muted, page, pageTitle, strong } from '../../lib/ui.js';
 
 const OPENING_COUNTDOWN_MS = 30 * 60_000;
 
-export function ExamGatePage({ kind = 'exam' }) {
+export function ExamGatePage({ kind = 'exam', preview }) {
   const params = useParams();
   const paperId = kind === 'mock_exam' ? params.mockExamId : params.examId;
   const navigate = useNavigate();
   const toast = useToast();
-  const { data, isPending, error, refetch } = useMyExams();
+  const [search] = useSearchParams();
+  const bundleId = kind === 'mock_exam' ? search.get('bundle') || undefined : undefined;
+  const { data, isPending, error, refetch } = useMyExams(bundleId);
   const startExam = useStartAttempt();
-  const startMock = useStartMockAttempt();
+  const startMock = useStartMockAttempt(bundleId);
   const start = kind === 'mock_exam' ? startMock : startExam;
 
   const exam = useMemo(
@@ -40,6 +44,8 @@ export function ExamGatePage({ kind = 'exam' }) {
   );
 
   useBreadcrumbTitle(exam?.title);
+  // Returning learners who already enrolled are already on the instructions screen.
+  useLoginAction(Boolean(preview && exam));
 
   const scheduleStartMs = exam?.scheduleStart ? new Date(exam.scheduleStart).getTime() : null;
   const scheduleEndMs = exam?.scheduleEnd ? new Date(exam.scheduleEnd).getTime() : null;
@@ -116,6 +122,7 @@ export function ExamGatePage({ kind = 'exam' }) {
     return <ErrorNotice error={error} title={title} onRetry={refetch} />;
   }
 
+  if (!exam && preview) return preview;
   if (!exam) {
     return (
       <div className={card}>
@@ -124,8 +131,8 @@ export function ExamGatePage({ kind = 'exam' }) {
           title="Access Unavailable"
           description={accessDeniedMessage}
           action={
-            <Link to="/exam/catalog" className={button('secondary')}>
-              Practice &amp; apply
+            <Link to={isIndividual ? '/exam/bundles' : '/exam/catalog'} className={button('secondary')}>
+              {isIndividual ? 'Explore bundles' : 'Practice & apply'}
             </Link>
           }
         />
@@ -175,39 +182,69 @@ export function ExamGatePage({ kind = 'exam' }) {
         )}
       </div>
 
-      <div className={`${card} gap-3`}>
-        {kind === 'mock_exam' ? (
+      {isIndividual && kind === 'mock_exam' ? (
+        <section className="ls-card ls-instructions">
+          <h2>Test instructions</h2>
+          <div className="ls-summary">
+            <div>
+              <Clock3 size={20} />
+              Duration<strong>{formatDuration(exam.durationMinutes)}</strong>
+            </div>
+            <div>
+              <FileCheck2 size={20} />
+              Total marks<strong>{exam.totalMarks}</strong>
+            </div>
+            <div>
+              <History size={20} />
+              Past attempts<strong>{exam.attemptCount ?? 0}</strong>
+            </div>
+          </div>
+          <ul>
+            <li>
+              The timer starts when you select{' '}
+              {finished && canRetake ? 'Retake mock' : 'Start mock exam'}.
+            </li>
+            <li>Your answers save automatically. The test submits when time runs out.</li>
+            <li>
+              Each free trial includes one attempt. A purchased bundle includes unlimited retakes.
+            </li>
+          </ul>
+        </section>
+      ) : (
+        <div className={`${card} gap-3`}>
+          {kind === 'mock_exam' ? (
+            <p className={muted}>
+              Practice paper — start whenever you are ready. The timer runs for{' '}
+              <span className={strong}>{formatDuration(exam.durationMinutes)}</span>. You can retake
+              this mock as many times as you like.
+            </p>
+          ) : (
+            <p className={muted}>
+              Window: {formatDateTime(exam.scheduleStart)} – {formatDateTime(exam.scheduleEnd)}
+            </p>
+          )}
           <p className={muted}>
-            Practice paper — start whenever you are ready. The timer runs for{' '}
-            <span className={strong}>{formatDuration(exam.durationMinutes)}</span>. You can retake
-            this mock as many times as you like.
+            Duration: <span className={strong}>{formatDuration(exam.durationMinutes)}</span>
+            <span className="mx-1.5">·</span>
+            Total: <span className={strong}>{exam.totalMarks}</span> marks
+            {kind === 'mock_exam' && exam.attemptCount > 0 ? (
+              <>
+                <span className="mx-1.5">·</span>
+                Attempts so far: <span className={strong}>{exam.attemptCount}</span>
+              </>
+            ) : null}
           </p>
-        ) : (
-          <p className={muted}>
-            Window: {formatDateTime(exam.scheduleStart)} – {formatDateTime(exam.scheduleEnd)}
+          <p className="text-[13.5px] text-text-muted">
+            The timer starts when you begin. Your answers autosave. The paper submits automatically
+            when the timer runs out.
           </p>
-        )}
-        <p className={muted}>
-          Duration: <span className={strong}>{formatDuration(exam.durationMinutes)}</span>
-          <span className="mx-1.5">·</span>
-          Total: <span className={strong}>{exam.totalMarks}</span> marks
-          {kind === 'mock_exam' && exam.attemptCount > 0 ? (
-            <>
-              <span className="mx-1.5">·</span>
-              Attempts so far: <span className={strong}>{exam.attemptCount}</span>
-            </>
-          ) : null}
-        </p>
-        <p className="text-[13.5px] text-text-muted">
-          The timer starts when you begin. Your answers autosave. The paper submits automatically
-          when the timer runs out.
-        </p>
-      </div>
+        </div>
+      )}
 
       {exam.locked && (
         <p role="status" className="text-text-muted">
           {isIndividual
-            ? 'Your current academic profile or plan does not give access to a new attempt.'
+            ? 'Check your academic profile or purchase the bundle to start another attempt.'
             : 'This mock is available to students in the selected batches and classes.'}
         </p>
       )}
@@ -276,6 +313,6 @@ export function ExamGatePage({ kind = 'exam' }) {
   );
 }
 
-export function MockExamGatePage() {
-  return <ExamGatePage kind="mock_exam" />;
+export function MockExamGatePage({ preview }) {
+  return <ExamGatePage kind="mock_exam" preview={preview} />;
 }

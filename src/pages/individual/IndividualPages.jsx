@@ -8,7 +8,6 @@ import { authApi } from '../../api/endpoints.js';
 import { PROFILE_KEY, useAuth } from '../../auth/useAuth.js';
 import { ErrorNotice } from '../../components/ErrorNotice.jsx';
 import { Field } from '../../components/Field.jsx';
-import { FullPageState } from '../../components/FullPageState.jsx';
 import { signInLink } from '../../config/organisation.js';
 import {
   individualLoginDestination,
@@ -16,7 +15,7 @@ import {
 } from '../../config/individual-navigation.js';
 import { attemptKeys } from '../../features/attempts/queries.js';
 import { Breadcrumbs } from '../../layout/Breadcrumbs.jsx';
-import { button, cn, page, pageSubtitle, pageTitle, select } from '../../lib/ui.js';
+import { button, cn, select } from '../../lib/ui.js';
 import { AuthLayout } from '../AuthLayout.jsx';
 import { IndividualOtpForm } from './IndividualOtpForm.jsx';
 
@@ -214,7 +213,7 @@ export function IndividualSignupPage() {
   );
 }
 
-export function AcademicProfilePage() {
+export function AcademicProfileCard() {
   const { user } = useAuth();
   const curriculum = useCurriculum();
   const client = useQueryClient();
@@ -255,23 +254,17 @@ export function AcademicProfilePage() {
   }
 
   return (
-    <div className={page}>
-      <header>
-        <h1 className={pageTitle}>Academic Profile</h1>
-        <p className={pageSubtitle}>
-          Your academic details help determine which mocks appear in your catalog.
-        </p>
-      </header>
+    <>
       <ErrorNotice
         error={curriculum.error}
         title="Could Not Load Academic Options"
         onRetry={curriculum.refetch}
       />
-      {curriculum.isPending && <FullPageState loading title="Loading Academic Options" />}
+      {curriculum.isPending && <p role="status">Loading academic details…</p>}
       {curriculum.data && (
         <form
           aria-labelledby="academic-details-title"
-          className="w-full max-w-3xl border border-border bg-surface shadow-xs"
+          className="w-full border border-border bg-surface shadow-xs"
           onSubmit={(event) => {
             event.preventDefault();
             if (dirty && !save.isPending) save.mutate(changes);
@@ -283,9 +276,9 @@ export function AcademicProfilePage() {
             </span>
             <div>
               <h2 id="academic-details-title" className="text-base font-semibold">
-                Study Details
+                Academic Profile
               </h2>
-              <p className="text-sm text-text-muted">All fields are optional.</p>
+              <p className="text-sm text-text-muted">These optional details help us show you relevant mock tests.</p>
             </div>
           </div>
           <div className="grid gap-4 p-4 sm:p-5">
@@ -330,12 +323,12 @@ export function AcademicProfilePage() {
                 className={button('primary')}
                 disabled={!dirty || save.isPending}
               >
-                {save.isPending ? 'Saving…' : 'Save profile'}
+                {save.isPending ? 'Saving…' : 'Save academic details'}
               </button>
             </div>
           </div>
         </form>
       )}
-    </div>
+    </>
   );
 }

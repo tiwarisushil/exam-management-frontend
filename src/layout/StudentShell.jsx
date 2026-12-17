@@ -1,3 +1,4 @@
+import { IndividualShell } from './IndividualShell.jsx';
 import {
   BarChart3,
   Bell,
@@ -8,7 +9,6 @@ import {
   PanelLeftClose,
   PanelLeftOpen,
   Search,
-  GraduationCap,
   Sparkles,
   TrendingUp,
 } from 'lucide-react';
@@ -36,28 +36,17 @@ const SECTIONS = [
     title: 'Your Work',
     items: [
       { to: '/exam/exams', color: 'blue', label: 'My Papers', icon: ClipboardList },
-      {
-        to: '/exam/catalog',
-        color: 'violet',
-        label: 'Mock Catalog',
-        icon: Search,
-      },
       ...(isIndividual
         ? [
+            { to: '/exam/practice/new', color: 'blue', label: 'Build a practice mock', icon: ClipboardList },
             {
               to: '/exam/ai-mock',
               color: 'peach',
               label: 'AI Mock',
               icon: Sparkles,
             },
-            {
-              to: '/exam/academic-profile',
-              color: 'green',
-              label: 'Academic Profile',
-              icon: GraduationCap,
-            },
           ]
-        : []),
+        : [{ to: '/exam/catalog', color: 'violet', label: 'Mock Catalog', icon: Search }]),
       { to: '/exam/results', color: 'amber', label: 'Results', icon: BarChart3 },
       { to: '/exam/analytics', color: 'green', label: 'My Analytics', icon: TrendingUp },
       {
@@ -87,6 +76,8 @@ export function StudentShell() {
   useEffect(() => {
     setMobileOpen(false);
   }, [location.pathname]);
+
+  if (isIndividual && !activeAttempt) return <IndividualShell sections={SECTIONS} />;
 
   if (focusMode) {
     return (

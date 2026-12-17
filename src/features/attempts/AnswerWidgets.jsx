@@ -132,7 +132,10 @@ function OptionList({ options, value, onChange, disabled, multiple, name }) {
                 onChange={() => toggle(option.key)}
               />
               <span className="flex min-w-0 flex-col gap-1.5">
-                <span className="text-[14.5px] leading-snug text-text">
+                <span
+                  className="text-[14.5px] leading-snug text-text"
+                  data-lettered={Boolean(option.text && !/^\s*(?:[A-Z][.)]|\([A-Z]\))\s/i.test(option.text))}
+                >
                   {option.text || option.key}
                 </span>
                 {option.image?.url && (

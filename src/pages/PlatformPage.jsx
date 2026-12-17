@@ -1,3 +1,5 @@
+import { CategoryPage } from './individual/CategoryAdmin.jsx';
+import { BundleAdmin } from './individual/BundleAdmin.jsx';
 import { useLocalPagination } from '../lib/pagination.js';
 import { Pagination } from '../components/Pagination.jsx';
 import { useDebouncedValue } from '../lib/useDebouncedValue.js';
@@ -152,7 +154,6 @@ export function PlatformPage() {
   const navigate = useNavigate();
   const [params, setParams] = useSearchParams();
   const dates = readDateRange(params);
-  const showIndividualPlans = params.get('audience') === 'individual';
   const section = PLATFORM_NAVIGATION.find(({ to }) => matchPath(to, location.pathname));
   const organisationAnalyticsId = matchPath('/organisations/:id', location.pathname)?.params.id;
   const [signedIn, setSignedIn] = useState(false);
@@ -342,6 +343,9 @@ export function PlatformPage() {
     );
   }
 
+  if (section?.to === '/plans' && params.get('audience') === 'individual') {
+    return <Navigate replace to="/bundles" />;
+  }
   const showLearning = [
     '/curriculum',
     '/question-bank',
@@ -637,26 +641,15 @@ export function PlatformPage() {
             />
           </section>
         )}
+        {section.to === '/exam-categories' && <CategoryPage />}
+        {section.to === '/bundles' && <BundleAdmin />}
         {section.to === '/plans' && (
-          <nav className="flex flex-wrap gap-2" aria-label="Plan Audience">
-            <Link
-              to="/plans"
-              aria-current={!showIndividualPlans ? 'page' : undefined}
-              className={button(showIndividualPlans ? 'secondary' : 'primary')}
-            >
-              Organisation Plans
-            </Link>
-            <Link
-              to="/plans?audience=individual"
-              aria-current={showIndividualPlans ? 'page' : undefined}
-              className={button(showIndividualPlans ? 'primary' : 'secondary')}
-            >
-              Individual Plans
-            </Link>
-          </nav>
+          <details>
+            <summary className="cursor-pointer">Manage AI question allowances</summary>
+            <IndividualPlansSection />
+          </details>
         )}
-        {section.to === '/plans' && showIndividualPlans && <IndividualPlansSection />}
-        {section.to === '/plans' && !showIndividualPlans && (
+        {section.to === '/plans' && (
           <section
             className="overflow-hidden border border-border bg-surface"
             aria-labelledby="organisation-plans-title"

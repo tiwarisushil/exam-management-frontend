@@ -7,6 +7,8 @@ export const BRAND = Object.freeze({
 
 export const DEFAULT_THEME_COLOR = '#ff9b60';
 
+export const SMARTTEST = Object.freeze({ name: 'SmartTest', logoUrl: '/smarttest.png' });
+
 export function workspaceColor(color) {
   return color?.toLowerCase() || DEFAULT_THEME_COLOR;
 }

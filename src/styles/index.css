@@ -401,3 +401,10 @@ svg:is(
     transition-duration: 0.01ms !important;
   }
 }
+
+/* Individual learner surfaces, including sign-in and active attempts. */
+.individual-app *,
+.individual-app *::before,
+.individual-app *::after {
+  border-radius: 0 !important;
+}
