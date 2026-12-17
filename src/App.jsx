@@ -300,7 +300,9 @@ const tenantRoutes = [
               path: '/direct-attempts/:attemptId',
               element: (
                 <StudentSuspense>
-                  <ExamAttemptPage />
+                  <div className="student-exam-shell">
+                    <ExamAttemptPage />
+                  </div>
                 </StudentSuspense>
               ),
             },

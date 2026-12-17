@@ -16,7 +16,6 @@ import { useBlocker, useLocation, useNavigate, useParams } from 'react-router';
 
 import { useBreadcrumbTitle } from '../../layout/breadcrumb-title.js';
 import { EXAM_CAMERA_PREVIEW_ENABLED, EXAM_LOCKDOWN_ENABLED } from '../../config/feature-flags.js';
-import { isIndividual } from '../../config/organisation.js';
 import { ApiError } from '../../api/client.js';
 import { ConfirmDialog } from '../../components/ConfirmDialog.jsx';
 import { ExamDialog } from './ExamDialog.jsx';
@@ -105,8 +104,8 @@ export function ExamAttemptPage() {
   useLayoutEffect(() => {
     const panel = questionPanel.current;
     if (panel) panel.scrollTop = 0;
-    if (isIndividual && layout.current) layout.current.scrollTop = 0;
-    const direction = isIndividual ? Math.sign(index - previousIndex.current) : 0;
+    if (layout.current) layout.current.scrollTop = 0;
+    const direction = Math.sign(index - previousIndex.current);
     previousIndex.current = index;
     if (!direction || !panel || window.matchMedia('(prefers-reduced-motion: reduce)').matches)
       return;
@@ -119,7 +118,6 @@ export function ExamAttemptPage() {
   }, [index]);
 
   useEffect(() => {
-    if (!isIndividual) return;
     const compact = window.matchMedia(COMPACT_EXAM);
     const reset = () => setShowQuestions(false);
     compact.addEventListener('change', reset);
@@ -391,12 +389,8 @@ export function ExamAttemptPage() {
       aria-pressed={currentFlagged}
     >
       <Flag size={14} aria-hidden="true" />
-      <span className="exam-flag-label">
-        {currentFlagged ? 'Flagged' : isIndividual ? 'Mark for review' : 'Flag for review'}
-      </span>
-      {isIndividual && (
-        <span className="exam-compact-label">{currentFlagged ? 'Unflag' : 'Flag'}</span>
-      )}
+      <span className="exam-flag-label">{currentFlagged ? 'Flagged' : 'Mark for review'}</span>
+      <span className="exam-compact-label">{currentFlagged ? 'Unflag' : 'Flag'}</span>
     </button>
   );
   const currentAnswered = isAnswered(answers[current.questionId]);
@@ -410,26 +404,20 @@ export function ExamAttemptPage() {
     >
       <X size={14} aria-hidden="true" />
       <span className="exam-clear-label">Clear answer</span>
-      {isIndividual && <span className="exam-compact-label">Clear</span>}
+      <span className="exam-compact-label">Clear</span>
     </button>
   );
   const navigation = (
-    <div
-      className={
-        isIndividual
-          ? 'live-exam__steps'
-          : 'flex flex-wrap justify-between gap-2 border-t border-border pt-4'
-      }
-    >
-      {isIndividual && flagButton}
-      {isIndividual && clearButton}
+    <div className="live-exam__steps">
+      {flagButton}
+      {clearButton}
       <button
         type="button"
         className={button('secondary')}
         disabled={index === 0}
         onClick={() => moveQuestion(-1)}
       >
-        {isIndividual && <ChevronLeft className="exam-step-icon" size={18} aria-hidden="true" />}
+        <ChevronLeft className="exam-step-icon" size={18} aria-hidden="true" />
         <span className="exam-step-label">Previous</span>
       </button>
       <button
@@ -438,7 +426,7 @@ export function ExamAttemptPage() {
         disabled={index >= questions.length - 1}
         onClick={() => moveQuestion(1)}
       >
-        {isIndividual && <ChevronRight className="exam-step-icon" size={18} aria-hidden="true" />}
+        <ChevronRight className="exam-step-icon" size={18} aria-hidden="true" />
         <span className="exam-step-label">Next</span>
       </button>
     </div>
@@ -454,7 +442,7 @@ export function ExamAttemptPage() {
     <div
       className="live-exam flex w-full flex-col gap-4"
       data-fullscreen={lockdown.isFullscreen}
-      {...(isIndividual && !showQuestions && !overlayActive && swipes)}
+      {...(!showQuestions && !overlayActive && swipes)}
     >
       {overlayActive ? (
         <ExamLockdownOverlay
@@ -515,52 +503,43 @@ export function ExamAttemptPage() {
             <span className="live-exam__timer-label">Time left</span>
             {timer.label}
           </span>
-          {isIndividual && (
-            <button
-              type="button"
-              className={cn(button('secondary', 'sm'), 'live-exam__toggle')}
-              aria-haspopup="dialog"
-              onClick={() => setShowQuestions(true)}
-            >
-              <Grid3X3 size={17} aria-hidden />
-              <span>Questions</span>
-            </button>
-          )}
-          {(isIndividual || paperInstructions) && (
-            <button
-              type="button"
-              className={button('secondary', 'sm')}
-              aria-haspopup={isIndividual ? 'dialog' : undefined}
-              title={isIndividual ? 'Instructions' : undefined}
-              aria-expanded={isIndividual ? undefined : showInstructions}
-              onClick={() => setShowInstructions((open) => !open)}
-            >
-              {isIndividual && <Info size={17} aria-hidden />}
-              {isIndividual ? <span>Instructions</span> : 'Instructions'}
-            </button>
-          )}
-          {isIndividual ? (
-            <button
-              type="button"
-              className={cn(button('secondary', 'sm'), 'live-exam__sidebar-toggle')}
-              aria-expanded={!sidebarCollapsed}
-              aria-controls="exam-question-list exam-overview"
-              onClick={() => setSidebarCollapsed((collapsed) => !collapsed)}
-            >
-              {sidebarCollapsed ? (
-                <PanelRightOpen size={17} aria-hidden />
-              ) : (
-                <PanelRightClose size={17} aria-hidden />
-              )}
-              {sidebarCollapsed ? 'Show questions' : 'Hide questions'}
-            </button>
-          ) : (
-            submitButton
-          )}
+          <button
+            type="button"
+            className={cn(button('secondary', 'sm'), 'live-exam__toggle')}
+            aria-haspopup="dialog"
+            onClick={() => setShowQuestions(true)}
+          >
+            <Grid3X3 size={17} aria-hidden />
+            <span>Questions</span>
+          </button>
+          <button
+            type="button"
+            className={button('secondary', 'sm')}
+            aria-haspopup="dialog"
+            title="Instructions"
+            onClick={() => setShowInstructions((open) => !open)}
+          >
+            <Info size={17} aria-hidden />
+            <span>Instructions</span>
+          </button>
+          <button
+            type="button"
+            className={cn(button('secondary', 'sm'), 'live-exam__sidebar-toggle')}
+            aria-expanded={!sidebarCollapsed}
+            aria-controls="exam-question-list exam-overview"
+            onClick={() => setSidebarCollapsed((collapsed) => !collapsed)}
+          >
+            {sidebarCollapsed ? (
+              <PanelRightOpen size={17} aria-hidden />
+            ) : (
+              <PanelRightClose size={17} aria-hidden />
+            )}
+            {sidebarCollapsed ? 'Show questions' : 'Hide questions'}
+          </button>
         </div>
       </header>
 
-      {isIndividual && showInstructions && !overlayActive && (
+      {showInstructions && !overlayActive && (
         <ExamDialog title="Test instructions" onClose={() => setShowInstructions(false)}>
           <div className="bg-primary-soft p-3 text-primary-ink">
             <p className="font-bold tabular-nums">Time left {timer.label}</p>
@@ -591,31 +570,6 @@ export function ExamAttemptPage() {
           </section>
         </ExamDialog>
       )}
-
-      {!isIndividual && paperInstructions && showInstructions ? (
-        <section
-          className={`${card} live-exam__instructions shrink-0 gap-2 border-info-border bg-info-soft/40`}
-        >
-          <div className="flex items-start justify-between gap-3">
-            <div>
-              <p className="text-[12px] font-semibold tracking-wide text-info-ink uppercase">
-                Instructions
-              </p>
-              <RichText
-                className="mt-1.5 whitespace-pre-line text-[13.5px] text-text"
-                html={paperInstructions}
-              />
-            </div>
-            <button
-              type="button"
-              className={button('secondary', 'sm')}
-              onClick={() => setShowInstructions(false)}
-            >
-              Hide
-            </button>
-          </div>
-        </section>
-      ) : null}
 
       <div
         ref={layout}
@@ -696,7 +650,6 @@ export function ExamAttemptPage() {
                 {labelForType(current.type)} · {current.marks} mark{current.marks === 1 ? '' : 's'}
               </p>
             </div>
-            {!isIndividual && flagButton}
           </div>
 
           {sectionInstructions ? (
@@ -717,68 +670,43 @@ export function ExamAttemptPage() {
               onChange={(value) => setAnswer(current.questionId, value)}
               disabled={!inProgress || submit.isPending}
             />
-            {!isIndividual && currentAnswered && (
-              <div className="flex justify-end">{clearButton}</div>
-            )}
           </div>
-
-          {!isIndividual && navigation}
         </article>
       </div>
 
-      {isIndividual && (
-        <footer className="live-exam__actions">
-          {navigation}
-          {submitButton}
-        </footer>
-      )}
+      <footer className="live-exam__actions">
+        {navigation}
+        {submitButton}
+      </footer>
 
-      {isIndividual ? (
-        confirmSubmit &&
-        !overlayActive && (
-          <ExamDialog
-            title="Submit this exam?"
-            busy={submit.isPending}
-            onClose={() => setConfirmSubmit(false)}
-            onSubmit={() => finish({ auto: false })}
-          >
-            <dl className="divide-y divide-border">
-              <div className="flex justify-between gap-3 py-2">
-                <dt>Answered</dt>
-                <dd className="font-semibold tabular-nums">
-                  {answeredCount} of {questions.length}
-                </dd>
-              </div>
-              <div className="flex justify-between gap-3 py-2">
-                <dt>Unanswered</dt>
-                <dd className="font-semibold tabular-nums">{unansweredCount}</dd>
-              </div>
-              <div className="flex justify-between gap-3 py-2">
-                <dt>Flagged for review</dt>
-                <dd className="font-semibold tabular-nums">{flaggedCount}</dd>
-              </div>
-            </dl>
-            <p className="flex items-start gap-2 bg-danger-soft p-3 text-danger-ink">
-              <AlertTriangle className="mt-0.5 shrink-0" size={16} aria-hidden="true" />
-              You cannot change answers after submitting.
-            </p>
-          </ExamDialog>
-        )
-      ) : (
-        <ConfirmDialog
-          open={confirmSubmit}
-          title="Submit This Exam?"
-          description={`You have answered ${answeredCount} of ${questions.length} questions${
-            unansweredCount > 0 ? ` (${unansweredCount} unanswered)` : ''
-          }${flaggedCount > 0 ? ` and flagged ${flaggedCount} for review` : ''}. You cannot change answers after submitting.`}
-          confirmLabel="Submit exam"
+      {confirmSubmit && !overlayActive && (
+        <ExamDialog
+          title="Submit this exam?"
           busy={submit.isPending}
-          onCancel={() => !submit.isPending && setConfirmSubmit(false)}
-          onConfirm={() => {
-            setConfirmSubmit(false);
-            finish({ auto: false });
-          }}
-        />
+          onClose={() => setConfirmSubmit(false)}
+          onSubmit={() => finish({ auto: false })}
+        >
+          <dl className="divide-y divide-border">
+            <div className="flex justify-between gap-3 py-2">
+              <dt>Answered</dt>
+              <dd className="font-semibold tabular-nums">
+                {answeredCount} of {questions.length}
+              </dd>
+            </div>
+            <div className="flex justify-between gap-3 py-2">
+              <dt>Unanswered</dt>
+              <dd className="font-semibold tabular-nums">{unansweredCount}</dd>
+            </div>
+            <div className="flex justify-between gap-3 py-2">
+              <dt>Flagged for review</dt>
+              <dd className="font-semibold tabular-nums">{flaggedCount}</dd>
+            </div>
+          </dl>
+          <p className="flex items-start gap-2 bg-danger-soft p-3 text-danger-ink">
+            <AlertTriangle className="mt-0.5 shrink-0" size={16} aria-hidden="true" />
+            You cannot change answers after submitting.
+          </p>
+        </ExamDialog>
       )}
 
       <ConfirmDialog
@@ -811,15 +739,15 @@ function ExamLockdownOverlay({
   const remaining = Math.max(warningLimit - warningCount, 0);
   const canResumeFullscreen = needFullscreen && !submitting && !lockedOut;
   const tabSwitchWarning = exitWarning && warningType === 'tab_switch';
-  const individualWarning = isIndividual && exitWarning && !submitting && !lockedOut;
+  const showExitWarning = exitWarning && !submitting && !lockedOut;
   const canContinueAfterTabWarning =
     exitWarning && tabSwitchWarning && !needFullscreen && !submitting && !lockedOut;
 
   useEffect(() => {
-    if (!canResumeFullscreen && !individualWarning) return undefined;
+    if (!canResumeFullscreen && !showExitWarning) return undefined;
     actionRef.current?.focus?.();
     return undefined;
-  }, [canResumeFullscreen, individualWarning, warningCount]);
+  }, [canResumeFullscreen, showExitWarning, warningCount]);
 
   async function resumeFullscreen(event) {
     if (!canResumeFullscreen) return;
@@ -879,13 +807,9 @@ function ExamLockdownOverlay({
 
   const body = submitting
     ? 'The exam is being submitted.'
-    : exitWarning
-      ? tabSwitchWarning
-        ? `You switched away from the exam tab. This is warning ${warningCount} of ${warningLimit}. ${remaining} warning${remaining === 1 ? '' : 's'} left before the exam is locked and submitted.${needFullscreen ? ' Click anywhere to return to fullscreen.' : ' Stay on this tab until you submit.'}`
-        : `You left fullscreen. This is warning ${warningCount} of ${warningLimit}. ${remaining} warning${remaining === 1 ? '' : 's'} left before the exam is locked and submitted. Click anywhere to return to fullscreen.`
-      : needFullscreen
-        ? 'This exam only runs in browser fullscreen. Click anywhere (or press a key) to return — then stay in fullscreen until you submit.'
-        : 'Developer tools appear to be open. Close them to continue the exam.';
+    : needFullscreen
+      ? 'This exam only runs in browser fullscreen. Click anywhere (or press a key) to return — then stay in fullscreen until you submit.'
+      : 'Developer tools appear to be open. Close them to continue the exam.';
 
   return (
     <div
@@ -893,7 +817,7 @@ function ExamLockdownOverlay({
       role="dialog"
       aria-modal="true"
       aria-labelledby="exam-lockdown-title"
-      aria-describedby={individualWarning ? 'exam-warning-details' : undefined}
+      aria-describedby={showExitWarning ? 'exam-warning-details' : undefined}
       tabIndex={-1}
       onPointerDown={canResumeFullscreen ? resumeFullscreen : undefined}
       onKeyDown={(event) => {
@@ -906,13 +830,13 @@ function ExamLockdownOverlay({
         className={cn(
           card,
           'w-full max-w-md cursor-default gap-3 bg-surface',
-          individualWarning
+          showExitWarning
             ? 'max-h-[calc(100dvh-2rem)] overflow-y-auto border-t-4 border-t-danger p-4 sm:p-6'
             : exitWarning && 'border-danger-border ring-2 ring-danger/40',
         )}
         onPointerDown={(event) => event.stopPropagation()}
       >
-        {individualWarning ? (
+        {showExitWarning ? (
           <>
             <div className="flex items-center gap-3 border-b border-border pb-3">
               <span className="grid size-10 shrink-0 place-items-center bg-danger-soft text-danger-ink">
@@ -967,18 +891,18 @@ function ExamLockdownOverlay({
               event.stopPropagation();
             }}
           >
-            {individualWarning ? 'Continue exam' : 'Return to fullscreen'}
+            {showExitWarning ? 'Continue exam' : 'Return to fullscreen'}
           </button>
         ) : null}
         {canContinueAfterTabWarning ? (
           <button
-            ref={individualWarning ? actionRef : undefined}
+            ref={actionRef}
             type="button"
             className={button('danger')}
             onClick={() => onDismissWarning?.()}
             onPointerDown={(event) => event.stopPropagation()}
           >
-            {individualWarning ? 'Continue exam' : 'I understand — continue exam'}
+            Continue exam
           </button>
         ) : null}
       </div>
@@ -1050,19 +974,6 @@ function useQuestionSwipes(open, moveQuestion) {
   };
 }
 
-const navigatorColors = {
-  answered: 'bg-tone-green-bg text-tone-green-fg',
-  unanswered: 'text-text-muted',
-  flagged: 'bg-tone-amber-bg text-tone-amber-fg',
-};
-const currentRing = 'ring-2 ring-primary ring-offset-1';
-const navigatorKey = {
-  Current: currentRing,
-  Answered: navigatorColors.answered,
-  Unanswered: 'ring-1 ring-inset ring-border',
-  Flagged: navigatorColors.flagged,
-};
-
 const statusLabels = {
   answered: 'Answered',
   skipped: 'Not answered',
@@ -1086,7 +997,6 @@ function QuestionNavigator({
 }) {
   const visitKey = 'ems.visited.' + attemptId;
   const [visited, setVisited] = useState(() => {
-    if (!isIndividual) return new Set();
     try {
       return new Set(JSON.parse(sessionStorage.getItem(visitKey) ?? '[]'));
     } catch {
@@ -1094,11 +1004,10 @@ function QuestionNavigator({
     }
   });
   const activeId = questions[index].questionId;
-  if (isIndividual && !visited.has(activeId)) {
+  if (!visited.has(activeId)) {
     setVisited(new Set(visited).add(activeId));
   }
   useEffect(() => {
-    if (!isIndividual) return;
     try {
       sessionStorage.setItem(visitKey, JSON.stringify([...visited]));
     } catch {
@@ -1172,7 +1081,7 @@ function QuestionNavigator({
     if (answered) status = 'answered';
     if (flagged) status = answered ? 'reviewedAnswer' : 'marked';
     counts[status]++;
-    group.items.push({ questionId, position, answered, flagged, status });
+    group.items.push({ questionId, position, status });
   });
   const visible = [...groups.values(), ungrouped].filter(({ items }) => items.length);
   const showSections = visible.length > 1;
@@ -1185,9 +1094,7 @@ function QuestionNavigator({
     >
       <div className="shrink-0 space-y-2 px-1">
         <div className="flex items-baseline justify-between gap-2">
-          <h2 className="text-sm font-semibold">
-            {isIndividual ? 'Choose a question' : 'Questions'}
-          </h2>
+          <h2 className="text-sm font-semibold">Choose a question</h2>
           <span className="text-xs tabular-nums text-text-muted">
             {answeredCount}/{questions.length} answered
           </span>
@@ -1228,14 +1135,12 @@ function QuestionNavigator({
                 </div>
               )}
               <div className="live-exam__question-numbers grid grid-cols-[repeat(auto-fill,2.75rem)] gap-1.5 sm:grid-cols-[repeat(auto-fill,2.25rem)] lg:grid-cols-[repeat(auto-fill,2rem)]">
-                {items.map(({ questionId, position, answered, flagged, status }) => (
+                {items.map(({ questionId, position, status }) => (
                   <NavDot
                     key={questionId}
                     status={status}
                     index={position}
                     current={position === index}
-                    answered={answered}
-                    flagged={flagged}
                     onClick={() => closeDrawer(() => onSelect(position))}
                   />
                 ))}
@@ -1248,21 +1153,14 @@ function QuestionNavigator({
         className="flex shrink-0 flex-wrap gap-x-3 gap-y-1.5 border-t border-border px-1 pt-2 text-[11px] text-text-muted"
         aria-label="Question status key"
       >
-        {isIndividual
-          ? Object.entries(statusLabels).map(([status, label]) => (
-              <li key={status}>
-                <span className="exam-status" data-status={status}>
-                  {counts[status]}
-                </span>
-                {label}
-              </li>
-            ))
-          : Object.entries(navigatorKey).map(([status, color]) => (
-              <li key={status} className="flex items-center gap-1.5">
-                <span className={cn('size-3 shrink-0', color)} aria-hidden="true" />
-                {status}
-              </li>
-            ))}
+        {Object.entries(statusLabels).map(([status, label]) => (
+          <li key={status}>
+            <span className="exam-status" data-status={status}>
+              {counts[status]}
+            </span>
+            {label}
+          </li>
+        ))}
       </ul>
     </nav>
   );
@@ -1361,35 +1259,18 @@ function QuestionDrawerPanel({ children, onDismiss }) {
   );
 }
 
-function NavDot({ status, index, current, answered, flagged, onClick }) {
+function NavDot({ status, index, current, onClick }) {
   return (
     <button
       type="button"
       onClick={onClick}
-      className={cn(
-        'inline-flex size-11 shrink-0 items-center justify-center text-xs font-semibold tabular-nums hover:bg-primary-soft focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary sm:size-9 lg:size-8',
-        !isIndividual &&
-          navigatorColors[flagged ? 'flagged' : answered ? 'answered' : 'unanswered'],
-        !isIndividual && current && currentRing,
-      )}
+      className="inline-flex size-11 shrink-0 items-center justify-center text-xs font-semibold tabular-nums hover:bg-primary-soft focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary sm:size-9 lg:size-8"
       aria-current={current ? 'true' : undefined}
-      aria-label={
-        isIndividual
-          ? 'Question ' + (index + 1) + ', ' + statusLabels[status]
-          : 'Question ' +
-            (index + 1) +
-            ', ' +
-            (answered ? 'answered' : 'unanswered') +
-            (flagged ? ', flagged for review' : '')
-      }
+      aria-label={'Question ' + (index + 1) + ', ' + statusLabels[status]}
     >
-      {isIndividual ? (
-        <span className="exam-status" data-status={status}>
-          {index + 1}
-        </span>
-      ) : (
-        index + 1
-      )}
+      <span className="exam-status" data-status={status}>
+        {index + 1}
+      </span>
     </button>
   );
 }

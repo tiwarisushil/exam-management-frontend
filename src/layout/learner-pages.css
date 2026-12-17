@@ -628,36 +628,6 @@
   .learner-site .ls-summary > div { font-size: 13px; padding: 10px; }
 }
 
-/* Live attempts have a separate, distraction-free layout. */
-@media (max-width: 1023px) {
-  .individual-app .live-exam :is(.live-exam__instructions, .live-exam__question) {
-    overflow-wrap: anywhere;
-  }
-  .individual-app .live-exam__instructions > div > div {
-    min-width: 0;
-    overflow-x: auto;
-  }
-  .individual-app .live-exam :is(img, video, canvas) { max-width: 100%; }
-}
-@media (max-width: 639px) {
-  .individual-app .live-exam__toolbar {
-    gap: 8px;
-    padding: 10px 12px;
-  }
-  .individual-app .live-exam__toolbar h1 { font-size: 16px; }
-  .individual-app .live-exam__toolbar > div { width: 100%; }
-  .individual-app .live-exam__toolbar button {
-    min-height: 44px;
-    flex: 1 1 auto;
-    padding-inline: 8px;
-    white-space: normal;
-  }
-  .individual-app .live-exam__instructions { padding: 12px; }
-  .individual-app .live-exam__instructions > div { flex-direction: column; }
-  .individual-app .live-exam__instructions > div > div { max-width: 100%; }
-  .individual-app .live-exam__instructions button { align-self: end; }
-}
-
 /* Bundle details and tests share the page scroll. */
 .learner-site main > .ls-bundle-page {
   max-width: 1320px;
